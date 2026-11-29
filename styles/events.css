@@ -1610,8 +1610,17 @@ img { display: block; max-width: 100%; }
 .browse-strip.is-moving .browse-track { animation: browse-strip-scroll var(--browse-duration, 60s) linear infinite; }
 .browse-strip.is-moving:hover .browse-track, .browse-strip.is-moving:focus-within .browse-track { animation-play-state: paused; }
 @keyframes browse-strip-scroll { to { transform: translateX(-50%); } }
-.browse-strip .category-chip { flex: 0 0 auto; padding: 6px 13px; border-color: var(--green); color: #fff; background: var(--green); white-space: nowrap; }
-.browse-strip .category-chip:hover, .browse-strip .category-chip:focus-visible { border-color: #05563f; color: #fff; background: #05563f; }
+/* Pastel tiles: tinted background, matching border, deep text. Tones are classes (not nth-child)
+   so the duplicated half of the loop keeps the same colours and the seam stays invisible. */
+.browse-strip .category-chip { --tone-bg: #ecfdf6; --tone-line: #a7ecd0; --tone-ink: #0b6b4f; flex: 0 0 auto; padding: 9px 18px; border: 1px solid var(--tone-line); border-radius: 12px; color: var(--tone-ink); background: var(--tone-bg); font-size: 13px; font-weight: 800; white-space: nowrap; transition: transform .2s ease, box-shadow .2s ease; }
+.browse-strip .category-chip:hover, .browse-strip .category-chip:focus-visible { border-color: var(--tone-ink); color: var(--tone-ink); background: var(--tone-bg); box-shadow: 0 6px 14px -8px var(--tone-ink); transform: translateY(-2px); }
+.browse-strip .tone-1 { --tone-bg: #fff0f3; --tone-line: #fbcfd8; --tone-ink: #b0124a; }
+.browse-strip .tone-2 { --tone-bg: #eef7ff; --tone-line: #bfdffb; --tone-ink: #0b5c8f; }
+.browse-strip .tone-3 { --tone-bg: #ecfdf6; --tone-line: #a7ecd0; --tone-ink: #0b6b4f; }
+.browse-strip .tone-4 { --tone-bg: #fffbea; --tone-line: #fde68a; --tone-ink: #9a4a07; }
+.browse-strip .tone-5 { --tone-bg: #f5f1ff; --tone-line: #d9cdfb; --tone-ink: #5b2bb5; }
+.browse-strip .tone-6 { --tone-bg: #fff4ec; --tone-line: #fed2b0; --tone-ink: #b4480d; }
+.browse-track { padding-block: 6px; }
 .browse-sep { flex: 0 0 6px; width: 6px; height: 6px; margin: 0 4px; border-radius: 50%; background: #f2b705; }
 @media (prefers-reduced-motion: reduce) {
   .browse-strip { overflow-x: auto; scrollbar-width: none; }
