@@ -686,6 +686,29 @@
     topSellingEventsSection.hidden = topEvents.length === 0;
   }
 
+  // Homepage browse chips: duplicate the set (hidden from screen readers and keyboard) so the
+  // right-to-left drift loops without a gap. Speed stays readable whatever the row length.
+  (function startBrowseMarquee() {
+    const track = document.getElementById('browseTrack');
+    if (!track || track.dataset.looped || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const copy = [...track.children].map((node) => {
+      const clone = node.cloneNode(true);
+      clone.setAttribute('aria-hidden', 'true');
+      if (clone.tagName === 'A') clone.tabIndex = -1;
+      return clone;
+    });
+    const gap = document.createElement('span');
+    gap.className = 'browse-sep';
+    gap.setAttribute('aria-hidden', 'true');
+    track.append(gap, ...copy);
+    track.dataset.looped = 'true';
+    // Trailing separator so the copy joins the original with the same spacing.
+    const tail = gap.cloneNode();
+    track.append(tail);
+    track.style.setProperty('--browse-duration', `${Math.max(30, Math.round(track.scrollWidth / 2 / 40))}s`);
+    track.parentElement.classList.add('is-moving');
+  })();
+
   // Small one-line tile for the personal rows, so they never push the main listings down.
   function createCompactEventLink(event) {
     const link = document.createElement('a');
