@@ -239,7 +239,9 @@ const artistBookingEmailGateway = {
     }
   }
 };
+const seoRebuildRequests = { count: 0 };
 const app = createApp({
+  seoRebuild: { request: () => { seoRebuildRequests.count += 1; return true; }, isConfigured: () => true, flush: async () => {}, cancel: () => {} },
   payhero: paymentGateway,
   stripe: stripeGateway,
   nowpayments: nowpaymentsGateway,
@@ -3564,12 +3566,14 @@ test('organizers can add Adult, Kids and Group ticket types; a group ticket issu
   assert.equal((await edit([{ name: 'Kids', price: -5 }])).status, 400, 'negative prices are rejected');
   assert.equal((await edit([{ name: 'Kids', price: '' }])).status, 400, 'a forgotten price is not treated as free');
 
+  const rebuildsBefore = seoRebuildRequests.count;
   const saved = await edit([
     { name: 'Adult', price: 1000 },
     { name: ' Kids ', price: 500 },
     { name: 'Group of 3', price: 0, admits: '3' }
   ]);
   assert.equal(saved.status, 200);
+  assert.equal(seoRebuildRequests.count, rebuildsBefore + 1, 'editing a live event asks for an event page rebuild');
   const published = (await request(app).get(`/api/events/by-slug/${created.slug}`)).body.event;
   assert.deepEqual(published.tickets.map((ticket) => [ticket.name, ticket.price, ticket.admits || 1]),
     [['Regular', 1000, 1], ['Adult', 1000, 1], ['Kids', 500, 1], ['Group of 3', 0, 3]]);

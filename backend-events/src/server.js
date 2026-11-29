@@ -22,6 +22,7 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
 const app = createApp();
 const server = app.listen(port, '0.0.0.0', () => {
   console.log(`Valor Africa event service listening on port ${port}.`);
+  console.log(`Instant event page rebuilds: ${app.locals.seoRebuild && app.locals.seoRebuild.isConfigured() ? 'enabled' : 'disabled until GITHUB_DISPATCH_TOKEN is set (schedule only)'}.`);
   console.log(`M-Pesa checkout: ${require('./payhero').isConfigured() ? 'enabled' : 'disabled until PayHero credentials and HTTPS callback are configured'}.`);
   console.log(`Artist booking deposits: ${app.locals.artistBookingsPaymentsEnabled ? 'enabled' : 'disabled (PayHero unconfigured or ARTIST_BOOKINGS_PAYMENTS_ENABLED=false)'}.`);
   console.log(`Ticket confirmation email: ${require('./ticket-email').isConfigured() ? 'enabled' : 'disabled until Resend credentials and a verified sender are configured'}.`);
@@ -72,9 +73,13 @@ function shutdown(signal) {
   clearInterval(reminderEmailTimer);
   clearInterval(artistBookingEmailRetryTimer);
   clearInterval(activityPurgeTimer);
+  // Send a waiting event-page rebuild now rather than losing it in the restart.
+  const pendingRebuild = app.locals.seoRebuild ? app.locals.seoRebuild.flush().catch(() => {}) : Promise.resolve();
   server.close(() => {
-    require('./db').close();
-    process.exit(0);
+    pendingRebuild.finally(() => {
+      require('./db').close();
+      process.exit(0);
+    });
   });
 }
 

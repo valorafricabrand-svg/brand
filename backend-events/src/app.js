@@ -19,6 +19,7 @@ const { renderBrandedQr } = require('./ticket-image');
 const { normalizeKenyanPhone } = require('./kenyan-phone');
 const { PARTNER_APPLICATION_TYPES, PARTNER_TERMS_VERSION } = require('./partner-terms');
 const { registerArtistMarketplaceRoutes } = require('./artist-marketplace');
+const { createSeoRebuild } = require('./seo-rebuild');
 
 const CREATOR_COMMISSION_PERCENT = 5;
 const allowedCategories = new Set(['Movies & Cinema','Concerts','Festivals','Community','Food & Drink','Arts & Culture','Sports','Business','Comedy','Nightlife','Workshops & Classes','Conferences & Networking','Religious & Faith','Other']);
@@ -434,6 +435,8 @@ function createApp(options = {}) {
     && typeof paymentGateway.isConfigured === 'function'
     && paymentGateway.isConfigured();
   const ticketEmailGateway = options.ticketEmail || require('./ticket-email');
+  // Rebuilds the pre-rendered event pages on GitHub after public event changes (no-op without a token).
+  const seoRebuild = options.seoRebuild || createSeoRebuild();
   const reminderEmailGateway = options.reminderEmail || require('./reminder-email');
   const googleClientId = process.env.GOOGLE_CLIENT_ID || '';
   const googleClient = new OAuth2Client(googleClientId || undefined);
@@ -444,6 +447,7 @@ function createApp(options = {}) {
   });
   const publicSiteUrl = (options.publicSiteUrl || process.env.PUBLIC_SITE_URL || 'http://localhost:8765').replace(/\/+$/, '');
   const app = express();
+  app.locals.seoRebuild = seoRebuild;
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
 
@@ -4101,6 +4105,7 @@ function createApp(options = {}) {
           if (cleanupError.code !== 'ENOENT') console.error('Could not remove the replaced event poster:', cleanupError.message);
         }
       }
+      if (existing.status === 'approved') seoRebuild.request();
       res.json({ id: existing.id, slug, status: existing.status, message: 'Your event changes have been saved.' });
     });
   });
@@ -4118,6 +4123,7 @@ function createApp(options = {}) {
     }
     db.prepare('UPDATE events SET deleted_at=datetime(\'now\'),updated_at=datetime(\'now\') WHERE id=? AND organizer_account_id=?')
       .run(existing.id, req.account.id);
+    seoRebuild.request();
     res.json({ id: existing.id, archived: true, message: 'The event has been removed from public listings. Its records have been retained.' });
   });
 
@@ -4209,6 +4215,7 @@ function createApp(options = {}) {
         }
         throw error;
       }
+      seoRebuild.request();
       res.status(201).json({
         id,
         slug,
@@ -4587,6 +4594,7 @@ function createApp(options = {}) {
     db.prepare(`
       UPDATE events SET status = ?, review_note = ?, reviewed_at = datetime('now') WHERE id = ?
     `).run(status, reviewNote.trim(), req.params.id);
+    seoRebuild.request();
     res.json({ id: req.params.id, status });
   });
 

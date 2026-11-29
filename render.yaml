@@ -32,6 +32,8 @@ services:
         value: https://valorafrica.co.ke,https://valorafricabrand-svg.github.io
       - key: PUBLIC_SITE_URL
         value: https://valorafrica.co.ke
+      - key: GITHUB_DISPATCH_TOKEN
+        sync: false
       - key: PAYHERO_API_USERNAME
         sync: false
       - key: PAYHERO_API_PASSWORD
