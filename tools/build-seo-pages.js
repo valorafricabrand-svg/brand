@@ -18,7 +18,7 @@ const SITE = 'https://valorafrica.co.ke';
 const API = (process.env.EVENTS_API_BASE || 'https://valor-events-api-odp2.onrender.com').replace(/\/$/, '');
 const TZ = 'Africa/Nairobi';
 const DEFAULT_IMAGE = `${SITE}/images/events/valor-event-default.jpg`;
-const ASSET_VERSION = 'seo-pages-1';
+const ASSET_VERSION = 'browse-strip-1';
 
 const CITIES = ['Nairobi', 'Mombasa', 'Kisumu', 'Nakuru', 'Eldoret', 'Naivasha', 'Nyeri', 'Kitale', 'Malindi'];
 const CATEGORIES = [
@@ -69,6 +69,7 @@ const cityOf = (event) => {
 // Matches the site's own listings (not started yet), plus short events happening right now.
 // Long spans (organizers often post a weekly party as one 1–3 month "event") are left out,
 // otherwise they would show up on every "this weekend" page with a stale start date.
+const performersOf = (event) => (Array.isArray(event.performers) ? event.performers.filter((n) => typeof n === 'string' && n.trim()) : []);
 const isUpcoming = (event, now) => {
   const start = new Date(event.startsAt).getTime();
   const end = new Date(event.endsAt || event.startsAt).getTime();
@@ -226,6 +227,8 @@ function eventStructuredData(event) {
         location,
         keywords: (event.tags || []).join(', ') || undefined,
         organizer: { '@type': 'Organization', name: 'Valor Africa Events & Tickets', url: `${SITE}/` },
+        // Only what the organizer entered — never guessed from the title or tags.
+        performer: performersOf(event).length ? performersOf(event).map((name) => ({ '@type': 'Person', name })) : undefined,
         offers: (event.tickets || []).map((t) => ({
           '@type': 'Offer',
           name: t.name,
@@ -267,6 +270,7 @@ function eventStaticBody(event, now, related, pages) {
           <dl class="seo-event-facts">
             <div><dt>Date</dt><dd><time datetime="${esc(event.startsAt)}">${esc(longDate(event.startsAt))}, ${esc(timeOfDay(event.startsAt))}</time></dd></div>
             <div><dt>Venue</dt><dd>${esc(event.location || placeLine(event))}</dd></div>
+            ${performersOf(event).length ? `<div><dt>Line-up</dt><dd>${esc(performersOf(event).join(', '))}</dd></div>` : ''}
             ${priceSummary(event) ? `<div><dt>Tickets</dt><dd>${esc(priceSummary(event))}</dd></div>` : ''}
           </dl>
           ${tickets ? `<ul class="seo-event-tickets">${tickets}</ul>` : ''}

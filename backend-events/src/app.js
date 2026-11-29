@@ -121,6 +121,7 @@ function publicEvent(row) {
     capacity: row.capacity,
     poster: row.poster_url,
     tags: JSON.parse(row.tags_json || '[]'),
+    performers: JSON.parse(row.performers_json || '[]'),
     tickets,
     status: row.status,
     createdAt: row.created_at
@@ -274,12 +275,20 @@ function heroSlideFromRow(row) {
   };
 }
 
+// Comma-separated names from the event form → up to 20 unique, trimmed names.
+function parsePerformers(value) {
+  const seen = new Set();
+  return String(value || '').split(',').map((name) => name.replace(/\s+/g, ' ').trim())
+    .filter((name) => name && !seen.has(name.toLowerCase()) && seen.add(name.toLowerCase()))
+    .slice(0, 20);
+}
+
 function validateEvent(body) {
   const required = ['title','description','category','format','timezone','startsAt','endsAt','city','organizerName','organizerEmail','organizerPhone'];
   for (const field of required) {
     if (typeof body[field] !== 'string' || !body[field].trim()) return `${field} is required.`;
   }
-  for (const field of ['venueName','meetingUrl','capacity','regularPrice','earlyBirdPrice','earlyBirdEnds','vipPrice','slug','tags']) {
+  for (const field of ['venueName','meetingUrl','capacity','regularPrice','earlyBirdPrice','earlyBirdEnds','vipPrice','slug','tags','performers']) {
     if (body[field] !== undefined && body[field] !== null && typeof body[field] !== 'string') {
       return `${field} must be text.`;
     }
@@ -293,6 +302,8 @@ function validateEvent(body) {
   if ((body.venueName || '').length > 180) return 'Venue name must be 180 characters or fewer.';
   if ((body.meetingUrl || '').length > 2048) return 'Meeting URL must be 2,048 characters or fewer.';
   if ((body.tags || '').length > 600) return 'Event tags must be 600 characters or fewer.';
+  if ((body.performers || '').length > 600) return 'Performers and speakers must be 600 characters or fewer.';
+  if (parsePerformers(body.performers).some((name) => name.length > 100)) return 'Each performer or speaker name must be 100 characters or fewer.';
   if (!allowedCategories.has(body.category)) return 'Choose a valid event category.';
   if (!allowedFormats.has(body.format)) return 'Choose a valid event format.';
   if (!allowedTimezones.has(body.timezone)) return 'Choose a supported event timezone.';
@@ -3977,6 +3988,7 @@ function createApp(options = {}) {
         vipPrice: req.body.vipPrice || '',
         slug: req.body.slug || '',
         tags: req.body.tags || '',
+        performers: req.body.performers || '',
         organizerName: req.body.organizerName,
         organizerEmail: req.body.organizerEmail,
         organizerPhone: req.body.organizerPhone
@@ -4001,7 +4013,7 @@ function createApp(options = {}) {
             timezone=@timezone,starts_at=@startsAt,ends_at=@endsAt,venue_name=@venueName,
             meeting_url=@meetingUrl,city=@city,capacity=@capacity,regular_price=@regularPrice,
             early_bird_price=@earlyBirdPrice,early_bird_ends=@earlyBirdEnds,vip_price=@vipPrice,
-            tags_json=@tags,poster_url=@posterUrl,organizer_name=@organizerName,
+            tags_json=@tags,performers_json=@performers,poster_url=@posterUrl,organizer_name=@organizerName,
             organizer_email=@organizerEmail,organizer_phone=@organizerPhone,updated_at=datetime('now')
           WHERE id=@id AND organizer_account_id=@organizerAccountId AND deleted_at IS NULL
         `).run({
@@ -4017,6 +4029,7 @@ function createApp(options = {}) {
           earlyBirdEnds: input.earlyBirdPrice ? new Date(input.earlyBirdEnds).toISOString() : null,
           vipPrice: input.vipPrice ? Number(input.vipPrice) : null,
           tags: JSON.stringify(input.tags.split(',').map((tag) => tag.trim()).filter(Boolean).slice(0, 12)),
+          performers: JSON.stringify(parsePerformers(input.performers)),
           posterUrl
         });
       } catch (updateError) {
@@ -4081,6 +4094,7 @@ function createApp(options = {}) {
         vipPrice: req.body.vipPrice || '',
         slug: req.body.slug || '',
         tags: req.body.tags || '',
+        performers: req.body.performers || '',
         organizerName: req.body.organizerName,
         organizerEmail: req.body.organizerEmail,
         organizerPhone: req.body.organizerPhone
@@ -4107,12 +4121,12 @@ function createApp(options = {}) {
           INSERT INTO events (
             id, slug, title, description, category, format, timezone, starts_at, ends_at,
             venue_name, meeting_url, city, capacity, regular_price, early_bird_price,
-            early_bird_ends, vip_price, tags_json, poster_url, organizer_name, organizer_email,
+            early_bird_ends, vip_price, tags_json, performers_json, poster_url, organizer_name, organizer_email,
             organizer_phone, organizer_account_id, status
           ) VALUES (
             @id, @slug, @title, @description, @category, @format, @timezone, @startsAt, @endsAt,
             @venueName, @meetingUrl, @city, @capacity, @regularPrice, @earlyBirdPrice,
-            @earlyBirdEnds, @vipPrice, @tags, @posterUrl, @organizerName, @organizerEmail,
+            @earlyBirdEnds, @vipPrice, @tags, @performers, @posterUrl, @organizerName, @organizerEmail,
             @organizerPhone, @organizerAccountId, 'approved'
           )
         `).run({
@@ -4127,6 +4141,7 @@ function createApp(options = {}) {
           earlyBirdPrice: input.earlyBirdPrice ? Number(input.earlyBirdPrice) : null,
           vipPrice: input.vipPrice ? Number(input.vipPrice) : null,
           tags: JSON.stringify(input.tags.split(',').map((tag) => tag.trim()).filter(Boolean).slice(0, 12)),
+          performers: JSON.stringify(parsePerformers(input.performers)),
           posterUrl,
           organizerAccountId: req.account.id
         });

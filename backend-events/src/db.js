@@ -821,6 +821,10 @@ if (!eventColumns.some((column) => column.name === 'deleted_at')) {
 if (!eventColumns.some((column) => column.name === 'updated_at')) {
   db.exec('ALTER TABLE events ADD COLUMN updated_at TEXT');
 }
+if (!eventColumns.some((column) => column.name === 'performers_json')) {
+  // Optional line-up (artists, DJs, speakers); published as schema.org performer data.
+  db.exec("ALTER TABLE events ADD COLUMN performers_json TEXT NOT NULL DEFAULT '[]'");
+}
 db.exec('CREATE INDEX IF NOT EXISTS events_organizer ON events(organizer_account_id,created_at DESC)');
 
 const sponsorshipPurchaseColumns = db.prepare('PRAGMA table_info(sponsorship_purchases)').all();

@@ -1579,3 +1579,13 @@ img { display: block; max-width: 100%; }
   .seo-event { grid-template-columns: 1fr; }
   .seo-event-poster { max-width: 360px; }
 }
+
+/* Homepage "browse by" strip — plain links into the pre-rendered landing pages */
+.browse-strip { display: grid; gap: 10px; margin-top: 18px; }
+.browse-strip-row { display: flex; align-items: center; gap: 12px; }
+.browse-strip-label { flex: 0 0 44px; color: var(--muted); font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+@media (max-width: 620px) {
+  .browse-strip-row { flex-direction: column; align-items: flex-start; gap: 6px; }
+  .browse-strip .category-list { flex-wrap: nowrap; max-width: 100%; overflow-x: auto; padding-bottom: 4px; }
+  .browse-strip .category-chip { flex: 0 0 auto; }
+}

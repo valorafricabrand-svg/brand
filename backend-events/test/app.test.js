@@ -1321,12 +1321,16 @@ test('organizers can edit and archive their events but cannot manage another acc
     .field('vipPrice', '')
     .field('slug', 'updated-festival')
     .field('tags', 'live music')
+    .field('performers', ' DJ Lisney,  Sauti Sol , dj lisney, ')
     .field('organizerName', 'Event Organizer')
     .field('organizerEmail', 'organizer@example.com')
     .field('organizerPhone', '0712345678');
   assert.equal(updated.status, 200);
   assert.equal(updated.body.slug, 'updated-festival');
-  assert.equal((await request(app).get('/api/events/by-slug/updated-festival')).body.event.title, 'Updated Festival');
+  const updatedEvent = (await request(app).get('/api/events/by-slug/updated-festival')).body.event;
+  assert.equal(updatedEvent.title, 'Updated Festival');
+  assert.deepEqual(updatedEvent.performers, ['DJ Lisney', 'Sauti Sol'], 'performers are trimmed and de-duplicated');
+  assert.deepEqual((await request(app).get(`/api/events/by-slug/${encodeURIComponent('editable-festival')}`)).status, 404);
 
   assert.equal((await request(app).patch(`/api/events/mine/${created.id}`)).status, 401);
   assert.equal((await request(app).patch(`/api/events/mine/${created.id}`).set(other).field('title', 'Not theirs')).status, 404);

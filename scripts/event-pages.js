@@ -526,6 +526,7 @@
       addFact('Date', dateLabel);
       addFact('Time', endTimeLabel ? `${timeLabel} – ${endTimeLabel}` : timeLabel);
       addFact('Venue', event.location);
+      if (Array.isArray(event.performers) && event.performers.length) addFact('Line-up', event.performers.join(', '));
       const description = document.createElement('p');
       description.className = 'event-detail-description';
       description.textContent = event.description;

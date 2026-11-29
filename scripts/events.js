@@ -2129,6 +2129,7 @@
             .map((tag) => localDateTime(tag.replace(/^Showtime:\s*/i, '')))
             .join('\n') || (/movie|cinema|film/i.test(event.category) ? localDateTime(event.startsAt) : ''),
           movieRuntime: String(Number.isSafeInteger(savedRuntime) && savedRuntime >= 15 && savedRuntime <= 600 ? savedRuntime : 120),
+          eventPerformers: (event.performers || []).join(', '),
           organizerName: event.organizerName,
           organizerEmail: event.organizerEmail,
           organizerPhone: event.organizerPhone
@@ -2379,6 +2380,7 @@
           ...movieShowtimes.map(({ date }) => `Showtime: ${date.toISOString()}`),
           ...String(data.get('campaignTags') || '').split(',').map((tag) => tag.trim()).filter(Boolean)
         ].join(', '),
+        performers: String(data.get('eventPerformers') || '').trim(),
         organizerName: data.get('organizerName'),
         organizerEmail: data.get('organizerEmail'),
         organizerPhone: data.get('organizerPhone')
@@ -2405,6 +2407,7 @@
           `Regular ticket price: ${Number(fields.regularPrice) === 0 ? 'Free' : `KES ${fields.regularPrice}`}`,
           `Early-bird ticket price: ${fields.earlyBirdPrice || 'Not offered'}`,
           `VIP ticket price: ${fields.vipPrice || 'Not offered'}`,
+          `Performers / speakers: ${fields.performers || 'Not provided'}`,
           `Organizer: ${fields.organizerName}`,
           `Organizer email: ${fields.organizerEmail}`,
           `Organizer phone: ${fields.organizerPhone}`,
