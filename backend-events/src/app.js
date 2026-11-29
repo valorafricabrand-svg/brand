@@ -104,6 +104,9 @@ function publicEvent(row) {
     tickets.push(regular);
   }
   if (row.vip_price !== null) tickets.push({ name: 'VIP', price: row.vip_price, currency: 'KES' });
+  for (const type of parseStoredTicketTypes(row.ticket_types_json)) {
+    tickets.push({ name: type.name, price: type.price, currency: 'KES', admits: type.admits });
+  }
   return {
     id: row.id,
     slug: row.slug,
@@ -122,6 +125,7 @@ function publicEvent(row) {
     poster: row.poster_url,
     tags: JSON.parse(row.tags_json || '[]'),
     performers: JSON.parse(row.performers_json || '[]'),
+    ticketTypes: parseStoredTicketTypes(row.ticket_types_json),
     tickets,
     status: row.status,
     createdAt: row.created_at
@@ -275,6 +279,47 @@ function heroSlideFromRow(row) {
   };
 }
 
+const BUILT_IN_TICKET_NAMES = new Set(['regular', 'early bird', 'vip']);
+
+function parseStoredTicketTypes(value) {
+  try {
+    const parsed = JSON.parse(value || '[]');
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (error) {
+    return [];
+  }
+}
+
+// Organizer-defined ticket types sent from the event form as JSON: [{ name, price, admits }].
+// Returns { types } or { error }. Regular / Early bird / VIP stay as their own fields.
+function parseTicketTypes(value) {
+  if (value === undefined || value === null || value === '') return { types: [] };
+  let parsed;
+  try {
+    parsed = JSON.parse(value);
+  } catch (error) {
+    return { error: 'Ticket types could not be read. Refresh the page and try again.' };
+  }
+  if (!Array.isArray(parsed)) return { error: 'Ticket types could not be read. Refresh the page and try again.' };
+  if (parsed.length > 10) return { error: 'Add up to 10 extra ticket types.' };
+  const seen = new Set();
+  const types = [];
+  for (const entry of parsed) {
+    const name = typeof entry?.name === 'string' ? entry.name.replace(/\s+/g, ' ').trim() : '';
+    const price = entry?.price === null || entry?.price === undefined || entry?.price === '' ? NaN : Number(entry.price);
+    const admits = entry?.admits === undefined || entry?.admits === '' ? 1 : Number(entry.admits);
+    if (!name || name.length > 40) return { error: 'Each ticket type needs a name of 40 characters or fewer.' };
+    const key = name.toLowerCase();
+    if (BUILT_IN_TICKET_NAMES.has(key)) return { error: `"${name}" is already a standard ticket. Use the Regular, Early bird or VIP price fields for it.` };
+    if (seen.has(key)) return { error: `The ticket type "${name}" is listed twice.` };
+    if (!Number.isSafeInteger(price) || price < 0 || price > 1000000) return { error: `Enter a whole-shilling price from 0 to 1,000,000 for "${name}".` };
+    if (!Number.isSafeInteger(admits) || admits < 1 || admits > 20) return { error: `"${name}" must admit between 1 and 20 people.` };
+    seen.add(key);
+    types.push({ name, price, admits });
+  }
+  return { types };
+}
+
 // Comma-separated names from the event form → up to 20 unique, trimmed names.
 function parsePerformers(value) {
   const seen = new Set();
@@ -288,7 +333,7 @@ function validateEvent(body) {
   for (const field of required) {
     if (typeof body[field] !== 'string' || !body[field].trim()) return `${field} is required.`;
   }
-  for (const field of ['venueName','meetingUrl','capacity','regularPrice','earlyBirdPrice','earlyBirdEnds','vipPrice','slug','tags','performers']) {
+  for (const field of ['venueName','meetingUrl','capacity','regularPrice','earlyBirdPrice','earlyBirdEnds','vipPrice','slug','tags','performers','ticketTypes']) {
     if (body[field] !== undefined && body[field] !== null && typeof body[field] !== 'string') {
       return `${field} must be text.`;
     }
@@ -303,6 +348,8 @@ function validateEvent(body) {
   if ((body.meetingUrl || '').length > 2048) return 'Meeting URL must be 2,048 characters or fewer.';
   if ((body.tags || '').length > 600) return 'Event tags must be 600 characters or fewer.';
   if ((body.performers || '').length > 600) return 'Performers and speakers must be 600 characters or fewer.';
+  const ticketTypes = parseTicketTypes(body.ticketTypes);
+  if (ticketTypes.error) return ticketTypes.error;
   if (parsePerformers(body.performers).some((name) => name.length > 100)) return 'Each performer or speaker name must be 100 characters or fewer.';
   if (!allowedCategories.has(body.category)) return 'Choose a valid event category.';
   if (!allowedFormats.has(body.format)) return 'Choose a valid event format.';
@@ -485,7 +532,7 @@ function createApp(options = {}) {
       const candidates = db.prepare(`
         SELECT a.id AS accountId, a.email, a.display_name AS displayName,
           e.id AS eventId, e.title, e.slug, e.starts_at AS startsAt, e.timezone,
-          e.venue_name AS venueName, e.city, SUM(o.quantity) AS ticketCount
+          e.venue_name AS venueName, e.city, SUM(o.quantity*o.admits) AS ticketCount
         FROM orders o
         JOIN accounts a ON a.id = o.account_id
         JOIN events e ON e.id = o.event_id
@@ -745,10 +792,10 @@ function createApp(options = {}) {
           const eventRow = db.prepare('SELECT capacity FROM events WHERE id=?').get(current.event_id);
           if (eventRow && eventRow.capacity !== null) {
             const sold = db.prepare(`
-              SELECT COALESCE(SUM(quantity),0) AS total FROM orders
+              SELECT COALESCE(SUM(quantity*admits),0) AS total FROM orders
               WHERE event_id=? AND order_type='ticket' AND status IN ('paid','confirmed')
             `).get(current.event_id).total;
-            if (sold + current.quantity > eventRow.capacity) {
+            if (sold + current.quantity * current.admits > eventRow.capacity) {
               db.prepare("UPDATE orders SET status='review',result_description=? WHERE id=?")
                 .run('Crypto payment received but ticket capacity was reached; contact support for a refund.', current.id);
               return;
@@ -758,7 +805,7 @@ function createApp(options = {}) {
         db.prepare("UPDATE orders SET status='paid',result_description=?,paid_at=datetime('now') WHERE id=?")
           .run('Payment confirmed by NOWPayments.', current.id);
         const insertTicket = db.prepare('INSERT INTO tickets (code,order_id,event_id,ticket_type) VALUES (?,?,?,?)');
-        for (let ticket = 0; ticket < current.quantity; ticket += 1) {
+        for (let ticket = 0; ticket < current.quantity * current.admits; ticket += 1) {
           insertTicket.run(crypto.randomUUID(), current.id, current.event_id, current.ticket_type);
         }
       })();
@@ -3051,7 +3098,7 @@ function createApp(options = {}) {
         AND date(created_at) BETWEEN ? AND ?
     `).get(campaign.id, startDate, endDate).count;
     const sales = db.prepare(`
-      SELECT COUNT(*) AS paidOrders,COALESCE(SUM(quantity),0) AS tickets,
+      SELECT COUNT(*) AS paidOrders,COALESCE(SUM(quantity*admits),0) AS tickets,
         COALESCE(SUM(amount_kes),0) AS salesKes
       FROM orders
       WHERE sponsorship_purchase_id=? AND order_type='ticket' AND status='paid'
@@ -3386,7 +3433,7 @@ function createApp(options = {}) {
     const rows = db.prepare(`
       SELECT e.*,
         COALESCE((
-          SELECT SUM(o.quantity) FROM orders o
+          SELECT SUM(o.quantity*o.admits) FROM orders o
           WHERE o.event_id=e.id AND o.order_type='ticket' AND o.status IN ('paid','confirmed')
         ),0) AS tickets_sold
       FROM events e
@@ -3472,7 +3519,7 @@ function createApp(options = {}) {
   app.get('/api/events/by-slug/:slug', (req, res) => {
     const row = db.prepare(`
       SELECT e.*,
-        (SELECT COALESCE(SUM(o.quantity),0) FROM orders o
+        (SELECT COALESCE(SUM(o.quantity*o.admits),0) FROM orders o
           WHERE o.event_id=e.id AND o.order_type='ticket' AND o.status IN ('paid','confirmed')) AS tickets_sold
       FROM events e WHERE e.slug = ? AND e.status = 'approved' AND e.deleted_at IS NULL
     `).get(req.params.slug);
@@ -3732,7 +3779,7 @@ function createApp(options = {}) {
   app.get('/api/events/mine', requireAccount, (req, res) => {
     const events = db.prepare(`
       SELECT e.*,
-        (SELECT COALESCE(SUM(o.quantity),0) FROM orders o
+        (SELECT COALESCE(SUM(o.quantity*o.admits),0) FROM orders o
           WHERE o.event_id=e.id AND o.order_type='ticket' AND o.status IN ('paid','confirmed')) AS tickets_sold,
         (SELECT COUNT(*) FROM tickets t
           WHERE t.event_id=e.id AND t.checked_in_at IS NOT NULL) AS checked_in,
@@ -3800,7 +3847,7 @@ function createApp(options = {}) {
 
     const ticketRows = db.prepare(`
       SELECT substr(COALESCE(paid_at,created_at),1,10) AS date,
-        COALESCE(SUM(quantity),0) AS ticketsSold, COALESCE(SUM(amount_kes),0) AS grossKes
+        COALESCE(SUM(quantity*admits),0) AS ticketsSold, COALESCE(SUM(amount_kes),0) AS grossKes
       FROM orders
       WHERE event_id=? AND order_type='ticket' AND status IN ('paid','confirmed')
         AND substr(COALESCE(paid_at,created_at),1,10) BETWEEN ? AND ?
@@ -3989,6 +4036,7 @@ function createApp(options = {}) {
         slug: req.body.slug || '',
         tags: req.body.tags || '',
         performers: req.body.performers || '',
+        ticketTypes: req.body.ticketTypes || '',
         organizerName: req.body.organizerName,
         organizerEmail: req.body.organizerEmail,
         organizerPhone: req.body.organizerPhone
@@ -4013,7 +4061,7 @@ function createApp(options = {}) {
             timezone=@timezone,starts_at=@startsAt,ends_at=@endsAt,venue_name=@venueName,
             meeting_url=@meetingUrl,city=@city,capacity=@capacity,regular_price=@regularPrice,
             early_bird_price=@earlyBirdPrice,early_bird_ends=@earlyBirdEnds,vip_price=@vipPrice,
-            tags_json=@tags,performers_json=@performers,poster_url=@posterUrl,organizer_name=@organizerName,
+            tags_json=@tags,performers_json=@performers,ticket_types_json=@ticketTypes,poster_url=@posterUrl,organizer_name=@organizerName,
             organizer_email=@organizerEmail,organizer_phone=@organizerPhone,updated_at=datetime('now')
           WHERE id=@id AND organizer_account_id=@organizerAccountId AND deleted_at IS NULL
         `).run({
@@ -4030,6 +4078,7 @@ function createApp(options = {}) {
           vipPrice: input.vipPrice ? Number(input.vipPrice) : null,
           tags: JSON.stringify(input.tags.split(',').map((tag) => tag.trim()).filter(Boolean).slice(0, 12)),
           performers: JSON.stringify(parsePerformers(input.performers)),
+          ticketTypes: JSON.stringify(parseTicketTypes(input.ticketTypes).types),
           posterUrl
         });
       } catch (updateError) {
@@ -4095,6 +4144,7 @@ function createApp(options = {}) {
         slug: req.body.slug || '',
         tags: req.body.tags || '',
         performers: req.body.performers || '',
+        ticketTypes: req.body.ticketTypes || '',
         organizerName: req.body.organizerName,
         organizerEmail: req.body.organizerEmail,
         organizerPhone: req.body.organizerPhone
@@ -4121,12 +4171,12 @@ function createApp(options = {}) {
           INSERT INTO events (
             id, slug, title, description, category, format, timezone, starts_at, ends_at,
             venue_name, meeting_url, city, capacity, regular_price, early_bird_price,
-            early_bird_ends, vip_price, tags_json, performers_json, poster_url, organizer_name, organizer_email,
+            early_bird_ends, vip_price, tags_json, performers_json, ticket_types_json, poster_url, organizer_name, organizer_email,
             organizer_phone, organizer_account_id, status
           ) VALUES (
             @id, @slug, @title, @description, @category, @format, @timezone, @startsAt, @endsAt,
             @venueName, @meetingUrl, @city, @capacity, @regularPrice, @earlyBirdPrice,
-            @earlyBirdEnds, @vipPrice, @tags, @performers, @posterUrl, @organizerName, @organizerEmail,
+            @earlyBirdEnds, @vipPrice, @tags, @performers, @ticketTypes, @posterUrl, @organizerName, @organizerEmail,
             @organizerPhone, @organizerAccountId, 'approved'
           )
         `).run({
@@ -4142,6 +4192,7 @@ function createApp(options = {}) {
           vipPrice: input.vipPrice ? Number(input.vipPrice) : null,
           tags: JSON.stringify(input.tags.split(',').map((tag) => tag.trim()).filter(Boolean).slice(0, 12)),
           performers: JSON.stringify(parsePerformers(input.performers)),
+          ticketTypes: JSON.stringify(parseTicketTypes(input.ticketTypes).types),
           posterUrl,
           organizerAccountId: req.account.id
         });
@@ -4905,7 +4956,7 @@ function createApp(options = {}) {
 
   function createPendingOrder({
     orderType, eventId = null, adBookingId = null, accountId = null, buyerName, phone,
-    ticketType = '', quantity = 1, amountKes, paymentMethod = 'mpesa',
+    ticketType = '', quantity = 1, admits = 1, amountKes, paymentMethod = 'mpesa',
     affiliatePartnerId = null, affiliateCommissionPercent = null, affiliateReferralTokenHash = null,
     sponsorshipPurchaseId = null, sponsorshipClickId = null,
     giftRecipientName = '', giftRecipientContact = '', giftMessage = ''
@@ -4915,14 +4966,14 @@ function createApp(options = {}) {
     db.prepare(`
       INSERT INTO orders (
         id,access_token_hash,order_type,event_id,ad_booking_id,account_id,buyer_name,phone,
-        ticket_type,quantity,amount_kes,payment_method,ticket_email_status,
+        ticket_type,quantity,admits,amount_kes,payment_method,ticket_email_status,
         affiliate_partner_id,affiliate_commission_percent,affiliate_referral_token_hash,
         sponsorship_purchase_id,sponsorship_click_id,
         gift_recipient_name,gift_recipient_contact,gift_message
-      ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+      ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
     `).run(
       id, sha256(accessToken), orderType, eventId, adBookingId, accountId, buyerName.trim(),
-      phone, ticketType, quantity, amountKes, paymentMethod,
+      phone, ticketType, quantity, admits, amountKes, paymentMethod,
       orderType === 'ticket' ? 'not_sent' : 'not_applicable',
       affiliatePartnerId, affiliateCommissionPercent, affiliateReferralTokenHash,
       sponsorshipPurchaseId, sponsorshipClickId,
@@ -5100,10 +5151,10 @@ function createApp(options = {}) {
       const eventRow = db.prepare('SELECT capacity FROM events WHERE id=?').get(current.event_id);
       if (eventRow && eventRow.capacity !== null) {
         const sold = db.prepare(`
-          SELECT COALESCE(SUM(quantity),0) AS total FROM orders
+          SELECT COALESCE(SUM(quantity*admits),0) AS total FROM orders
           WHERE event_id=? AND order_type='ticket' AND status IN ('paid','confirmed')
         `).get(current.event_id).total;
-        if (sold + current.quantity > eventRow.capacity) {
+        if (sold + current.quantity * current.admits > eventRow.capacity) {
           db.prepare(`
             UPDATE orders SET status='review',result_description=?,braintree_transaction_id=?
             WHERE id=? AND status='pending'
@@ -5116,7 +5167,7 @@ function createApp(options = {}) {
         WHERE id=?
       `).run(resultDescription, braintreeTransactionId, current.id);
       const insertTicket = db.prepare('INSERT INTO tickets (code,order_id,event_id,ticket_type) VALUES (?,?,?,?)');
-      for (let ticket = 0; ticket < current.quantity; ticket += 1) {
+      for (let ticket = 0; ticket < current.quantity * current.admits; ticket += 1) {
         insertTicket.run(crypto.randomUUID(), current.id, current.event_id, current.ticket_type);
       }
       return 'paid';
@@ -5163,10 +5214,10 @@ function createApp(options = {}) {
         const eventRow = db.prepare('SELECT capacity FROM events WHERE id=?').get(current.event_id);
         if (eventRow && eventRow.capacity !== null) {
           const sold = db.prepare(`
-            SELECT COALESCE(SUM(quantity),0) AS total FROM orders
+            SELECT COALESCE(SUM(quantity*admits),0) AS total FROM orders
             WHERE event_id=? AND order_type='ticket' AND status IN ('paid','confirmed')
           `).get(current.event_id).total;
-          if (sold + current.quantity > eventRow.capacity) {
+          if (sold + current.quantity * current.admits > eventRow.capacity) {
             db.prepare("UPDATE orders SET status='review',result_description=? WHERE id=?")
               .run('Payment received but ticket capacity was reached; contact support for a refund.', current.id);
             return;
@@ -5176,7 +5227,7 @@ function createApp(options = {}) {
       db.prepare("UPDATE orders SET status='paid',result_description=?,paid_at=datetime('now') WHERE id=?")
         .run('Payment confirmed by Stripe.', current.id);
       const insertTicket = db.prepare('INSERT INTO tickets (code,order_id,event_id,ticket_type) VALUES (?,?,?,?)');
-      for (let ticket = 0; ticket < current.quantity; ticket += 1) {
+      for (let ticket = 0; ticket < current.quantity * current.admits; ticket += 1) {
         insertTicket.run(crypto.randomUUID(), current.id, current.event_id, current.ticket_type);
       }
     })();
@@ -5239,7 +5290,14 @@ function createApp(options = {}) {
       if (ticketType === 'Regular') price = event.regular_price;
       else if (ticketType === 'Early bird' && event.early_bird_price !== null && Date.parse(event.early_bird_ends) > Date.now()) price = event.early_bird_price;
       else if (ticketType === 'VIP' && event.vip_price !== null) price = event.vip_price;
-      else return res.status(400).json({ error: 'That ticket type is unavailable.' });
+      let admits = 1;
+      if (price === undefined) {
+        const custom = parseStoredTicketTypes(event.ticket_types_json).find((type) => type.name === ticketType);
+        if (!custom) return res.status(400).json({ error: 'That ticket type is unavailable.' });
+        price = custom.price;
+        admits = custom.admits;
+        if (isMovie && admits > 1) return res.status(400).json({ error: 'Group tickets are not available for seated movie screenings. Choose individual tickets instead.' });
+      }
       if (!Number.isSafeInteger(price * quantity)) return res.status(400).json({ error: 'The ticket order total is too large.' });
       if (price > 0 && paymentMethod === 'mpesa' && paymentsUnavailable(res)) return;
       if (price > 0 && paymentMethod === 'stripe' && !stripeGateway.isConfigured()) {
@@ -5311,7 +5369,7 @@ function createApp(options = {}) {
         order = db.transaction(() => {
           if (event.capacity !== null) {
             const reserved = db.prepare(`
-              SELECT COALESCE(SUM(quantity),0) AS total FROM orders
+              SELECT COALESCE(SUM(quantity*admits),0) AS total FROM orders
               WHERE event_id = ? AND order_type = 'ticket' AND (
                     status IN ('paid','confirmed') OR (
                       status = 'pending' AND (
@@ -5322,7 +5380,7 @@ function createApp(options = {}) {
                     )
                   )
                 `).get(eventId).total;
-            if (reserved + quantity > event.capacity) throw Object.assign(new Error('There are not enough tickets remaining.'), { statusCode: 409 });
+            if (reserved + quantity * admits > event.capacity) throw Object.assign(new Error('There are not enough tickets remaining.'), { statusCode: 409 });
           }
           let affiliate = null;
           if (referralToken) {
@@ -5335,7 +5393,7 @@ function createApp(options = {}) {
             if (visit && visit.account_id !== req.account.id) affiliate = visit;
           }
           const created = createPendingOrder({
-            orderType: 'ticket', eventId, accountId: req.account.id, buyerName, phone, ticketType, quantity,
+            orderType: 'ticket', eventId, accountId: req.account.id, buyerName, phone, ticketType, quantity, admits,
             amountKes: price * quantity, paymentMethod: price === 0 ? 'free' : paymentMethod,
             affiliatePartnerId: affiliate?.id || null,
             affiliateCommissionPercent: affiliate?.commission_percent ?? null,
@@ -5348,7 +5406,7 @@ function createApp(options = {}) {
             db.prepare("UPDATE orders SET status='confirmed',result_description=?,paid_at=datetime('now') WHERE id=?")
               .run('Free ticket registration confirmed.', created.id);
             const insertTicket = db.prepare('INSERT INTO tickets (code,order_id,event_id,ticket_type) VALUES (?,?,?,?)');
-            for (let ticket = 0; ticket < quantity; ticket += 1) {
+            for (let ticket = 0; ticket < quantity * admits; ticket += 1) {
               insertTicket.run(crypto.randomUUID(), created.id, eventId, ticketType);
             }
           } else if (paymentMethod === 'wallet') {
@@ -5365,7 +5423,7 @@ function createApp(options = {}) {
               VALUES (?,?,?,'ticket_purchase',?,'completed',?,datetime('now'))
             `).run(crypto.randomUUID(), req.wallet.id, created.id, -total, `${quantity} ${ticketType} ticket(s)`);
             const insertTicket = db.prepare('INSERT INTO tickets (code,order_id,event_id,ticket_type) VALUES (?,?,?,?)');
-            for (let ticket = 0; ticket < quantity; ticket += 1) {
+            for (let ticket = 0; ticket < quantity * admits; ticket += 1) {
               insertTicket.run(crypto.randomUUID(), created.id, eventId, ticketType);
             }
           }
@@ -6376,8 +6434,8 @@ function createApp(options = {}) {
         if (current.order_type === 'ticket' && current.event_id) {
           const event = db.prepare('SELECT capacity FROM events WHERE id=?').get(current.event_id);
           if (event.capacity !== null) {
-            const sold = db.prepare("SELECT COALESCE(SUM(quantity),0) AS total FROM orders WHERE event_id=? AND order_type='ticket' AND status IN ('paid','confirmed')").get(current.event_id).total;
-            if (sold + current.quantity > event.capacity) {
+            const sold = db.prepare("SELECT COALESCE(SUM(quantity*admits),0) AS total FROM orders WHERE event_id=? AND order_type='ticket' AND status IN ('paid','confirmed')").get(current.event_id).total;
+            if (sold + current.quantity * current.admits > event.capacity) {
               db.prepare('UPDATE orders SET status=?,mpesa_receipt=?,result_description=? WHERE id=?')
                 .run('review', values.MpesaReceiptNumber, 'Payment received but capacity was reached; contact support for a refund.', current.id);
               return;
@@ -6386,7 +6444,7 @@ function createApp(options = {}) {
           db.prepare("UPDATE orders SET status='paid',mpesa_receipt=?,result_description=?,paid_at=datetime('now') WHERE id=?")
             .run(values.MpesaReceiptNumber, 'Payment confirmed by M-Pesa.', current.id);
           const insertTicket = db.prepare('INSERT INTO tickets (code,order_id,event_id,ticket_type) VALUES (?,?,?,?)');
-          for (let ticket = 0; ticket < current.quantity; ticket += 1) {
+          for (let ticket = 0; ticket < current.quantity * current.admits; ticket += 1) {
             insertTicket.run(crypto.randomUUID(), current.id, current.event_id, current.ticket_type);
           }
         } else if (current.order_type === 'ad' && current.ad_booking_id) {

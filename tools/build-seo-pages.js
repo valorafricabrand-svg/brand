@@ -18,7 +18,7 @@ const SITE = 'https://valorafrica.co.ke';
 const API = (process.env.EVENTS_API_BASE || 'https://valor-events-api-odp2.onrender.com').replace(/\/$/, '');
 const TZ = 'Africa/Nairobi';
 const DEFAULT_IMAGE = `${SITE}/images/events/valor-event-default.jpg`;
-const ASSET_VERSION = 'browse-strip-1';
+const ASSET_VERSION = 'ticket-types-1';
 
 const CITIES = ['Nairobi', 'Mombasa', 'Kisumu', 'Nakuru', 'Eldoret', 'Naivasha', 'Nyeri', 'Kitale', 'Malindi'];
 const CATEGORIES = [
@@ -172,7 +172,7 @@ const FOOTER = `  <footer class="site-footer">
 
 function eventCard(event) {
   const prices = (event.tickets || []).slice(0, 3).map((t) =>
-    `<span class="price-row"><span>${esc(t.name)}</span><strong>${esc(price(t.price, t.currency))}</strong></span>`).join('');
+    `<span class="price-row"><span>${esc(t.name)}${t.admits > 1 ? ` (admits ${t.admits})` : ''}</span><strong>${esc(price(t.price, t.currency))}</strong></span>`).join('');
   return `<article class="event-card">
           <div class="event-poster"><a class="event-poster-link" href="${eventPath(event)}" aria-label="View details for ${esc(event.title)}"><img src="${esc(posterUrl(event))}" alt="${esc(event.title)} event poster" loading="lazy"></a>
             <span class="poster-date">${dayNum(event.startsAt)}<small>${monthShort(event.startsAt)}</small></span></div>
@@ -257,7 +257,7 @@ function eventStaticBody(event, now, related, pages) {
   const paragraphs = String(event.description || '').split(/\r?\n\s*\r?\n/).map((p) => p.trim()).filter(Boolean)
     .map((p) => `<p>${esc(p).replace(/\r?\n/g, '<br>')}</p>`).join('\n        ');
   const tickets = (event.tickets || []).map((t) =>
-    `<li><span>${esc(t.name)}</span> <strong>${esc(price(t.price, t.currency))}</strong></li>`).join('');
+    `<li><span>${esc(t.name)}${t.admits > 1 ? ` (admits ${t.admits})` : ''}</span> <strong>${esc(price(t.price, t.currency))}</strong></li>`).join('');
   return {
     details: `<div id="eventDetails" class="service-card event-detail-card">
       <nav class="seo-breadcrumbs" aria-label="Breadcrumb"><a href="index.html">Home</a> › ${city ? `<a href="${slugifyCity(city)}-events/">Events in ${esc(city)}</a> › ` : `<a href="events.html">Events</a> › `}<span>${esc(event.title)}</span></nav>

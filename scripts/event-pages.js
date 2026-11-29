@@ -554,7 +554,7 @@
       event.tickets.forEach((ticket) => {
         const item = document.createElement('li');
         const name = document.createElement('span');
-        name.textContent = ticket.name;
+        name.textContent = ticket.admits > 1 ? `${ticket.name} (admits ${ticket.admits})` : ticket.name;
         const amount = document.createElement('strong');
         amount.textContent = formatTicketPrice(ticket.price, ticket.currency);
         item.append(name, amount);
@@ -635,8 +635,10 @@
       if (!slug) return;
       const form = document.getElementById('eventTicketForm');
       const select = form.elements.ticketType;
-      select.replaceChildren(...event.tickets.map((ticket) => new Option(
-        `${ticket.name} · ${formatTicketPrice(ticket.price, ticket.currency)}`,
+      const isMovieListing = /movie|cinema|film/i.test(`${event.category || ''} ${event.tags?.join(' ') || ''}`);
+      // Seated movie screenings sell one seat per ticket, so group tickets are not offered there.
+      select.replaceChildren(...event.tickets.filter((ticket) => !(isMovieListing && ticket.admits > 1)).map((ticket) => new Option(
+        `${ticket.name} · ${formatTicketPrice(ticket.price, ticket.currency)}${ticket.admits > 1 ? ` (admits ${ticket.admits})` : ''}`,
         ticket.name
       )));
       form.hidden = false;

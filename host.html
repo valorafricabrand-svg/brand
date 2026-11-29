@@ -19,11 +19,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles/events.css?v=browse-strip-1">
+  <link rel="stylesheet" href="styles/events.css?v=ticket-types-1">
   <link rel="stylesheet" href="styles/privacy-consent.css?v=cookie-badge-1">
   <link rel="preconnect" href="https://valor-events-api-odp2.onrender.com">
   <script src="scripts/events-api.js?v=account-persistence-2" defer></script>
-  <script src="scripts/events.js?v=performers-1" defer></script>
+  <script src="scripts/events.js?v=ticket-types-1" defer></script>
   <script src="scripts/nav-toggle.js?v=1" defer></script>
   <script src="scripts/privacy-consent.js?v=activity-tracking-1" defer></script>
   <script src="scripts/activity-tracker.js?v=activity-tracking-1" defer></script>
@@ -176,6 +176,22 @@
             </div>
           </div>
           <p class="field-hint">Early-bird tickets use the discounted price until the specified end date; the regular price applies afterward.</p>
+          <div class="extra-ticket-types">
+            <h3 id="extraTicketTypesHeading">More ticket types</h3>
+            <p class="field-hint">Add Adult, Kids, Student, Couple or Group tickets. For a group ticket, set how many people it admits: a "Group of 5" admits 5, and each person gets their own QR pass and counts toward your capacity.</p>
+            <div class="extra-ticket-list" id="extraTicketTypes" aria-labelledby="extraTicketTypesHeading"></div>
+            <input type="hidden" id="ticketTypesJson" name="ticketTypesJson" value="[]">
+            <div class="extra-ticket-actions">
+              <button class="button secondary" type="button" id="addTicketType">+ Add ticket type</button>
+              <span class="extra-ticket-quick">Quick add:
+                <button type="button" class="extra-ticket-chip" data-ticket-preset="Adult|1">Adult</button>
+                <button type="button" class="extra-ticket-chip" data-ticket-preset="Kids|1">Kids</button>
+                <button type="button" class="extra-ticket-chip" data-ticket-preset="Student|1">Student</button>
+                <button type="button" class="extra-ticket-chip" data-ticket-preset="Couple|2">Couple</button>
+                <button type="button" class="extra-ticket-chip" data-ticket-preset="Group of 5|5">Group of 5</button>
+              </span>
+            </div>
+          </div>
         </section>
 
         <section class="form-section">

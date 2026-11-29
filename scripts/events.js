@@ -219,7 +219,9 @@
 
     const label = document.createElement('span');
     label.className = 'price-label';
-    label.textContent = ticket.regularPrice && !saleActive ? 'Regular' : ticket.name;
+    label.textContent = ticket.regularPrice && !saleActive
+      ? 'Regular'
+      : ticket.admits > 1 ? `${ticket.name} (admits ${ticket.admits})` : ticket.name;
     row.appendChild(label);
 
     const values = document.createElement('span');
@@ -1812,7 +1814,7 @@
     ticketSelect.replaceChildren(...availableTickets.map((ticket) => {
       const option = document.createElement('option');
       option.value = ticket.name;
-      option.textContent = `${ticket.name} — ${formatMoney(ticket.price, ticket.currency)}`;
+      option.textContent = `${ticket.name} — ${formatMoney(ticket.price, ticket.currency)}${ticket.admits > 1 ? ` (admits ${ticket.admits})` : ''}`;
       return option;
     }));
     const ticketSubmit = ticketForm.querySelector('[type=submit]');
@@ -1977,6 +1979,78 @@
   const hostForm = document.getElementById('hostEventForm');
   if (hostForm) {
     const storageKey = 'valor-event-drafts-v1';
+    // "More ticket types" (Adult, Kids, Group of 5…). Rows are mirrored into the hidden
+    // #ticketTypesJson input so local drafts save and restore them like any other field.
+    const extraTicketList = document.getElementById('extraTicketTypes');
+    const extraTicketJson = document.getElementById('ticketTypesJson');
+    const readExtraTicketTypes = () => Array.from(extraTicketList ? extraTicketList.querySelectorAll('.extra-ticket-row') : [])
+      .map((row) => ({
+        name: row.querySelector('[data-field="name"]').value.trim(),
+        price: row.querySelector('[data-field="price"]').value.trim(),
+        admits: row.querySelector('[data-field="admits"]').value.trim() || '1'
+      }))
+      .filter((type) => type.name || type.price)
+      // Price stays as typed: a blank price is rejected by the server instead of becoming free.
+      .map((type) => ({ name: type.name, price: type.price === '' ? '' : Number(type.price), admits: Number(type.admits) }));
+    const syncExtraTicketTypes = () => {
+      if (extraTicketJson) extraTicketJson.value = JSON.stringify(readExtraTicketTypes());
+    };
+    const addExtraTicketRow = (type = {}) => {
+      if (!extraTicketList || extraTicketList.children.length >= 10) return null;
+      const row = document.createElement('div');
+      row.className = 'extra-ticket-row';
+      const field = (label, key, attributes) => {
+        const wrapper = document.createElement('label');
+        wrapper.className = 'extra-ticket-field';
+        const caption = document.createElement('span');
+        caption.textContent = label;
+        const input = document.createElement('input');
+        input.dataset.field = key;
+        Object.entries(attributes).forEach(([name, value]) => input.setAttribute(name, value));
+        input.addEventListener('input', syncExtraTicketTypes);
+        wrapper.append(caption, input);
+        return wrapper;
+      };
+      const name = field('Ticket name', 'name', { type: 'text', maxlength: '40', placeholder: 'e.g. Kids' });
+      const price = field('Price (KES)', 'price', { type: 'number', min: '0', step: '1', placeholder: '0 for free' });
+      const admits = field('People admitted', 'admits', { type: 'number', min: '1', max: '20', step: '1' });
+      name.querySelector('input').value = type.name || '';
+      price.querySelector('input').value = type.price === undefined || type.price === '' ? '' : String(type.price);
+      admits.querySelector('input').value = String(type.admits || 1);
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'extra-ticket-remove';
+      remove.setAttribute('aria-label', 'Remove this ticket type');
+      remove.textContent = '×';
+      remove.addEventListener('click', () => { row.remove(); syncExtraTicketTypes(); });
+      row.append(name, price, admits, remove);
+      extraTicketList.appendChild(row);
+      syncExtraTicketTypes();
+      return row;
+    };
+    const setExtraTicketTypes = (types) => {
+      if (!extraTicketList) return;
+      extraTicketList.replaceChildren();
+      (Array.isArray(types) ? types : []).forEach((type) => addExtraTicketRow(type));
+      syncExtraTicketTypes();
+    };
+    const restoreExtraTicketTypesFromField = () => {
+      try {
+        setExtraTicketTypes(JSON.parse(extraTicketJson ? extraTicketJson.value || '[]' : '[]'));
+      } catch (error) {
+        setExtraTicketTypes([]);
+      }
+    };
+    document.getElementById('addTicketType')?.addEventListener('click', () => {
+      addExtraTicketRow()?.querySelector('input')?.focus();
+    });
+    document.querySelectorAll('[data-ticket-preset]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const [presetName, presetAdmits] = button.dataset.ticketPreset.split('|');
+        const row = addExtraTicketRow({ name: presetName, admits: Number(presetAdmits) });
+        row?.querySelector('[data-field="price"]')?.focus();
+      });
+    });
     const feedback = document.getElementById('draftFeedback');
     const draftList = document.getElementById('draftList');
     const imageInput = document.getElementById('eventImages');
@@ -2138,6 +2212,7 @@
           const input = document.getElementById(id);
           if (input) input.value = value || '';
         });
+        setExtraTicketTypes(event.ticketTypes || []);
         freeRegularTicketToggle.checked = Number(event.regularPrice) === 0;
         lastPaidTicketPrice = freeRegularTicketToggle.checked ? '' : String(event.regularPrice);
         updateRegularTicketPriceMode();
@@ -2381,6 +2456,7 @@
           ...String(data.get('campaignTags') || '').split(',').map((tag) => tag.trim()).filter(Boolean)
         ].join(', '),
         performers: String(data.get('eventPerformers') || '').trim(),
+        ticketTypes: JSON.stringify(readExtraTicketTypes()),
         organizerName: data.get('organizerName'),
         organizerEmail: data.get('organizerEmail'),
         organizerPhone: data.get('organizerPhone')
@@ -2471,6 +2547,7 @@
             const field = hostForm.elements.namedItem(name);
             if (field && typeof value === 'string') field.value = value;
           });
+          restoreExtraTicketTypesFromField();
           freeRegularTicketToggle.checked = Number(regularTicketPriceInput.value) === 0;
           lastPaidTicketPrice = freeRegularTicketToggle.checked ? '' : regularTicketPriceInput.value;
           updateRegularTicketPriceMode();
@@ -2496,6 +2573,7 @@
     });
 
     hostForm.addEventListener('reset', () => {
+      window.setTimeout(() => setExtraTicketTypes([]), 0);
       editingId = null;
       slugWasEdited = false;
       imageNames.textContent = 'No images selected.';

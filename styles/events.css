@@ -1589,3 +1589,20 @@ img { display: block; max-width: 100%; }
   .browse-strip .category-list { flex-wrap: nowrap; max-width: 100%; overflow-x: auto; padding-bottom: 4px; }
   .browse-strip .category-chip { flex: 0 0 auto; }
 }
+
+/* Event form: organizer-defined ticket types (Adult, Kids, Group of 5…) */
+.extra-ticket-types { margin-top: 18px; padding-top: 16px; border-top: 1px dashed #b9e2cf; }
+.extra-ticket-types h3 { margin: 0 0 6px; color: var(--green-dark); font: 800 14px Manrope, sans-serif; }
+.extra-ticket-list { display: grid; gap: 10px; margin: 12px 0; }
+.extra-ticket-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto; gap: 10px; align-items: end; padding: 10px; border: 1px solid #cceadd; border-radius: 10px; background: #fff; }
+.extra-ticket-field { display: grid; gap: 4px; font-size: 12px; font-weight: 700; color: #4d5d70; }
+.extra-ticket-field input { width: 100%; min-width: 0; }
+.extra-ticket-remove { width: 36px; height: 36px; border: 1px solid var(--border); border-radius: 8px; background: #fff; color: #9a3412; font-size: 20px; line-height: 1; cursor: pointer; }
+.extra-ticket-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.extra-ticket-quick { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; }
+.extra-ticket-chip { padding: 5px 10px; border: 1px solid var(--border); border-radius: 999px; background: #fff; color: #4d5d70; font-size: 12px; font-weight: 700; cursor: pointer; }
+.extra-ticket-chip:hover { border-color: var(--green); color: #fff; background: var(--green); }
+@media (max-width: 620px) {
+  .extra-ticket-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .extra-ticket-row .extra-ticket-field:first-child { grid-column: 1 / -1; }
+}

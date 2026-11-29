@@ -3545,6 +3545,53 @@ test('activity analytics records consented visits, strips private query data, fo
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM activity_events WHERE created_at < datetime('now','-9 days')").get().n, 1);
 });
 
+test('organizers can add Adult, Kids and Group ticket types; a group ticket issues one pass per person', async () => {
+  const owner = createTestAccountAuth(`ticket-types-${crypto.randomUUID()}@example.com`);
+  const created = createStoredTestEvent(`Family Fun Day ${crypto.randomUUID().slice(0, 8)}`, owner);
+  const future = Date.now() + 10 * 86400000;
+  const edit = (ticketTypes) => request(app).patch(`/api/events/mine/${created.id}`).set(owner)
+    .field('title', 'Family Fun Day').field('description', 'Bouncy castles, food and music for the whole family.')
+    .field('category', 'Community').field('format', 'Physical').field('timezone', 'Africa/Nairobi')
+    .field('startsAt', new Date(future).toISOString()).field('endsAt', new Date(future + 6 * 3600000).toISOString())
+    .field('venueName', 'Uhuru Gardens').field('city', 'Nairobi').field('capacity', '8')
+    .field('regularPrice', '1000').field('slug', created.slug)
+    .field('ticketTypes', JSON.stringify(ticketTypes))
+    .field('organizerName', 'Event Organizer').field('organizerEmail', 'organizer@example.com').field('organizerPhone', '0712345678');
+
+  assert.equal((await edit([{ name: 'VIP', price: 5000 }])).status, 400, 'built-in names are rejected');
+  assert.equal((await edit([{ name: 'Kids', price: 500 }, { name: 'kids', price: 400 }])).status, 400, 'duplicates are rejected');
+  assert.equal((await edit([{ name: 'Group of 50', price: 1, admits: 50 }])).status, 400, 'a type admits at most 20');
+  assert.equal((await edit([{ name: 'Kids', price: -5 }])).status, 400, 'negative prices are rejected');
+  assert.equal((await edit([{ name: 'Kids', price: '' }])).status, 400, 'a forgotten price is not treated as free');
+
+  const saved = await edit([
+    { name: 'Adult', price: 1000 },
+    { name: ' Kids ', price: 500 },
+    { name: 'Group of 3', price: 0, admits: '3' }
+  ]);
+  assert.equal(saved.status, 200);
+  const published = (await request(app).get(`/api/events/by-slug/${created.slug}`)).body.event;
+  assert.deepEqual(published.tickets.map((ticket) => [ticket.name, ticket.price, ticket.admits || 1]),
+    [['Regular', 1000, 1], ['Adult', 1000, 1], ['Kids', 500, 1], ['Group of 3', 0, 3]]);
+
+  // Free "Group of 3" × 2 = 6 people: six passes, and six of the 8 places are used.
+  const buyer = createTestAccountAuth(`group-buyer-${crypto.randomUUID()}@example.com`);
+  const order = await request(app).post('/api/orders/tickets').set(buyer)
+    .send({ eventId: created.id, ticketType: 'Group of 3', buyerName: 'Wanjiru', phone: '0712345678', quantity: 2 });
+  assert.equal(order.status, 201);
+  const stored = db.prepare('SELECT quantity,admits,status FROM orders WHERE id=?').get(order.body.orderId);
+  assert.deepEqual({ ...stored }, { quantity: 2, admits: 3, status: 'confirmed' });
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM tickets WHERE order_id=?').get(order.body.orderId).n, 6);
+  assert.equal((await request(app).get(`/api/events/by-slug/${created.slug}`)).body.event.ticketsSold, 6);
+
+  // Another group of 3 would make 9 people for 8 places.
+  const full = await request(app).post('/api/orders/tickets').set(buyer)
+    .send({ eventId: created.id, ticketType: 'Group of 3', buyerName: 'Otieno', phone: '0712345678', quantity: 1 });
+  assert.equal(full.status, 409);
+  assert.equal((await request(app).post('/api/orders/tickets').set(buyer)
+    .send({ eventId: created.id, ticketType: 'Seniors', buyerName: 'Otieno', phone: '0712345678', quantity: 1 })).status, 400);
+});
+
 after(() => {
   db.close();
   fs.rmSync(path.join(__dirname, '..', '.test-uploads'), { recursive: true, force: true });

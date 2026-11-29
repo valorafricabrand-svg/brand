@@ -821,6 +821,10 @@ if (!eventColumns.some((column) => column.name === 'deleted_at')) {
 if (!eventColumns.some((column) => column.name === 'updated_at')) {
   db.exec('ALTER TABLE events ADD COLUMN updated_at TEXT');
 }
+if (!eventColumns.some((column) => column.name === 'ticket_types_json')) {
+  // Organizer-defined ticket types: [{ name, price, admits }], e.g. Adult, Kids, Group of 5.
+  db.exec("ALTER TABLE events ADD COLUMN ticket_types_json TEXT NOT NULL DEFAULT '[]'");
+}
 if (!eventColumns.some((column) => column.name === 'performers_json')) {
   // Optional line-up (artists, DJs, speakers); published as schema.org performer data.
   db.exec("ALTER TABLE events ADD COLUMN performers_json TEXT NOT NULL DEFAULT '[]'");
@@ -910,6 +914,10 @@ if (!walletColumns.some((column) => column.name === 'account_id')) {
   db.exec('ALTER TABLE wallets ADD COLUMN account_id TEXT REFERENCES accounts(id)');
 }
 const orderColumns = db.prepare('PRAGMA table_info(orders)').all();
+if (!orderColumns.some((column) => column.name === 'admits')) {
+  // People admitted per ticket bought (a "Group of 5" ticket admits 5 and issues 5 QR passes).
+  db.exec('ALTER TABLE orders ADD COLUMN admits INTEGER NOT NULL DEFAULT 1');
+}
 if (!orderColumns.some((column) => column.name === 'account_id')) {
   db.exec('ALTER TABLE orders ADD COLUMN account_id TEXT REFERENCES accounts(id)');
 }
