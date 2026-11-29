@@ -1,4 +1,4 @@
-const { emailBrandHeader, escapeHtml } = require('./email-brand');
+const { emailBrandHeader, emailSender, escapeHtml } = require('./email-brand');
 
 function isConfigured() {
   return Boolean(process.env.RESEND_API_KEY && process.env.RESEND_FROM_EMAIL);
@@ -27,7 +27,7 @@ async function sendCode(email, code, purpose, context = {}) {
       'Content-Type': 'application/json'
     },
     body: JSON.stringify({
-      from: process.env.RESEND_FROM_EMAIL,
+      from: emailSender(),
       to: [email],
       subject,
       html,

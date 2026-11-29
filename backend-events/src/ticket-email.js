@@ -1,5 +1,5 @@
 const db = require('./db');
-const { emailBrandHeader } = require('./email-brand');
+const { emailBrandHeader, emailSender } = require('./email-brand');
 const { renderTicketImage } = require('./ticket-image');
 
 function isConfigured() {
@@ -97,7 +97,7 @@ async function sendConfirmation(orderId, publicSiteUrl) {
       'Idempotency-Key': `valor-ticket-confirmation-${order.id}`
     },
     body: JSON.stringify({
-      from: process.env.RESEND_FROM_EMAIL,
+      from: emailSender(),
       to: [order.email],
       subject: `Your tickets for ${order.eventTitle}`,
       html,

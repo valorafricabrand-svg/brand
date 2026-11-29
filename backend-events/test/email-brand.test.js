@@ -32,6 +32,7 @@ test('account emails include the logo and keep their plain-text content', async 
   assert.match(email.html, /src="https:\/\/valorafrica\.co\.ke\/images\/valor-africa-logo-light\.png"/);
   assert.match(email.html, /&lt;123&gt;/);
   assert.match(email.text, /482913/);
+  assert.equal(email.from, 'Valor Africa <events@example.test>', 'a bare sender address gets the brand name');
   assert.match(email.text, /<123>/);
 });
 

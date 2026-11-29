@@ -1,4 +1,4 @@
-const { emailBrandHeader } = require('./email-brand');
+const { emailBrandHeader, emailSender } = require('./email-brand');
 
 function isConfigured() {
   return Boolean(process.env.RESEND_API_KEY && process.env.RESEND_FROM_EMAIL);
@@ -35,7 +35,7 @@ async function sendEmail({ idempotencyKey, to, subject, html, text }) {
       'Content-Type': 'application/json',
       'Idempotency-Key': idempotencyKey
     },
-    body: JSON.stringify({ from: process.env.RESEND_FROM_EMAIL, to: [to], subject, html, text }),
+    body: JSON.stringify({ from: emailSender(), to: [to], subject, html, text }),
     signal: AbortSignal.timeout(12000)
   });
   const body = await response.json().catch(() => ({}));

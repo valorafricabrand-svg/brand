@@ -12,7 +12,7 @@ async function sendUpdate({ idempotencyKey, to, subject, html, text }) {
       'Idempotency-Key': idempotencyKey
     },
     body: JSON.stringify({
-      from: process.env.RESEND_FROM_EMAIL,
+      from: require('./email-brand').emailSender(),
       to: [to],
       subject,
       html,

@@ -15,4 +15,12 @@ function escapeHtml(value) {
     .replace(/'/g, '&#39;');
 }
 
-module.exports = { emailBrandHeader, escapeHtml };
+// Inboxes show the sender's display name. A bare RESEND_FROM_EMAIL such as hello@valorafrica.co.ke
+// shows up as "Hello", so add "Valor Africa" unless the setting already names the sender.
+function emailSender() {
+  const configured = String(process.env.RESEND_FROM_EMAIL || '').trim();
+  if (!configured || configured.includes('<')) return configured;
+  return `Valor Africa <${configured}>`;
+}
+
+module.exports = { emailBrandHeader, emailSender, escapeHtml };
