@@ -17,7 +17,8 @@ const CARD_HEIGHT = FOOTER_TOP + 52;
 // A centered logo badge must stay small relative to the QR so the
 // H-level error correction (tolerates ~30% obscured) keeps it scannable.
 const BADGE_RATIO = 86 / QR_SIZE;
-const BADGE_ICON_RATIO = 62 / QR_SIZE;
+// The gold symbol has its own ring, so it fills most of the dark-green badge (brand look).
+const BADGE_ICON_RATIO = 80 / QR_SIZE;
 const PREVIEW_QR_SIZE = 440;
 
 let brandAssets = null;
@@ -58,7 +59,7 @@ function frameSvg(ticketCode) {
 async function badgeImage(symbolBuffer, badgeSize, iconSize) {
   const ring = Buffer.from(`
     <svg width="${badgeSize}" height="${badgeSize}" xmlns="http://www.w3.org/2000/svg">
-      <circle cx="${badgeSize / 2}" cy="${badgeSize / 2}" r="${badgeSize / 2 - 2}" fill="#ffffff" stroke="#10251f" stroke-width="2"/>
+      <circle cx="${badgeSize / 2}" cy="${badgeSize / 2}" r="${badgeSize / 2 - 2}" fill="#10251f" stroke="#ffffff" stroke-width="3"/>
     </svg>
   `);
   const icon = await sharp(symbolBuffer).resize(iconSize, iconSize).png().toBuffer();
