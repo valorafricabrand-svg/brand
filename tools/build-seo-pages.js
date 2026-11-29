@@ -4,7 +4,10 @@
 //                             and the normal interactive checkout once scripts load)
 //   /<city>-events/           city landing pages      (e.g. /nairobi-events/)
 //   /<category>-in-kenya/     category landing pages  (e.g. /concerts-in-kenya/)
-//   /events-this-weekend/, /nairobi-events-this-weekend/, /free-events-in-kenya/
+//   /events-this-weekend/, /free-events-in-kenya/, /things-to-do-in-nairobi/ and friends
+//   /concerts-in-nairobi/ …     city + type pages (Nairobi, Mombasa)
+//   /december-events-in-kenya/, /christmas-events-in-kenya/ …  month and holiday pages
+//   /sell-tickets-online-in-kenya/  the organizer page
 // and rewrites sitemap-events.xml to list them. Search engines and link previews read these
 // without running JavaScript, which the client-rendered event.html / events.html?city= pages
 // cannot offer. Run by .github/workflows/update-events-sitemap.yml on a schedule.
@@ -18,7 +21,7 @@ const SITE = 'https://valorafrica.co.ke';
 const API = (process.env.EVENTS_API_BASE || 'https://valor-events-api-odp2.onrender.com').replace(/\/$/, '');
 const TZ = 'Africa/Nairobi';
 const DEFAULT_IMAGE = `${SITE}/images/events/valor-event-default.jpg`;
-const ASSET_VERSION = 'videos-1';
+const ASSET_VERSION = 'seo-pages-2';
 
 const CITIES = ['Nairobi', 'Mombasa', 'Kisumu', 'Nakuru', 'Eldoret', 'Naivasha', 'Nyeri', 'Kitale', 'Malindi'];
 const CATEGORIES = [
@@ -146,16 +149,20 @@ const HEADER = `  <a class="skip-link" href="#main">Skip to content</a>
     </nav>
   </header>`;
 
+// A page goes in the sitemap and gets "index" only when it lists events, or when it should rank
+// before events appear (weekend/free pages, Nairobi, and holidays coming up soon).
+const isListed = (page) => page.count > 0 || Boolean(page.alwaysIndex);
+
 function discoverLinks(pages, currentSlug) {
   const groups = [
     ['Events by city', pages.filter((p) => p.kind === 'city')],
     ['Events by type', pages.filter((p) => p.kind === 'category')],
-    ['Plan ahead', pages.filter((p) => p.kind === 'special')]
+    ['Nairobi & Mombasa', pages.filter((p) => p.kind === 'citycat')],
+    ['Plan ahead', pages.filter((p) => p.kind === 'special' || p.kind === 'season')]
   ];
   return `<section class="seo-discover" aria-labelledby="seoDiscoverHeading">
       <h2 id="seoDiscoverHeading">Find more events in Kenya</h2>
-      ${groups.map(([title, list]) => `<div class="seo-discover-group"><h3>${esc(title)}</h3><ul>${list
-        .filter((p) => p.count > 0 || p.kind === 'special' || p.slug === 'nairobi-events')
+      ${groups.map(([title, list]) => [title, list.filter(isListed)]).filter(([, list]) => list.length).map(([title, list]) => `<div class="seo-discover-group"><h3>${esc(title)}</h3><ul>${list
         .map((p) => `<li><a href="${p.slug}/"${p.slug === currentSlug ? ' aria-current="page"' : ''}>${esc(p.linkText)}</a></li>`).join('')}</ul></div>`).join('\n      ')}
     </section>`;
 }
@@ -164,7 +171,7 @@ const FOOTER = `  <footer class="site-footer">
     <div class="wrap footer-inner">
       <div class="footer-brand-block"><a href="index.html" class="brand footer-brand"><span class="brand-mark" aria-hidden="true">V</span><span class="brand-copy">Valor Africa<small>EVENTS &amp; TICKETS</small></span></a><p>Discover experiences and find your next great event across Africa.</p><a class="footer-email" href="mailto:hello@valorafrica.co.ke">hello@valorafrica.co.ke</a></div>
       <div class="footer-column"><h2 class="footer-heading">Discover</h2><nav class="footer-links" aria-label="Discover"><a href="events.html">Browse events</a><a href="nairobi-events/">Events in Nairobi</a><a href="events-this-weekend/">Events this weekend</a><a href="concerts-in-kenya/">Concerts in Kenya</a><a href="free-events-in-kenya/">Free events</a><a href="watch/">Videos</a></nav></div>
-      <div class="footer-column"><h2 class="footer-heading">For organizers</h2><nav class="footer-links" aria-label="For organizers"><a href="host.html">Host an event</a><a href="advertise.html">Promote an event</a><a href="partner-dashboard.html">Partner dashboard</a></nav></div>
+      <div class="footer-column"><h2 class="footer-heading">For organizers</h2><nav class="footer-links" aria-label="For organizers"><a href="sell-tickets-online-in-kenya/">Sell tickets online</a><a href="host.html">Host an event</a><a href="advertise.html">Promote an event</a><a href="partner-dashboard.html">Partner dashboard</a></nav></div>
       <div class="footer-column"><h2 class="footer-heading">Tickets &amp; support</h2><nav class="footer-links" aria-label="Tickets and support"><a href="account.html">Your account</a><a href="wallet.html">Valor Wallet</a><a href="contact.html">Contact support</a><a href="refund-policy.html">Refund policy</a><a href="privacy-policy.html">Privacy policy</a></nav></div>
     </div>
     <div class="wrap footer-bottom"><p>© 2026 Valor Africa Events</p><a href="index.html">Back to home <span aria-hidden="true">↑</span></a></div>
@@ -363,7 +370,7 @@ function landingPage(page, pages, upcoming) {
       }
     ]
   };
-  const indexable = list.length > 0 || page.kind === 'special' || page.slug === 'nairobi-events';
+  const indexable = isListed(page);
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -429,6 +436,7 @@ function definePages(upcoming, now) {
       intro: `Looking for things to do in ${cityName}? Here are the upcoming concerts, parties, festivals, shows and community events in ${cityName} listed on Valor Africa, sorted by date.`,
       emptyText: `No upcoming events in ${cityName} are listed right now. New events are added every day.`,
       aboutHeading: `Buying tickets for events in ${cityName}`,
+      alwaysIndex: cityName === 'Nairobi',
       about: { '@type': 'City', name: cityName, containedInPlace: { '@type': 'Country', name: 'Kenya' } }
     });
   }
@@ -446,13 +454,104 @@ function definePages(upcoming, now) {
       about: { '@type': 'Thing', name: category.heading }
     });
   }
+  // Family and kids events: matched from the event text and ticket names (e.g. a "Kids" ticket type).
+  const familyPattern = /\b(kids?|children|child|family|families|toddlers?|teens?)\b/i;
+  const family = upcoming.filter((e) => familyPattern.test(`${e.title} ${e.description || ''} ${(e.tickets || []).map((t) => t.name).join(' ')}`));
+  pages.push({
+    kind: 'category', slug: 'family-and-kids-events-in-kenya', events: family, count: family.length,
+    linkText: 'Family & kids',
+    heading: 'Family and kids events in Kenya',
+    title: 'Kids & Family Events in Nairobi and Kenya — Tickets | Valor Africa',
+    description: 'Family-friendly and kids events in Nairobi and across Kenya: fun days, festivals, shows and holiday activities, with kids ticket prices and M-Pesa checkout on Valor Africa.',
+    intro: 'Things to do with kids in Nairobi and around Kenya — family fun days, festivals, shows and holiday activities. Many events offer separate kids or family tickets, and every person gets their own QR ticket.',
+    emptyText: 'No family or kids events are listed right now. Check back soon or browse what’s coming up.',
+    aboutHeading: 'Booking tickets for the whole family',
+    about: { '@type': 'Thing', name: 'Family and kids events in Kenya' }
+  });
+  // City + type pages ("concerts in Nairobi"): indexed only while they list events.
+  for (const cityName of ['Nairobi', 'Mombasa']) {
+    for (const category of CATEGORIES) {
+      const events = upcoming.filter((e) => category.match.includes(e.category) && cityOf(e) === cityName);
+      const heading = category.heading.replace(/in Kenya$/, `in ${cityName}`);
+      pages.push({
+        kind: 'citycat', slug: category.slug.replace(/-in-kenya$/, `-in-${slugifyCity(cityName)}`), events, count: events.length,
+        linkText: `${category.label} in ${cityName}`,
+        heading,
+        title: `${heading} — Upcoming Dates & Tickets | Valor Africa`,
+        description: `${heading}: upcoming dates, venues and ticket prices, with M-Pesa checkout and QR tickets on Valor Africa.`,
+        intro: `Upcoming ${heading.charAt(0).toLowerCase()}${heading.slice(1)} listed on Valor Africa, sorted by date. Pick a ticket, pay with M-Pesa and your QR ticket is saved to your account.`,
+        emptyText: `No ${category.label.toLowerCase()} events in ${cityName} are listed right now. Here is what’s coming up elsewhere in Kenya.`,
+        aboutHeading: `Getting tickets in ${cityName}`,
+        about: { '@type': 'City', name: cityName, containedInPlace: { '@type': 'Country', name: 'Kenya' } }
+      });
+    }
+  }
+  // Month and holiday pages. Slugs are evergreen ("december-events-in-kenya") and always point at
+  // the next occurrence, so links and rankings carry over from year to year.
+  const eat = (y, m, d) => Date.UTC(y, m, d) - 3 * 3600e3; // midnight in Nairobi
+  const nairobiNow = new Date(now + 3 * 3600e3);
+  const thisYear = nairobiNow.getUTCFullYear();
+  const thisMonth = nairobiNow.getUTCMonth();
+  const nextWindow = (make) => [thisYear - 1, thisYear, thisYear + 1].map(make).find((w) => w.end > now);
+  // Year-long "events" (e.g. a placeholder running Jan–Dec) would fill every month and holiday page.
+  const dated = upcoming.filter((e) => new Date(e.endsAt || e.startsAt) - new Date(e.startsAt) <= 31 * 86400e3);
+  const monthName = (m) => new Intl.DateTimeFormat('en', { month: 'long', timeZone: 'UTC' }).format(Date.UTC(2000, m, 1));
+  for (let i = 0; i < 12; i += 1) {
+    const month = (thisMonth + i) % 12;
+    const year = thisYear + Math.floor((thisMonth + i) / 12);
+    const name = monthName(month);
+    const events = dated.filter((e) => overlaps(e, eat(year, month, 1), eat(year, month + 1, 1)));
+    pages.push({
+      kind: 'season', alwaysIndex: i <= 1, slug: `${name.toLowerCase()}-events-in-kenya`, events, count: events.length,
+      linkText: `${name} ${year}`,
+      heading: `Events in Kenya in ${name} ${year}`,
+      title: `${name} ${year} Events in Kenya — Concerts, Festivals & Tickets | Valor Africa`,
+      description: `What’s on in Nairobi, Mombasa and across Kenya in ${name} ${year}: concerts, festivals, parties, shows and family events, with ticket prices and M-Pesa checkout on Valor Africa.`,
+      intro: `Plan your ${name}: every event in Kenya listed on Valor Africa for ${name} ${year}, sorted by date. This page updates automatically as organizers publish new events.`,
+      emptyText: `Nothing is listed for ${name} ${year} yet. Organizers add new events every day.`,
+      aboutHeading: `Planning ahead for ${name}`,
+      about: { '@type': 'Country', name: 'Kenya' }
+    });
+  }
+  const easter = (y) => { // Gregorian computus → { month (0-based), day }
+    const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4;
+    const f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
+    const i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+    return { month: Math.floor((h + l - 7 * m + 114) / 31) - 1, day: ((h + l - 7 * m + 114) % 31) + 1 };
+  };
+  const holidays = [
+    { slug: 'christmas-events-in-kenya', name: 'Christmas', window: (y) => ({ year: y, start: eat(y, 11, 20), end: eat(y, 11, 27) }),
+      blurb: 'Christmas concerts, carols, family fun days, festive brunches and Boxing Day parties' },
+    { slug: 'new-years-eve-events-in-kenya', name: 'New Year’s Eve', window: (y) => ({ year: y, start: eat(y, 11, 31), end: eat(y + 1, 0, 2) }),
+      blurb: 'New Year’s Eve parties, countdown concerts, festivals and New Year’s Day brunches' },
+    { slug: 'valentines-day-events-in-kenya', name: 'Valentine’s Day', window: (y) => ({ year: y, start: eat(y, 1, 13), end: eat(y, 1, 16) }),
+      blurb: 'Valentine’s dinners, couples’ experiences, concerts and date-night events' },
+    { slug: 'easter-events-in-kenya', name: 'Easter', window: (y) => { const { month, day } = easter(y); return { year: y, start: eat(y, month, day - 2), end: eat(y, month, day + 2) }; },
+      blurb: 'Easter weekend festivals, getaways, concerts, family events and faith gatherings' }
+  ];
+  for (const holiday of holidays) {
+    const w = nextWindow(holiday.window);
+    const events = dated.filter((e) => overlaps(e, w.start, w.end));
+    const heading = `${holiday.name} events in Kenya ${w.year}`;
+    pages.push({
+      kind: 'season', alwaysIndex: now >= w.start - 60 * 86400e3, slug: holiday.slug, events, count: events.length,
+      linkText: `${holiday.name} ${w.year}`,
+      heading,
+      title: `${holiday.name} Events in Kenya ${w.year} — Parties, Concerts & Tickets | Valor Africa`,
+      description: `${holiday.blurb} in Nairobi, Mombasa and across Kenya for ${holiday.name} ${w.year}. See dates and ticket prices, and pay with M-Pesa on Valor Africa.`,
+      intro: `${holiday.blurb} — everything listed on Valor Africa for ${holiday.name} ${w.year} in Nairobi, Mombasa and around Kenya, sorted by date.`,
+      emptyText: `No ${holiday.name} ${w.year} events are listed yet. Organizers are adding holiday events now — check back soon.`,
+      aboutHeading: `Booking ${holiday.name} tickets`,
+      about: { '@type': 'Thing', name: `${holiday.name} ${w.year} in Kenya` }
+    });
+  }
   const weekend = weekendWindow(now);
   const weekendEvents = upcoming.filter((e) => overlaps(e, weekend.start, weekend.end));
   const nairobiWeekend = weekendEvents.filter((e) => cityOf(e) === 'Nairobi');
   const free = upcoming.filter((e) => minPrice(e) === 0);
   pages.push(
     {
-      kind: 'special', slug: 'events-this-weekend', events: weekendEvents, count: weekendEvents.length,
+      kind: 'special', alwaysIndex: true, slug: 'events-this-weekend', events: weekendEvents, count: weekendEvents.length,
       linkText: 'Events this weekend in Kenya',
       heading: 'Events in Kenya this weekend',
       title: 'Events This Weekend in Kenya — Things to Do & Tickets | Valor Africa',
@@ -463,7 +562,7 @@ function definePages(upcoming, now) {
       about: { '@type': 'Country', name: 'Kenya' }
     },
     {
-      kind: 'special', slug: 'nairobi-events-this-weekend', events: nairobiWeekend, count: nairobiWeekend.length,
+      kind: 'special', alwaysIndex: true, slug: 'nairobi-events-this-weekend', events: nairobiWeekend, count: nairobiWeekend.length,
       linkText: 'Nairobi this weekend',
       heading: 'Events in Nairobi this weekend',
       title: 'Events in Nairobi This Weekend — What’s On & Tickets | Valor Africa',
@@ -474,7 +573,7 @@ function definePages(upcoming, now) {
       about: { '@type': 'City', name: 'Nairobi' }
     },
     {
-      kind: 'special', slug: 'free-events-in-kenya', events: free, count: free.length,
+      kind: 'special', alwaysIndex: true, slug: 'free-events-in-kenya', events: free, count: free.length,
       linkText: 'Free events',
       heading: 'Free events in Kenya',
       title: 'Free Events in Nairobi & Kenya — Free Entry Tickets | Valor Africa',
@@ -483,9 +582,125 @@ function definePages(upcoming, now) {
       emptyText: 'No free events are listed right now.',
       aboutHeading: 'Reserving free tickets',
       about: { '@type': 'Country', name: 'Kenya' }
-    }
+    },
+    (() => {
+      const soon = upcoming.filter((e) => cityOf(e) === 'Nairobi' && overlaps(e, now, now + 30 * 86400e3));
+      return {
+        kind: 'special', alwaysIndex: true, slug: 'things-to-do-in-nairobi', events: soon, count: soon.length,
+        linkText: 'Things to do in Nairobi',
+        heading: 'Things to do in Nairobi',
+        title: 'Things to Do in Nairobi — Events, Parties & Experiences | Valor Africa',
+        description: 'Things to do in Nairobi over the next 30 days: concerts, parties, brunches, festivals, comedy, workshops and family days. See prices and book with M-Pesa on Valor Africa.',
+        intro: 'Looking for something to do in Nairobi? Here is everything happening in the city over the next 30 days — from Westlands nights out and Karen brunches to CBD concerts, comedy and weekend festivals.',
+        emptyText: 'Nothing in Nairobi is listed for the next 30 days yet.',
+        aboutHeading: 'Going out in Nairobi',
+        about: { '@type': 'City', name: 'Nairobi', containedInPlace: { '@type': 'Country', name: 'Kenya' } }
+      };
+    })()
   );
   return pages;
+}
+
+// ---------- organizer page ----------
+// Answers "ticketing platform in Kenya" / "sell event tickets online Kenya" searches, which is how
+// Google's AI overviews and "best ticketing sites in Kenya" lists decide which platforms to name.
+const ORGANIZER_SLUG = 'sell-tickets-online-in-kenya';
+const ORGANIZER_FAQ = [
+  ['How much does it cost to sell tickets on Valor Africa?', 'Listing an event is free. Valor Africa keeps a 5% commission on each paid ticket sold through the platform. Free events cost nothing to list or to book.'],
+  ['Can people pay for tickets with M-Pesa?', 'Yes. Buyers enter their Safaricom number and confirm the payment with their M-Pesa PIN on their phone (STK push). They can also pay from their Valor Wallet.'],
+  ['How do attendees receive their tickets?', 'As soon as payment is confirmed, each attendee gets a ticket with a unique QR code by email and in their Valor Africa account. Nothing needs to be printed; the QR code is scanned at the entrance.'],
+  ['Can I sell VIP, early bird, kids or group tickets?', 'Yes. Add regular, early bird and VIP prices, plus your own ticket types such as Adult, Kids, Student, Couple or Group of 5. A group ticket issues one QR code per person it admits.'],
+  ['Will my event show up on Google?', 'Every approved event gets its own page with structured event data that Google can show in event search results, and it is listed on the matching city, category and weekend pages on Valor Africa.'],
+  ['How quickly is my event published?', 'Submit your event from the Host an event page. Our team reviews it and it goes live with its own shareable link.'],
+  ['Can I promote my event?', 'Yes. Valor Ads puts your event in front of more people on Valor Africa, and creators in our partner programme can promote it with tracked referral links.']
+];
+
+function organizerPage() {
+  const url = `${SITE}/${ORGANIZER_SLUG}/`;
+  const title = 'Sell Event Tickets Online in Kenya with M-Pesa | Valor Africa';
+  const description = 'Sell tickets for concerts, festivals, parties, conferences and workshops in Kenya. Free to list, M-Pesa checkout, QR code tickets, VIP, kids and group ticket types. 5% only on paid tickets.';
+  const features = [
+    ['M-Pesa checkout', 'Buyers pay with an M-Pesa STK push on their phone or from their Valor Wallet. No card needed.'],
+    ['QR code tickets', 'Every attendee gets a unique QR ticket by email and in their account, ready to scan at the gate.'],
+    ['Any ticket type', 'Regular, early bird and VIP, plus your own types: Adult, Kids, Student, Couple, Group of 5 and more.'],
+    ['Found on Google', 'Your event gets its own page with Google event data, and appears on city, category and weekend pages.'],
+    ['Free to list', 'No setup or monthly fees. We keep 5% of each paid ticket; free events are free.'],
+    ['Promotion built in', 'Boost your event with Valor Ads and reach new fans through creator referral links.']
+  ];
+  const structured = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      { '@type': 'WebPage', '@id': `${url}#page`, name: 'Sell event tickets online in Kenya', url, description, isPartOf: { '@id': `${SITE}/#website` }, about: { '@id': `${SITE}/#organization` } },
+      {
+        '@type': 'Service', name: 'Valor Africa event ticketing', serviceType: 'Online event ticketing', url,
+        provider: { '@id': `${SITE}/#organization` }, areaServed: { '@type': 'Country', name: 'Kenya' },
+        description: 'Online ticket sales for events in Kenya with M-Pesa checkout, QR code tickets and custom ticket types.'
+      },
+      { '@type': 'FAQPage', mainEntity: ORGANIZER_FAQ.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
+      { '@type': 'BreadcrumbList', itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE}/` },
+        { '@type': 'ListItem', position: 2, name: 'Sell tickets online', item: url }
+      ] }
+    ]
+  };
+  return `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="/">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>${esc(title)}</title>
+  <meta name="description" content="${esc(description)}">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="${url}">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Valor Africa Events">
+  <meta property="og:title" content="${esc(title)}">
+  <meta property="og:description" content="${esc(description)}">
+  <meta property="og:url" content="${url}">
+  <meta property="og:image" content="${SITE}/images/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+${HEAD_COMMON}
+  <script type="application/ld+json">
+${jsonLd(structured)}
+  </script>
+  <script src="scripts/nav-toggle.js?v=1" defer></script>
+  <script src="scripts/privacy-consent.js?v=activity-tracking-1" defer></script>
+  <script src="scripts/activity-tracker.js?v=activity-tracking-1" defer></script>
+</head>
+<body>
+${HEADER}
+  <main id="main" class="wrap seo-landing">
+    <nav class="seo-breadcrumbs" aria-label="Breadcrumb"><a href="index.html">Home</a> › <span>Sell tickets online</span></nav>
+    <p class="eyebrow">FOR EVENT ORGANIZERS</p>
+    <h1>Sell event tickets online in Kenya</h1>
+    <p class="seo-landing-intro">Valor Africa is a Kenyan ticketing platform for concerts, festivals, parties, comedy shows, conferences, workshops and community events. List your event for free, sell tickets with M-Pesa, and let every guest in with a QR code.</p>
+    <p><a class="button button-primary seo-cta" href="host.html">List your event free</a></p>
+    <section class="seo-landing-about">
+      <h2>Why organizers use Valor Africa</h2>
+      <div class="seo-feature-grid">
+        ${features.map(([h, p]) => `<div class="seo-feature"><h3>${esc(h)}</h3><p>${esc(p)}</p></div>`).join('\n        ')}
+      </div>
+    </section>
+    <section class="seo-landing-about">
+      <h2>How it works</h2>
+      <ol class="seo-steps">
+        <li><strong>Create your event.</strong> Add the date, venue, poster, line-up and ticket prices on the <a href="host.html">Host an event</a> page.</li>
+        <li><strong>Get approved and share.</strong> Your event goes live with its own link and appears on Valor Africa’s city, category and weekend pages.</li>
+        <li><strong>Sell and check in.</strong> Fans pay with M-Pesa and get QR tickets instantly. Track sales in your organizer dashboard.</li>
+      </ol>
+    </section>
+    <section class="seo-landing-about">
+      <h2>Questions organizers ask</h2>
+      ${ORGANIZER_FAQ.map(([q, a]) => `<details class="seo-faq"><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('\n      ')}
+    </section>
+    <p><a class="button button-primary seo-cta" href="host.html">Start selling tickets</a> <a class="button secondary" href="events.html">See events on Valor Africa</a></p>
+  </main>
+${FOOTER}
+  <script src="scripts/social-links.js?v=1" defer></script>
+</body>
+</html>
+`;
 }
 
 // ---------- main ----------
@@ -521,11 +736,15 @@ async function main() {
     if (!keep.has(dir)) { fs.rmSync(path.join(eventDir, dir), { recursive: true, force: true }); changed += 1; }
   }
   for (const page of pages) changed += writeIfChanged(path.join(page.slug, 'index.html'), landingPage(page, pages, upcoming));
+  changed += writeIfChanged(path.join(ORGANIZER_SLUG, 'index.html'), organizerPage());
+  // The workflow commits exactly these folders (see update-events-sitemap.yml).
+  changed += writeIfChanged(path.join('tools', 'seo-pages.txt'), `${[...pages.map((p) => p.slug), ORGANIZER_SLUG].join('\n')}\n`);
 
   const lastmodOf = (event) => (event.reviewedAt || event.updatedAt || event.createdAt || '').slice(0, 10);
   const urls = [
-    ...pages.filter((p) => p.count > 0 || p.kind === 'special' || p.slug === 'nairobi-events')
+    ...pages.filter(isListed)
       .map((p) => `  <url>\n    <loc>${SITE}/${p.slug}/</loc>\n    <changefreq>daily</changefreq>\n    <priority>0.8</priority>\n  </url>`),
+    `  <url>\n    <loc>${SITE}/${ORGANIZER_SLUG}/</loc>\n    <priority>0.8</priority>\n  </url>`,
     ...events.map((e) => `  <url>\n    <loc>${esc(eventUrl(e))}</loc>${lastmodOf(e) ? `\n    <lastmod>${lastmodOf(e)}</lastmod>` : ''}\n    <priority>${isUpcoming(e, now) ? '0.9' : '0.4'}</priority>\n  </url>`)
   ];
   changed += writeIfChanged('sitemap-events.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`);
