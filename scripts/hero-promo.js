@@ -96,7 +96,7 @@
       visual.appendChild(video);
     } else {
       const img = document.createElement('img');
-      img.src = slideData.mediaUrl || slideData.posterUrl || 'images/events/concert-crowd.svg';
+      img.src = slideData.mediaUrl || slideData.posterUrl || 'images/events/valor-event-default.jpg';
       img.alt = '';
       img.loading = index === 0 ? 'eager' : 'lazy';
       visual.appendChild(img);

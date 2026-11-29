@@ -15,7 +15,7 @@
     card.className = 'artist-directory-card';
     const image = document.createElement('img');
     image.className = 'artist-directory-image';
-    image.src = artist.profileImageUrl || 'images/events/concert-crowd.svg';
+    image.src = artist.profileImageUrl || 'images/events/valor-event-default.jpg';
     image.alt = artist.profileImageUrl ? `${artist.displayName} profile` : '';
     image.loading = 'lazy';
     const content = document.createElement('div');

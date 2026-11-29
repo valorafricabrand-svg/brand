@@ -26,7 +26,7 @@
     profileHeader.replaceChildren();
     const image = document.createElement('img');
     image.className = 'artist-profile-image';
-    image.src = profile.profileImageUrl || 'images/events/concert-crowd.svg';
+    image.src = profile.profileImageUrl || 'images/events/valor-event-default.jpg';
     image.alt = profile.profileImageUrl ? `${profile.displayName} profile` : '';
     const content = document.createElement('div');
     content.className = 'artist-profile-copy';

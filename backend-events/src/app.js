@@ -3496,7 +3496,7 @@ function createApp(options = {}) {
     const description = rawDescription.length > 300 ? `${rawDescription.slice(0, 299)}…` : rawDescription;
     const imageUrl = row.poster_url
       ? `${req.protocol}://${req.get('host')}${row.poster_url}`
-      : `${publicSiteUrl}/images/og-image.png`;
+      : `${publicSiteUrl}/images/events/valor-event-default.jpg`;
     res.type('html').send(`<!doctype html>
 <html lang="en">
 <head>

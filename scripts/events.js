@@ -81,7 +81,7 @@
       adDescription: 'Create your artist profile and connect with event organizers.',
       adLink: 'partner-dashboard.html?program=artist#artist-application',
       adCta: 'Join as an artist',
-      adPoster: 'images/events/concert-crowd.svg',
+      adPoster: 'images/events/valor-event-default.jpg',
       accent: 'gold'
     },
     {
@@ -136,7 +136,7 @@
       return {
         ...event,
         location: event.location || [event.venueName, event.city].filter(Boolean).join(', '),
-        poster: event.poster ? new URL(event.poster, sourceApiBase).href : 'images/events/concert-crowd.svg',
+        poster: event.poster ? new URL(event.poster, sourceApiBase).href : 'images/events/valor-event-default.jpg',
         earlyBirdEnds: availableTickets.find((ticket) => ticket.name === 'Early bird')?.saleEnds || '',
         tickets: availableTickets.map((ticket) => ({ ...ticket, currency: ticket.currency || 'KES' }))
       };
@@ -569,7 +569,7 @@
       const card = document.createElement('a');
       card.className = 'sponsored-ticket-card sponsored-event-card';
       setEventDetailsLink(card, event);
-      card.innerHTML = `<span class="sponsored-ticket-label">TOP TICKET</span><img src="${event.poster || 'images/events/concert-crowd.svg'}" alt="" loading="lazy"><div><small>${event.category}</small><strong>${event.title}</strong><p>${formatMoney(ticket.price, ticket.currency || 'KES')} · ${shortDate(event.startsAt)}</p><span class="sponsored-ticket-button">Get tickets <b aria-hidden="true">→</b></span></div>`;
+      card.innerHTML = `<span class="sponsored-ticket-label">TOP TICKET</span><img src="${event.poster || 'images/events/valor-event-default.jpg'}" alt="" loading="lazy"><div><small>${event.category}</small><strong>${event.title}</strong><p>${formatMoney(ticket.price, ticket.currency || 'KES')} · ${shortDate(event.startsAt)}</p><span class="sponsored-ticket-button">Get tickets <b aria-hidden="true">→</b></span></div>`;
       track.appendChild(card);
     });
 
@@ -621,7 +621,7 @@
       const card = document.createElement('a');
       card.className = 'sponsored-ticket-card sponsored-event-card';
       setEventDetailsLink(card, event);
-      card.innerHTML = `<span class="sponsored-ticket-label">SPONSORED</span><img src="${event.poster || 'images/events/concert-crowd.svg'}" alt="${event.title}" loading="lazy"><div><small>${event.category} · ${shortDate(event.startsAt)}</small><strong>${event.title}</strong><p>${formatMoney(ticket.price, ticket.currency || 'KES')} · ${event.location}</p><span class="sponsored-ticket-button">Get tickets <b aria-hidden="true">→</b></span></div>`;
+      card.innerHTML = `<span class="sponsored-ticket-label">SPONSORED</span><img src="${event.poster || 'images/events/valor-event-default.jpg'}" alt="${event.title}" loading="lazy"><div><small>${event.category} · ${shortDate(event.startsAt)}</small><strong>${event.title}</strong><p>${formatMoney(ticket.price, ticket.currency || 'KES')} · ${event.location}</p><span class="sponsored-ticket-button">Get tickets <b aria-hidden="true">→</b></span></div>`;
       track.appendChild(card);
     });
 
@@ -763,7 +763,7 @@
 
     const visual = document.createElement('div');
     visual.className = 'ad-visual';
-    const adPoster = event.adPoster || event.poster || 'images/events/concert-crowd.svg';
+    const adPoster = event.adPoster || event.poster || 'images/events/valor-event-default.jpg';
 
     if (event.isPartnershipPromo) {
       if (event.adVideo) {

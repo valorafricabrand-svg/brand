@@ -442,7 +442,7 @@
         if (event.endsAt) eventSchema.endDate = new Date(event.endsAt).toISOString();
         eventSchema.image = event.poster
           ? new URL(event.poster, window.valorEventsApiBase || window.location.href).href
-          : new URL('images/events/concert-crowd.svg', window.location.href).href;
+          : new URL('images/events/valor-event-default.jpg', window.location.href).href;
         if (Array.isArray(event.tickets) && event.tickets.length) {
           eventSchema.offers = event.tickets.map((ticket) => ({
             '@type': 'Offer',
@@ -527,7 +527,7 @@
       image.className = 'event-detail-poster';
       image.src = event.poster
         ? new URL(event.poster, window.valorEventsApiBase || window.location.href).href
-        : 'images/events/concert-crowd.svg';
+        : 'images/events/valor-event-default.jpg';
       image.alt = `${event.title} poster`;
       const posterWrap = document.createElement('div');
       posterWrap.className = 'event-detail-poster-wrap';
