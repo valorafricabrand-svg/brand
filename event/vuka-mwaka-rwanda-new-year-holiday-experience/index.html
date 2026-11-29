@@ -101,7 +101,7 @@
   <script src="scripts/events-api.js?v=sponsor-attribution-1" defer></script>
   <script src="scripts/google-pay.js?v=braintree-google-pay-1" defer></script>
   <script src="scripts/apple-pay.js?v=braintree-apple-pay-1" defer></script>
-  <script src="scripts/event-pages.js?v=ticket-types-1" defer></script>
+  <script src="scripts/event-pages.js?v=payment-options-1" defer></script>
   <script src="scripts/privacy-consent.js?v=activity-tracking-1" defer></script>
   <script src="scripts/activity-tracker.js?v=activity-tracking-1" defer></script>
   <script src="scripts/nav-history.js?v=1" defer></script>
@@ -160,7 +160,7 @@
         <label>Gift message<textarea name="giftMessage" maxlength="500" rows="3" placeholder="Write a personal message"></textarea></label>
       </fieldset>
       <label class="event-ticket-field">Your name<input name="buyerName" maxlength="120" autocomplete="name" required></label>
-      <label class="event-ticket-field">Payment method<select name="paymentMethod"><option value="mpesa">M-Pesa</option><option value="wallet">Valor Wallet</option><option value="stripe" disabled>Card (Stripe Checkout; coming soon)</option><option value="nowpayments" disabled>Cryptocurrency (NOWPayments; coming soon)</option><option value="paypal" disabled>PayPal (coming soon)</option><option value="googlepay" disabled>Google Pay (coming soon)</option><option value="applepay" disabled>Apple Pay (coming soon)</option></select></label>
+      <label class="event-ticket-field">Payment method<select name="paymentMethod"><option value="mpesa">M-Pesa</option><option value="wallet">Valor Wallet</option></select></label>
       <p class="checkout-note" id="googlePayPriceNote" hidden></p>
       <p class="checkout-note" id="googlePayStatus" role="status" aria-live="polite" hidden></p>
       <div class="google-pay-button-container" id="googlePayButtonContainer" hidden></div>

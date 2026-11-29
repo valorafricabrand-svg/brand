@@ -334,6 +334,30 @@
     }).catch((error) => { console.error('Could not record this event view:', error.message); });
   }
 
+
+  // Payment methods are only listed when they actually work: unconfigured methods are removed
+  // from the dropdown (not greyed out as "coming soon") and added back in a fixed order once
+  // /api/health reports them as configured.
+  const PAYMENT_METHOD_ORDER = ['mpesa', 'wallet', 'paypal', 'googlepay', 'applepay', 'stripe', 'nowpayments'];
+  function syncPaymentOption(select, value, available, label) {
+    if (!select) return;
+    let option = select.querySelector(`option[value="${value}"]`);
+    if (!available) {
+      if (option) option.remove();
+      return;
+    }
+    if (!option) {
+      option = document.createElement('option');
+      option.value = value;
+      const later = PAYMENT_METHOD_ORDER.slice(PAYMENT_METHOD_ORDER.indexOf(value) + 1)
+        .map((next) => select.querySelector(`option[value="${next}"]`))
+        .find(Boolean);
+      select.insertBefore(option, later || null);
+    }
+    option.disabled = false;
+    option.textContent = label;
+  }
+
   async function loadEventDetails() {
     const root = document.getElementById('eventDetails');
     if (!root) return;
@@ -727,28 +751,14 @@
       const nowpaymentsKesPerUsd = Number(health.nowpaymentsKesPerUsd);
       const googlePayKesPerUsd = Number(health.googlePayKesPerUsd);
       const applePayKesPerUsd = Number(health.applePayKesPerUsd);
-      const mpesaOption = form.elements.paymentMethod.querySelector('option[value="mpesa"]');
-      mpesaOption.disabled = !health.paymentsConfigured;
-      mpesaOption.textContent = health.paymentsConfigured ? 'M-Pesa' : 'M-Pesa (coming soon)';
-      const stripeOption = form.elements.paymentMethod.querySelector('option[value="stripe"]');
-      stripeOption.disabled = !stripePaymentsConfigured;
-      stripeOption.textContent = stripePaymentsConfigured ? 'Card (Stripe Checkout)' : 'Card (Stripe Checkout; coming soon)';
-      const nowpaymentsOption = form.elements.paymentMethod.querySelector('option[value="nowpayments"]');
-      nowpaymentsOption.disabled = !nowpaymentsConfigured;
-      nowpaymentsOption.textContent = nowpaymentsConfigured
-        ? 'Cryptocurrency (NOWPayments)'
-        : 'Cryptocurrency (NOWPayments; coming soon)';
-      const paypalOption = form.elements.paymentMethod.querySelector('option[value="paypal"]');
-      paypalOption.disabled = !paypalConfigured;
-      paypalOption.textContent = paypalConfigured ? 'PayPal' : 'PayPal (coming soon)';
-      const googlePayOption = form.elements.paymentMethod.querySelector('option[value="googlepay"]');
-      googlePayOption.disabled = !googlePayConfigured;
-      googlePayOption.textContent = googlePayConfigured ? 'Google Pay' : 'Google Pay (coming soon)';
-      const applePayOption = form.elements.paymentMethod.querySelector('option[value="applepay"]');
-      applePayOption.disabled = !applePayConfiguredForDevice;
-      applePayOption.textContent = !applePayServerConfigured
-        ? 'Apple Pay (coming soon)'
-        : applePayConfiguredForDevice ? 'Apple Pay' : 'Apple Pay (not available on this device)';
+      const paymentSelect = form.elements.paymentMethod;
+      syncPaymentOption(paymentSelect, 'mpesa', Boolean(health.paymentsConfigured), 'M-Pesa');
+      syncPaymentOption(paymentSelect, 'stripe', stripePaymentsConfigured, 'Card (Visa / Mastercard)');
+      syncPaymentOption(paymentSelect, 'nowpayments', nowpaymentsConfigured, 'Cryptocurrency');
+      syncPaymentOption(paymentSelect, 'paypal', paypalConfigured, 'PayPal');
+      syncPaymentOption(paymentSelect, 'googlepay', googlePayConfigured, 'Google Pay');
+      syncPaymentOption(paymentSelect, 'applepay', applePayConfiguredForDevice, 'Apple Pay');
+      if (!paymentSelect.value) paymentSelect.value = 'wallet';
       if (!health.paymentsConfigured && form.elements.paymentMethod.value === 'mpesa') {
         form.elements.paymentMethod.value = paypalConfigured
           ? 'paypal'

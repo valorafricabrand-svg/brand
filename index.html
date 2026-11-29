@@ -75,7 +75,7 @@
   <script src="scripts/hero-promo.js?v=brand-fallback-1" defer></script>
   <script src="scripts/google-pay.js?v=braintree-google-pay-1" defer></script>
   <script src="scripts/apple-pay.js?v=braintree-apple-pay-1" defer></script>
-  <script src="scripts/events.js?v=ticket-types-1" defer></script>
+  <script src="scripts/events.js?v=payment-options-1" defer></script>
   <script src="scripts/nav-toggle.js?v=1" defer></script>
   <script src="scripts/branding-marquee.js?v=branding-perf-1" defer></script>
   <script src="scripts/community-events.js?v=past-events-marquee-1" defer></script>
@@ -452,7 +452,7 @@
         <label for="buyerName">Your name</label>
         <input id="buyerName" name="name" autocomplete="name" required>
         <label for="ticketPaymentMethod" id="ticketPaymentMethodLabel">Payment method</label>
-        <select id="ticketPaymentMethod" name="paymentMethod"><option value="mpesa">M-Pesa</option><option value="wallet">Valor Wallet</option><option value="stripe" disabled>Card (Stripe Checkout; coming soon)</option><option value="nowpayments" disabled>Cryptocurrency (NOWPayments; coming soon)</option><option value="paypal" disabled>PayPal (coming soon)</option><option value="googlepay" disabled>Google Pay (coming soon)</option><option value="applepay" disabled>Apple Pay (coming soon)</option></select>
+        <select id="ticketPaymentMethod" name="paymentMethod"><option value="mpesa">M-Pesa</option><option value="wallet">Valor Wallet</option></select>
         <p class="checkout-note" id="googlePayPriceEstimate" hidden></p>
         <p class="checkout-note" id="googlePayStatus" role="status" aria-live="polite" hidden></p>
         <div class="google-pay-button-container" id="googlePayButtonContainer" hidden></div>

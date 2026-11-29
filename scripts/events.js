@@ -1425,39 +1425,39 @@
     feedback.appendChild(link);
     feedback.classList.add('error');
   }
+
+  // Payment methods are only listed when they actually work: unconfigured methods are removed
+  // from the dropdown (not greyed out as "coming soon") and added back in a fixed order once
+  // /api/health reports them as configured.
+  const PAYMENT_METHOD_ORDER = ['mpesa', 'wallet', 'paypal', 'googlepay', 'applepay', 'stripe', 'nowpayments'];
+  function syncPaymentOption(select, value, available, label) {
+    if (!select) return;
+    let option = select.querySelector(`option[value="${value}"]`);
+    if (!available) {
+      if (option) option.remove();
+      return;
+    }
+    if (!option) {
+      option = document.createElement('option');
+      option.value = value;
+      const later = PAYMENT_METHOD_ORDER.slice(PAYMENT_METHOD_ORDER.indexOf(value) + 1)
+        .map((next) => select.querySelector(`option[value="${next}"]`))
+        .find(Boolean);
+      select.insertBefore(option, later || null);
+    }
+    option.disabled = false;
+    option.textContent = label;
+  }
+
   function updateTicketPaymentMethod() {
-    const mpesaTicketOption = paymentMethodSelect.querySelector('option[value="mpesa"]');
-    if (mpesaTicketOption && paymentHealthAvailable) {
-      mpesaTicketOption.disabled = !mpesaCheckoutEnabled;
-      mpesaTicketOption.textContent = mpesaCheckoutEnabled ? 'M-Pesa' : 'M-Pesa (coming soon)';
-    }
-    const stripeTicketOption = paymentMethodSelect.querySelector('option[value="stripe"]');
-    if (stripeTicketOption) {
-      stripeTicketOption.disabled = !stripeCheckoutEnabled;
-      stripeTicketOption.textContent = stripeCheckoutEnabled ? 'Card (Stripe Checkout)' : 'Card (Stripe Checkout; coming soon)';
-    }
-    const nowpaymentsTicketOption = paymentMethodSelect.querySelector('option[value="nowpayments"]');
-    if (nowpaymentsTicketOption) {
-      nowpaymentsTicketOption.disabled = !nowpaymentsCheckoutEnabled;
-      nowpaymentsTicketOption.textContent = nowpaymentsCheckoutEnabled ? 'Cryptocurrency (NOWPayments)' : 'Cryptocurrency (NOWPayments; coming soon)';
-    }
-    const paypalTicketOption = paymentMethodSelect.querySelector('option[value="paypal"]');
-    if (paypalTicketOption) {
-      paypalTicketOption.disabled = !paypalCheckoutEnabled;
-      paypalTicketOption.textContent = paypalCheckoutEnabled ? 'PayPal' : 'PayPal (coming soon)';
-    }
-    const googlePayTicketOption = paymentMethodSelect.querySelector('option[value="googlepay"]');
-    if (googlePayTicketOption) {
-      googlePayTicketOption.disabled = !googlePayCheckoutEnabled;
-      googlePayTicketOption.textContent = googlePayCheckoutEnabled ? 'Google Pay' : 'Google Pay (coming soon)';
-    }
-    const applePayTicketOption = paymentMethodSelect.querySelector('option[value="applepay"]');
-    if (applePayTicketOption) {
-      applePayTicketOption.disabled = !applePayCheckoutEnabled;
-      applePayTicketOption.textContent = !applePayConfigured
-        ? 'Apple Pay (coming soon)'
-        : applePayCheckoutEnabled ? 'Apple Pay' : 'Apple Pay (not available on this device)';
-    }
+    if (paymentHealthAvailable) syncPaymentOption(paymentMethodSelect, 'mpesa', mpesaCheckoutEnabled, 'M-Pesa');
+    syncPaymentOption(paymentMethodSelect, 'stripe', stripeCheckoutEnabled, 'Card (Visa / Mastercard)');
+    syncPaymentOption(paymentMethodSelect, 'nowpayments', nowpaymentsCheckoutEnabled, 'Cryptocurrency');
+    syncPaymentOption(paymentMethodSelect, 'paypal', paypalCheckoutEnabled, 'PayPal');
+    syncPaymentOption(paymentMethodSelect, 'googlepay', googlePayCheckoutEnabled, 'Google Pay');
+    syncPaymentOption(paymentMethodSelect, 'applepay', applePayCheckoutEnabled, 'Apple Pay');
+    // A method chosen before its option was added (or after it was removed) leaves no selection.
+    if (!paymentMethodSelect.value && paymentMethodSelect.options.length) paymentMethodSelect.selectedIndex = 0;
     const selectedTicket = activeEvent && activeEvent.tickets.find((item) => item.name === ticketSelect.value);
     const isFreeTicket = Number(selectedTicket && selectedTicket.price) === 0;
     if (!isFreeTicket) {
@@ -1599,11 +1599,7 @@
         ticketForm.querySelector('[type=submit]').hidden = true;
       }
     }).catch((error) => {
-      const option = paymentMethodSelect.querySelector('option[value="googlepay"]');
-      if (option) {
-        option.disabled = true;
-        option.textContent = 'Google Pay unavailable';
-      }
+      paymentMethodSelect.querySelector('option[value="googlepay"]')?.remove();
       const fallback = ['mpesa','paypal','applepay','nowpayments','stripe','wallet'].find((method) =>
         Array.from(paymentMethodSelect.options).some((entry) => entry.value === method && !entry.disabled)
       );
@@ -1630,11 +1626,7 @@
         ticketForm.querySelector('[type=submit]').hidden = true;
       }
     }).catch((error) => {
-      const option = paymentMethodSelect.querySelector('option[value="applepay"]');
-      if (option) {
-        option.disabled = true;
-        option.textContent = 'Apple Pay unavailable';
-      }
+      paymentMethodSelect.querySelector('option[value="applepay"]')?.remove();
       const fallback = ['mpesa','paypal','googlepay','nowpayments','stripe','wallet'].find((method) =>
         Array.from(paymentMethodSelect.options).some((entry) => entry.value === method && !entry.disabled)
       );
@@ -1822,6 +1814,7 @@
     ticketSubmit.disabled = availableTickets.length === 0;
     ticketFeedback.textContent = availableTickets.length ? '' : 'Ticket sales are not available right now.';
     ticketFeedback.classList.toggle('error', availableTickets.length === 0);
+    updateTicketPaymentMethod(); // make sure every configured method is in the list first
     paymentMethodSelect.value = mpesaCheckoutEnabled
       ? 'mpesa'
       : paypalCheckoutEnabled ? 'paypal'
