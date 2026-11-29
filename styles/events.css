@@ -675,7 +675,7 @@ img { display: block; max-width: 100%; }
 .partnership-dashboard-heading .eyebrow { margin: 0 0 8px; }
 .partnership-dashboard-heading h1 { margin: 0 0 10px; color: var(--ink); font: 800 clamp(30px, 4vw, 42px)/1.15 Manrope, sans-serif; }
 .partnership-dashboard-heading > p:last-child { margin: 0; color: var(--muted); font-size: 17px; }
-.partnership-proof { margin: 0 0 30px; padding: clamp(24px, 4vw, 34px); border: 1px solid #dfe6ee; border-radius: 12px; background: #fff; }
+.partnership-proof { margin: 0 auto 30px; padding: clamp(24px, 4vw, 34px); border: 1px solid #dfe6ee; border-radius: 12px; background: #fff; }
 .partnership-proof > .eyebrow { margin: 0 0 6px; color: #087f5b; font-size: 12px; font-weight: 800; letter-spacing: .1em; }
 .partnership-proof h2 { margin: 0 0 20px; color: var(--ink); font: 800 clamp(21px, 3vw, 27px)/1.2 Manrope, sans-serif; }
 .partnership-proof-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 0; }
@@ -1658,4 +1658,54 @@ img { display: block; max-width: 100%; }
 @media (max-width: 760px) {
   .video-watch, .video-watch.is-portrait { grid-template-columns: 1fr; }
   .video-watch.is-portrait video { max-width: 360px; margin: 0 auto; }
+}
+
+/* ---------- Phone polish ---------- */
+/* Category bar: soft edges instead of words cut in half. */
+.explore-marquee-window { -webkit-mask-image: linear-gradient(90deg, transparent, #000 18px, #000 calc(100% - 18px), transparent); mask-image: linear-gradient(90deg, transparent, #000 18px, #000 calc(100% - 18px), transparent); }
+.seo-landing-about h2 { color: var(--ink); }
+.compact-event-row { scrollbar-width: none; }
+.compact-event-row::-webkit-scrollbar { display: none; }
+.personal-strip { padding-top: 6px; }
+.event-meta span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+@media (max-width: 850px) {
+  /* The finder stacks in a column here; wrapping would size the row to the chips' full width. */
+  .event-finder { flex-wrap: nowrap; }
+  .browse-strip { flex: none; width: 100%; }
+}
+
+@media (max-width: 640px) {
+  /* Search box: heading + fields only, tighter spacing. */
+  .event-finder { gap: 10px; padding: 14px; }
+  .finder-heading .section-kicker, .finder-heading > p:not(.section-kicker) { display: none; }
+  .finder-heading h1, .finder-heading h2 { font-size: 19px; }
+  .hero-search { gap: 8px; }
+  .hero-search-field { min-height: 44px; }
+  .hero-search-field input { font-size: 16px; } /* 16px stops iOS zooming into the field */
+  .hero-search .button-primary { min-height: 44px; }
+  .browse-strip .category-chip { padding: 7px 13px; font-size: 12px; }
+
+  /* Category bar: the tabs already lead to all events. */
+  .explore-browse-link { display: none; }
+
+  /* Advertising strip: drop the topic labels that ran off the edge. */
+  .ad-topics { display: none; }
+
+  /* Event cards: square poster (whole poster still visible) so more events fit per screen. */
+  .event-poster { aspect-ratio: 1 / 1; }
+  .event-card-body { padding: 13px 14px 15px; }
+
+  /* Recently viewed / recommended tiles. */
+  .compact-event { width: 240px; }
+
+  /* Pages with the short header (event, account, wallet…): one swipeable line, not three. */
+  .service-nav { min-width: 0; flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, #000 90%, transparent); mask-image: linear-gradient(90deg, #000 90%, transparent); }
+  .service-nav::-webkit-scrollbar { display: none; }
+  .service-nav a { flex: 0 0 auto; white-space: nowrap; }
+
+  /* Phones have their own back button; the floating arrows covered titles and buttons. */
+  .site-history-nav { display: none; }
+
+  .event-detail-categories { margin-bottom: 16px; }
 }
