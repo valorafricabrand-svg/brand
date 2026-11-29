@@ -686,6 +686,25 @@
     topSellingEventsSection.hidden = topEvents.length === 0;
   }
 
+  // Small one-line tile for the personal rows, so they never push the main listings down.
+  function createCompactEventLink(event) {
+    const link = document.createElement('a');
+    link.className = 'compact-event';
+    setEventDetailsLink(link, event);
+    const image = document.createElement('img');
+    image.src = event.poster || 'images/events/valor-event-default.jpg';
+    image.alt = '';
+    image.loading = 'lazy';
+    const text = document.createElement('span');
+    const title = document.createElement('strong');
+    title.textContent = event.title;
+    const meta = document.createElement('small');
+    meta.textContent = [shortDate(event.startsAt), event.city].filter(Boolean).join(' · ');
+    text.append(title, meta);
+    link.append(image, text);
+    return link;
+  }
+
   // "Recently viewed" and "Recommended for you" only use data this browser stored after the
   // visitor accepted optional cookies (scripts/activity-tracker.js).
   function renderPersonalisedSections() {
@@ -698,7 +717,7 @@
         .map((id) => upcoming.find((event) => event.id === id))
         .filter(Boolean)
         .slice(0, 4);
-      recentlyViewedGrid.replaceChildren(...recent.map((event) => createEventCard(event)));
+      recentlyViewedGrid.replaceChildren(...recent.map(createCompactEventLink));
       recentlyViewedSection.hidden = recent.length === 0;
     }
     if (recommendedSection && recommendedGrid) {
@@ -709,7 +728,7 @@
         .filter((event) => !viewed.has(event.id) && score(event) > 0)
         .sort((left, right) => score(right) - score(left) || Date.parse(left.startsAt) - Date.parse(right.startsAt))
         .slice(0, 4);
-      recommendedGrid.replaceChildren(...recommended.map((event) => createEventCard(event)));
+      recommendedGrid.replaceChildren(...recommended.map(createCompactEventLink));
       if (personalisedPrompt) personalisedPrompt.hidden = consented || upcoming.length === 0;
       recommendedSection.hidden = consented ? recommended.length === 0 : upcoming.length === 0;
     }
