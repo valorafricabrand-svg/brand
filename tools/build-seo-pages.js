@@ -21,7 +21,7 @@ const SITE = 'https://valorafrica.co.ke';
 const API = (process.env.EVENTS_API_BASE || 'https://valor-events-api-odp2.onrender.com').replace(/\/$/, '');
 const TZ = 'Africa/Nairobi';
 const DEFAULT_IMAGE = `${SITE}/images/events/valor-event-default.jpg`;
-const ASSET_VERSION = 'compact-personal-1';
+const ASSET_VERSION = 'compact-finder-1';
 
 const CITIES = ['Nairobi', 'Mombasa', 'Kisumu', 'Nakuru', 'Eldoret', 'Naivasha', 'Nyeri', 'Kitale', 'Malindi'];
 const CATEGORIES = [

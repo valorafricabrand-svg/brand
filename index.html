@@ -70,7 +70,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles/events.css?v=compact-personal-1">
+  <link rel="stylesheet" href="styles/events.css?v=compact-finder-1">
   <link rel="stylesheet" href="styles/privacy-consent.css?v=cookie-badge-1">
   <link rel="preconnect" href="https://valor-events-api-odp2.onrender.com">
   <script src="scripts/events-api.js?v=local-live-read-fallback-1" defer></script>
@@ -238,28 +238,8 @@
             <button class="button button-primary" type="submit">Find events <span aria-hidden="true">→</span></button>
       </form>
       <nav class="browse-strip" aria-label="Browse events by date, city and type">
-        <div class="browse-strip-row"><span class="browse-strip-label">When</span><div class="category-list"><a class="category-chip" href="events-this-weekend/">This weekend</a><a class="category-chip" href="nairobi-events-this-weekend/">Nairobi this weekend</a><a class="category-chip" href="things-to-do-in-nairobi/">Things to do in Nairobi</a><a class="category-chip" href="december-events-in-kenya/">December</a><a class="category-chip" href="christmas-events-in-kenya/">Christmas</a><a class="category-chip" href="new-years-eve-events-in-kenya/">New Year’s Eve</a><a class="category-chip" href="free-events-in-kenya/">Free events</a></div></div>
-        <div class="browse-strip-row"><span class="browse-strip-label">City</span><div class="category-list"><a class="category-chip" href="nairobi-events/">Nairobi</a><a class="category-chip" href="mombasa-events/">Mombasa</a><a class="category-chip" href="nakuru-events/">Nakuru</a><a class="category-chip" href="kisumu-events/">Kisumu</a><a class="category-chip" href="eldoret-events/">Eldoret</a><a class="category-chip" href="naivasha-events/">Naivasha</a></div></div>
-        <div class="browse-strip-row"><span class="browse-strip-label">Type</span><div class="category-list"><a class="category-chip" href="concerts-in-kenya/">Concerts</a><a class="category-chip" href="festivals-in-kenya/">Festivals</a><a class="category-chip" href="nightlife-events-in-kenya/">Nightlife</a><a class="category-chip" href="comedy-shows-in-kenya/">Comedy</a><a class="category-chip" href="business-and-networking-events-in-kenya/">Business &amp; networking</a><a class="category-chip" href="food-and-drink-events-in-kenya/">Food &amp; drink</a><a class="category-chip" href="family-and-kids-events-in-kenya/">Family &amp; kids</a></div></div>
+        <a class="category-chip" href="events-this-weekend/">This weekend</a><a class="category-chip" href="things-to-do-in-nairobi/">Things to do in Nairobi</a><a class="category-chip" href="christmas-events-in-kenya/">Christmas</a><a class="category-chip" href="new-years-eve-events-in-kenya/">New Year’s Eve</a><a class="category-chip" href="december-events-in-kenya/">December</a><a class="category-chip" href="free-events-in-kenya/">Free events</a><span class="browse-sep" aria-hidden="true"></span><a class="category-chip" href="nairobi-events/">Nairobi</a><a class="category-chip" href="mombasa-events/">Mombasa</a><a class="category-chip" href="nakuru-events/">Nakuru</a><a class="category-chip" href="kisumu-events/">Kisumu</a><a class="category-chip" href="eldoret-events/">Eldoret</a><a class="category-chip" href="naivasha-events/">Naivasha</a><span class="browse-sep" aria-hidden="true"></span><a class="category-chip" href="concerts-in-kenya/">Concerts</a><a class="category-chip" href="festivals-in-kenya/">Festivals</a><a class="category-chip" href="nightlife-events-in-kenya/">Nightlife</a><a class="category-chip" href="comedy-shows-in-kenya/">Comedy</a><a class="category-chip" href="family-and-kids-events-in-kenya/">Family &amp; kids</a><a class="category-chip" href="food-and-drink-events-in-kenya/">Food &amp; drink</a><a class="category-chip" href="business-and-networking-events-in-kenya/">Business</a>
       </nav>
-    </section>
-
-    <section class="branding-marquee wrap" aria-labelledby="brandingMarqueeTitle">
-      <div class="branding-marquee-heading">
-        <div>
-          <p class="section-kicker">EVENT BRANDING IN ACTION</p>
-          <h2 id="brandingMarqueeTitle">Make your brand part of the event.</h2>
-          <p>Branded examples for events, vendors and sponsors.</p>
-        </div>
-        <div class="branding-marquee-actions">
-          <a href="branding.html">Explore branding options <span aria-hidden="true">→</span></a>
-          <button class="branding-marquee-toggle" id="brandingMarqueeToggle" type="button" aria-controls="brandingMarqueeTrack" aria-pressed="false" disabled>Pause movement</button>
-        </div>
-      </div>
-      <div class="branding-marquee-window">
-        <div class="branding-marquee-track" id="brandingMarqueeTrack" aria-describedby="brandingMarqueeStatus"></div>
-      </div>
-      <p class="branding-marquee-status" id="brandingMarqueeStatus" role="status" aria-live="polite">Loading branding examples…</p>
     </section>
 
     <section class="personal-strip wrap" id="recentlyViewedSection" aria-labelledby="recentlyViewedHeading" hidden>
@@ -292,6 +272,24 @@
           <a href="events.html">Explore all events <span aria-hidden="true">→</span></a>
         </div>
       </div>
+    </section>
+
+    <section class="branding-marquee wrap" aria-labelledby="brandingMarqueeTitle">
+      <div class="branding-marquee-heading">
+        <div>
+          <p class="section-kicker">EVENT BRANDING IN ACTION</p>
+          <h2 id="brandingMarqueeTitle">Make your brand part of the event.</h2>
+          <p>Branded examples for events, vendors and sponsors.</p>
+        </div>
+        <div class="branding-marquee-actions">
+          <a href="branding.html">Explore branding options <span aria-hidden="true">→</span></a>
+          <button class="branding-marquee-toggle" id="brandingMarqueeToggle" type="button" aria-controls="brandingMarqueeTrack" aria-pressed="false" disabled>Pause movement</button>
+        </div>
+      </div>
+      <div class="branding-marquee-window">
+        <div class="branding-marquee-track" id="brandingMarqueeTrack" aria-describedby="brandingMarqueeStatus"></div>
+      </div>
+      <p class="branding-marquee-status" id="brandingMarqueeStatus" role="status" aria-live="polite">Loading branding examples…</p>
     </section>
 
     <section class="partner-marquee" aria-labelledby="partnerMarqueeTitle">

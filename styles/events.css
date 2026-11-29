@@ -1601,14 +1601,14 @@ img { display: block; max-width: 100%; }
 }
 
 /* Homepage "browse by" strip — plain links into the pre-rendered landing pages */
-.browse-strip { display: grid; gap: 10px; margin-top: 18px; }
-.browse-strip-row { display: flex; align-items: center; gap: 12px; }
-.browse-strip-label { flex: 0 0 44px; color: var(--muted); font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
-@media (max-width: 620px) {
-  .browse-strip-row { flex-direction: column; align-items: flex-start; gap: 6px; }
-  .browse-strip .category-list { flex-wrap: nowrap; max-width: 100%; overflow-x: auto; padding-bottom: 4px; }
-  .browse-strip .category-chip { flex: 0 0 auto; }
-}
+/* One scrolling line under the search, so the finder stays short and events show sooner. */
+.event-finder { flex-wrap: wrap; row-gap: 12px; }
+@media (min-width: 851px) { .event-finder .hero-search { flex: 1 1 420px; } }
+.browse-strip { display: flex; flex: 1 0 100%; align-items: center; gap: 6px; min-width: 0; padding-bottom: 2px; overflow-x: auto; scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, #000 92%, transparent); mask-image: linear-gradient(90deg, #000 92%, transparent); }
+.browse-strip::-webkit-scrollbar { display: none; }
+.browse-strip .category-chip { flex: 0 0 auto; padding: 5px 11px; white-space: nowrap; }
+.browse-strip .category-chip:hover { border-color: var(--green); color: var(--green); }
+.browse-sep { flex: 0 0 1px; height: 18px; margin: 0 4px; background: var(--border); }
 
 /* Event form: organizer-defined ticket types (Adult, Kids, Group of 5…) */
 .extra-ticket-types { margin-top: 18px; padding-top: 16px; border-top: 1px dashed #b9e2cf; }
