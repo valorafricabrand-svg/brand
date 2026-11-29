@@ -339,7 +339,7 @@
     if (!root) return;
     try {
       const params = new URLSearchParams(window.location.search);
-      const slug = params.get('slug');
+      const slug = params.get('slug') || window.valorEventSlug || null;
       const previewId = params.get('preview');
       const sharedEvent = params.get('share');
       let event;
@@ -361,8 +361,11 @@
       document.title = `${event.title} | Valor Africa Events`;
       const isPublishedEvent = Boolean(slug);
       const eventDescription = event.description || `Event details and tickets for ${event.title} on Valor Africa Events.`;
-      const canonical = new URL('event.html', window.location.href);
-      if (isPublishedEvent) canonical.searchParams.set('slug', slug);
+      // Published events have a pre-rendered page at /event/<slug>/ (tools/build-seo-pages.js);
+      // that is the URL search engines should index.
+      const canonical = isPublishedEvent
+        ? new URL(`event/${encodeURIComponent(slug)}/`, window.location.origin + '/')
+        : new URL('event.html', document.baseURI);
       const setMeta = (selector, name, content) => {
         let element = document.head.querySelector(selector);
         if (!element) {
@@ -442,7 +445,7 @@
         if (event.endsAt) eventSchema.endDate = new Date(event.endsAt).toISOString();
         eventSchema.image = event.poster
           ? new URL(event.poster, window.valorEventsApiBase || window.location.href).href
-          : new URL('images/events/valor-event-default.jpg', window.location.href).href;
+          : new URL('images/events/valor-event-default.jpg', document.baseURI).href;
         if (Array.isArray(event.tickets) && event.tickets.length) {
           eventSchema.offers = event.tickets.map((ticket) => ({
             '@type': 'Offer',
@@ -452,14 +455,17 @@
             url: canonical.href
           }));
         }
-        let schema = document.getElementById('eventStructuredData');
-        if (!schema) {
-          schema = document.createElement('script');
-          schema.id = 'eventStructuredData';
-          schema.type = 'application/ld+json';
-          document.head.appendChild(schema);
+        // Pre-rendered /event/<slug>/ pages already carry fuller structured data in their HTML.
+        if (!window.valorEventSlug) {
+          let schema = document.getElementById('eventStructuredData');
+          if (!schema) {
+            schema = document.createElement('script');
+            schema.id = 'eventStructuredData';
+            schema.type = 'application/ld+json';
+            document.head.appendChild(schema);
+          }
+          schema.textContent = JSON.stringify(eventSchema);
         }
-        schema.textContent = JSON.stringify(eventSchema);
         window.valorMetaContent = {
           content_name: event.title,
           content_category: event.category || 'Event',
@@ -555,7 +561,7 @@
       });
       const bookLink = document.createElement('a');
       bookLink.className = 'button button-primary event-detail-book';
-      bookLink.href = '#eventTicketForm';
+      bookLink.href = `${window.location.pathname}${window.location.search}#eventTicketForm`;
       bookLink.textContent = 'Book tickets';
       bookLink.addEventListener('click', () => {
         if (typeof window.valorTrackMeta === 'function') {
@@ -1431,7 +1437,7 @@
         root.appendChild(emailNotice);
 
         const ticketLinks = order.tickets.map((ticket) => {
-          const ticketUrl = new URL('ticket.html', window.location.href);
+          const ticketUrl = new URL('ticket.html', document.baseURI);
           ticketUrl.searchParams.set('code', ticket.code);
           return `${ticket.eventTitle || ticket.title} (${ticket.ticketType}): ${ticketUrl.href}`;
         });

@@ -1,6 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <script>
+    // A new event's /event/<slug>/ page is generated within the hour; until then, open the live page.
+    (function () {
+      var match = window.location.pathname.match(/^\/event\/([^\/]+)\/?$/);
+      if (match) window.location.replace('/event.html?slug=' + match[1] + window.location.hash);
+    })();
+  </script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Page not found — Valor Africa Events</title>

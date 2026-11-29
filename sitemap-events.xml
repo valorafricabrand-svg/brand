@@ -1,436 +1,503 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=woodtech-africa-2027-4th-edition</loc>
-    <lastmod>2026-11-23</lastmod>
-    <priority>0.7</priority>
+    <loc>https://valorafrica.co.ke/nairobi-events/</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=freshers-party</loc>
-    <lastmod>2026-10-29</lastmod>
-    <priority>0.7</priority>
+    <loc>https://valorafrica.co.ke/mombasa-events/</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=music-awards</loc>
-    <lastmod>2026-11-02</lastmod>
-    <priority>0.7</priority>
+    <loc>https://valorafrica.co.ke/nakuru-events/</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=valor-tickets-and-events</loc>
-    <lastmod>2026-11-13</lastmod>
-    <priority>0.7</priority>
+    <loc>https://valorafrica.co.ke/concerts-in-kenya/</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=alchemist-nye-2027</loc>
-    <lastmod>2026-11-23</lastmod>
-    <priority>0.7</priority>
+    <loc>https://valorafrica.co.ke/festivals-in-kenya/</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=arangkada</loc>
-    <lastmod>2026-10-29</lastmod>
-    <priority>0.7</priority>
+    <loc>https://valorafrica.co.ke/nightlife-events-in-kenya/</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=vuka-mwaka-rwanda-new-year-holiday-experience</loc>
+    <loc>https://valorafrica.co.ke/arts-and-culture-events-in-kenya/</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://valorafrica.co.ke/food-and-drink-events-in-kenya/</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://valorafrica.co.ke/business-and-networking-events-in-kenya/</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://valorafrica.co.ke/workshops-and-classes-in-kenya/</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://valorafrica.co.ke/movies-in-kenya/</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://valorafrica.co.ke/community-events-in-kenya/</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://valorafrica.co.ke/events-this-weekend/</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://valorafrica.co.ke/nairobi-events-this-weekend/</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://valorafrica.co.ke/free-events-in-kenya/</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://valorafrica.co.ke/event/super-thursday-buradani-ke/</loc>
+    <lastmod>2026-10-21</lastmod>
+    <priority>0.4</priority>
+  </url>
+  <url>
+    <loc>https://valorafrica.co.ke/event/super-thursday-buradani-kenya/</loc>
+    <lastmod>2026-10-21</lastmod>
+    <priority>0.4</priority>
+  </url>
+  <url>
+    <loc>https://valorafrica.co.ke/event/super-thursday-buradani/</loc>
+    <lastmod>2026-10-21</lastmod>
+    <priority>0.4</priority>
+  </url>
+  <url>
+    <loc>https://valorafrica.co.ke/event/outdoor-yoga-community-class-with-sukhala/</loc>
+    <lastmod>2026-10-22</lastmod>
+    <priority>0.4</priority>
+  </url>
+  <url>
+    <loc>https://valorafrica.co.ke/event/syndicate-dawn-vibes/</loc>
+    <lastmod>2026-10-22</lastmod>
+    <priority>0.4</priority>
+  </url>
+  <url>
+    <loc>https://valorafrica.co.ke/event/syndicate-morning-glory/</loc>
+    <lastmod>2026-10-22</lastmod>
+    <priority>0.4</priority>
+  </url>
+  <url>
+    <loc>https://valorafrica.co.ke/event/the-blooming-wife-season-01-identity-purpose-confidence/</loc>
+    <lastmod>2026-10-22</lastmod>
+    <priority>0.4</priority>
+  </url>
+  <url>
+    <loc>https://valorafrica.co.ke/event/tessara-bistro/</loc>
+    <lastmod>2026-10-22</lastmod>
+    <priority>0.4</priority>
+  </url>
+  <url>
+    <loc>https://valorafrica.co.ke/event/western-party/</loc>
+    <lastmod>2026-10-21</lastmod>
+    <priority>0.4</priority>
+  </url>
+  <url>
+    <loc>https://valorafrica.co.ke/event/the-5th-sense-social-halloween-candlelit-affair/</loc>
     <lastmod>2026-10-24</lastmod>
-    <priority>0.7</priority>
+    <priority>0.4</priority>
   </url>
   <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=konshens-high-school-reunion-tour-mombasa-edition</loc>
-    <lastmod>2026-11-23</lastmod>
-    <priority>0.7</priority>
+    <loc>https://valorafrica.co.ke/event/pinktober-flower-arrangement-workshop/</loc>
+    <lastmod>2026-10-22</lastmod>
+    <priority>0.4</priority>
   </url>
   <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=dancehall-detention-with-konshens-the-highschool-reunion</loc>
-    <lastmod>2026-11-23</lastmod>
-    <priority>0.7</priority>
+    <loc>https://valorafrica.co.ke/event/halloween-trick-or-treat-weekend-fun/</loc>
+    <lastmod>2026-10-22</lastmod>
+    <priority>0.4</priority>
   </url>
   <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=miss-curvy-turkana-hosted-by-vera-sidika</loc>
-    <lastmod>2026-11-23</lastmod>
-    <priority>0.7</priority>
+    <loc>https://valorafrica.co.ke/event/halloween-night/</loc>
+    <lastmod>2026-10-22</lastmod>
+    <priority>0.4</priority>
   </url>
   <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=christmas-magic-and-family-fun</loc>
+    <loc>https://valorafrica.co.ke/event/holiday-wellness-series-50-days-of-intentional-wellness/</loc>
+    <lastmod>2026-10-22</lastmod>
+    <priority>0.4</priority>
+  </url>
+  <url>
+    <loc>https://valorafrica.co.ke/event/a-spooktacular-halloween-party-decorate-build-boogie/</loc>
+    <lastmod>2026-10-22</lastmod>
+    <priority>0.4</priority>
+  </url>
+  <url>
+    <loc>https://valorafrica.co.ke/event/learn-golf-in-8-weeks-beginner-program/</loc>
+    <lastmod>2026-10-22</lastmod>
+    <priority>0.4</priority>
+  </url>
+  <url>
+    <loc>https://valorafrica.co.ke/event/the-mirema-affair-park-chill-old-school-meets-new-school/</loc>
+    <lastmod>2026-10-22</lastmod>
+    <priority>0.4</priority>
+  </url>
+  <url>
+    <loc>https://valorafrica.co.ke/event/millennials-hang-out-samburu-overland-experience/</loc>
     <lastmod>2026-11-02</lastmod>
-    <priority>0.7</priority>
+    <priority>0.4</priority>
   </url>
   <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=rnb-oldskul-brunch-sagana-ft-gilad</loc>
-    <lastmod>2026-11-23</lastmod>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=tourism-partners-brunch-western-chapter</loc>
-    <lastmod>2026-11-23</lastmod>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=movie-tickets-templete</loc>
+    <loc>https://valorafrica.co.ke/event/k1-x-dohty-family-caribbean-festival-gengeedition/</loc>
     <lastmod>2026-11-02</lastmod>
-    <priority>0.7</priority>
+    <priority>0.4</priority>
   </url>
   <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=starehe-entertainment</loc>
-    <lastmod>2026-11-14</lastmod>
-    <priority>0.7</priority>
+    <loc>https://valorafrica.co.ke/event/the-wine-bottle-barbecue/</loc>
+    <lastmod>2026-11-02</lastmod>
+    <priority>0.4</priority>
   </url>
   <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=retro-rewind-2nd-anniversary</loc>
+    <loc>https://valorafrica.co.ke/event/untamed-fridaze/</loc>
     <lastmod>2026-11-05</lastmod>
-    <priority>0.7</priority>
+    <priority>0.4</priority>
   </url>
   <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=the-nairobi-festival-2026</loc>
-    <lastmod>2026-11-23</lastmod>
-    <priority>0.7</priority>
+    <loc>https://valorafrica.co.ke/event/good-company-special-live-recorded-set/</loc>
+    <lastmod>2026-11-05</lastmod>
+    <priority>0.4</priority>
   </url>
   <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=the-biggest-hoteliers-night-amapiano-edition</loc>
-    <lastmod>2026-11-06</lastmod>
-    <priority>0.7</priority>
+    <loc>https://valorafrica.co.ke/event/cavalli-presents-saturdaze/</loc>
+    <lastmod>2026-11-05</lastmod>
+    <priority>0.4</priority>
   </url>
   <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=super-thursday-milan</loc>
-    <lastmod>2026-11-23</lastmod>
-    <priority>0.7</priority>
+    <loc>https://valorafrica.co.ke/event/grauchi-live-europe-26-tour/</loc>
+    <lastmod>2026-11-05</lastmod>
+    <priority>0.4</priority>
   </url>
   <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=nairobi-market-brunch-pre-christmas-edition</loc>
-    <lastmod>2026-11-23</lastmod>
-    <priority>0.7</priority>
+    <loc>https://valorafrica.co.ke/event/millenials-rewind-the-reunion-pre-tour-ol-skool-bongo-and-kenya-affair/</loc>
+    <lastmod>2026-11-05</lastmod>
+    <priority>0.4</priority>
   </url>
   <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=the-redroom-party-geng-detty-december-edition-15th-edition-3rd-year-anniversary</loc>
-    <lastmod>2026-11-23</lastmod>
-    <priority>0.7</priority>
+    <loc>https://valorafrica.co.ke/event/carnivore-presents-back-forth-old-school-party/</loc>
+    <lastmod>2026-11-05</lastmod>
+    <priority>0.4</priority>
   </url>
   <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=amapiano-land-nairobi</loc>
-    <lastmod>2026-11-12</lastmod>
-    <priority>0.7</priority>
+    <loc>https://valorafrica.co.ke/event/afropiano-weekender-3-days-1-stage/</loc>
+    <lastmod>2026-11-05</lastmod>
+    <priority>0.4</priority>
   </url>
   <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=shake-it-off-ancestral-edition</loc>
-    <lastmod>2026-11-23</lastmod>
-    <priority>0.7</priority>
+    <loc>https://valorafrica.co.ke/event/mombasa-tourism-culture-expo-2026/</loc>
+    <lastmod>2026-11-02</lastmod>
+    <priority>0.4</priority>
   </url>
   <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=7th-international-indo-africa-b2b-investment-trade-expo-2026</loc>
-    <lastmod>2026-11-23</lastmod>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=zumba-classes-at-quina-school</loc>
-    <lastmod>2026-10-24</lastmod>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=the-art-of-possibility-interactive-art-exhibit</loc>
-    <lastmod>2026-11-22</lastmod>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=sunday-service-by-sunrise-with-dj-ruffy-live-dj-lisney</loc>
-    <lastmod>2026-11-23</lastmod>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=mombasa-saccos-smes-expo-2026</loc>
-    <lastmod>2026-11-23</lastmod>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=finesse-saturday-capital-noir-1st-anniversary-ft-amber-ray</loc>
-    <lastmod>2026-11-23</lastmod>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=jacqui-s-art-fun-day</loc>
-    <lastmod>2026-11-22</lastmod>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=quiver-rongai-grand-opening-the-take-off-party</loc>
-    <lastmod>2026-11-23</lastmod>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=gen-z-fest-a-24-hour-festival-experience</loc>
-    <lastmod>2026-11-23</lastmod>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=black-friday-pop-up-soko-the-cedar-mall-nanyuki-10th-anniversary</loc>
+    <loc>https://valorafrica.co.ke/event/soulful-sundays-smokey-bbq-254/</loc>
     <lastmod>2026-11-07</lastmod>
-    <priority>0.7</priority>
+    <priority>0.4</priority>
   </url>
   <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=bien-alusa-continua-live-stream-watch-party</loc>
-    <lastmod>2026-11-23</lastmod>
-    <priority>0.7</priority>
+    <loc>https://valorafrica.co.ke/event/movie-tickets/</loc>
+    <lastmod>2026-11-02</lastmod>
+    <priority>0.4</priority>
   </url>
   <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=midweek-silk-at-black-stars-lounge-club</loc>
-    <lastmod>2026-11-23</lastmod>
-    <priority>0.7</priority>
+    <loc>https://valorafrica.co.ke/event/jose-gatutura-presents-thursday-vip-mugithi/</loc>
+    <lastmod>2026-11-05</lastmod>
+    <priority>0.4</priority>
   </url>
   <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=sol-live-we-are-nubia</loc>
-    <lastmod>2026-11-23</lastmod>
-    <priority>0.7</priority>
+    <loc>https://valorafrica.co.ke/event/ben-friends/</loc>
+    <lastmod>2026-11-07</lastmod>
+    <priority>0.4</priority>
   </url>
   <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=karen-business-expo-2026</loc>
-    <lastmod>2026-11-22</lastmod>
-    <priority>0.7</priority>
+    <loc>https://valorafrica.co.ke/event/amapiano-tour-ke-lavington-pre-tour/</loc>
+    <lastmod>2026-11-12</lastmod>
+    <priority>0.4</priority>
   </url>
   <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=afro-latin-wednesdays-at-denim-diamonds</loc>
-    <lastmod>2026-11-23</lastmod>
-    <priority>0.7</priority>
+    <loc>https://valorafrica.co.ke/event/cavalli-saturdaze/</loc>
+    <lastmod>2026-11-13</lastmod>
+    <priority>0.4</priority>
   </url>
   <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=midweek-reggae-anniversary-at-the-tunnel</loc>
-    <lastmod>2026-11-23</lastmod>
-    <priority>0.7</priority>
+    <loc>https://valorafrica.co.ke/event/kaka-games-corporate-events-gaming-experiences/</loc>
+    <lastmod>2026-11-13</lastmod>
+    <priority>0.4</priority>
   </url>
   <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=capital-noir-1-year-anniversary-ft-samidoh-tonny-young</loc>
-    <lastmod>2026-11-23</lastmod>
-    <priority>0.7</priority>
+    <loc>https://valorafrica.co.ke/event/mordecai-dex-sol-live/</loc>
+    <lastmod>2026-11-13</lastmod>
+    <priority>0.4</priority>
   </url>
   <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=open-golf-nite-at-birdies-bar-golf</loc>
-    <lastmod>2026-11-23</lastmod>
-    <priority>0.7</priority>
+    <loc>https://valorafrica.co.ke/event/riddim-wars-reloaded/</loc>
+    <lastmod>2026-11-02</lastmod>
+    <priority>0.4</priority>
   </url>
   <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=razzle-at-the-dazzle</loc>
+    <loc>https://valorafrica.co.ke/event/the-mothers-escape-mingle-event/</loc>
+    <lastmod>2026-11-06</lastmod>
+    <priority>0.4</priority>
+  </url>
+  <url>
+    <loc>https://valorafrica.co.ke/event/social-sunday-with-vera-sidika/</loc>
+    <lastmod>2026-11-13</lastmod>
+    <priority>0.4</priority>
+  </url>
+  <url>
+    <loc>https://valorafrica.co.ke/event/anga-cinema-happy-monday/</loc>
+    <lastmod>2026-11-12</lastmod>
+    <priority>0.4</priority>
+  </url>
+  <url>
+    <loc>https://valorafrica.co.ke/event/baddies-ballers-game-night/</loc>
+    <lastmod>2026-11-13</lastmod>
+    <priority>0.4</priority>
+  </url>
+  <url>
+    <loc>https://valorafrica.co.ke/event/vip-mugithii-ft-waithaka-wa-jane-dj-fatxo/</loc>
+    <lastmod>2026-11-12</lastmod>
+    <priority>0.4</priority>
+  </url>
+  <url>
+    <loc>https://valorafrica.co.ke/event/coca-cola-christmas-carnival-coke-christmas-caravan-launch/</loc>
+    <lastmod>2026-11-13</lastmod>
+    <priority>0.4</priority>
+  </url>
+  <url>
+    <loc>https://valorafrica.co.ke/event/razzle-at-the-dazzle/</loc>
     <lastmod>2026-11-16</lastmod>
-    <priority>0.7</priority>
+    <priority>0.4</priority>
   </url>
   <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=coca-cola-christmas-carnival-coke-christmas-caravan-launch</loc>
-    <lastmod>2026-11-13</lastmod>
-    <priority>0.7</priority>
+    <loc>https://valorafrica.co.ke/event/open-golf-nite-at-birdies-bar-golf/</loc>
+    <lastmod>2026-11-23</lastmod>
+    <priority>0.4</priority>
   </url>
   <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=vip-mugithii-ft-waithaka-wa-jane-dj-fatxo</loc>
-    <lastmod>2026-11-12</lastmod>
-    <priority>0.7</priority>
+    <loc>https://valorafrica.co.ke/event/capital-noir-1-year-anniversary-ft-samidoh-tonny-young/</loc>
+    <lastmod>2026-11-23</lastmod>
+    <priority>0.4</priority>
   </url>
   <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=baddies-ballers-game-night</loc>
-    <lastmod>2026-11-13</lastmod>
-    <priority>0.7</priority>
+    <loc>https://valorafrica.co.ke/event/midweek-reggae-anniversary-at-the-tunnel/</loc>
+    <lastmod>2026-11-23</lastmod>
+    <priority>0.4</priority>
   </url>
   <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=anga-cinema-happy-monday</loc>
-    <lastmod>2026-11-12</lastmod>
-    <priority>0.7</priority>
+    <loc>https://valorafrica.co.ke/event/afro-latin-wednesdays-at-denim-diamonds/</loc>
+    <lastmod>2026-11-23</lastmod>
+    <priority>0.4</priority>
   </url>
   <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=social-sunday-with-vera-sidika</loc>
-    <lastmod>2026-11-13</lastmod>
-    <priority>0.7</priority>
+    <loc>https://valorafrica.co.ke/event/karen-business-expo-2026/</loc>
+    <lastmod>2026-11-22</lastmod>
+    <priority>0.4</priority>
   </url>
   <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=the-mothers-escape-mingle-event</loc>
-    <lastmod>2026-11-06</lastmod>
-    <priority>0.7</priority>
+    <loc>https://valorafrica.co.ke/event/sol-live-we-are-nubia/</loc>
+    <lastmod>2026-11-23</lastmod>
+    <priority>0.4</priority>
   </url>
   <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=riddim-wars-reloaded</loc>
-    <lastmod>2026-11-02</lastmod>
-    <priority>0.7</priority>
+    <loc>https://valorafrica.co.ke/event/midweek-silk-at-black-stars-lounge-club/</loc>
+    <lastmod>2026-11-23</lastmod>
+    <priority>0.4</priority>
   </url>
   <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=mordecai-dex-sol-live</loc>
-    <lastmod>2026-11-13</lastmod>
-    <priority>0.7</priority>
+    <loc>https://valorafrica.co.ke/event/bien-alusa-continua-live-stream-watch-party/</loc>
+    <lastmod>2026-11-23</lastmod>
+    <priority>0.4</priority>
   </url>
   <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=kaka-games-corporate-events-gaming-experiences</loc>
-    <lastmod>2026-11-13</lastmod>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=cavalli-saturdaze</loc>
-    <lastmod>2026-11-13</lastmod>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=amapiano-tour-ke-lavington-pre-tour</loc>
-    <lastmod>2026-11-12</lastmod>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=ben-friends</loc>
+    <loc>https://valorafrica.co.ke/event/black-friday-pop-up-soko-the-cedar-mall-nanyuki-10th-anniversary/</loc>
     <lastmod>2026-11-07</lastmod>
-    <priority>0.7</priority>
+    <priority>0.4</priority>
   </url>
   <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=jose-gatutura-presents-thursday-vip-mugithi</loc>
-    <lastmod>2026-11-05</lastmod>
-    <priority>0.7</priority>
+    <loc>https://valorafrica.co.ke/event/gen-z-fest-a-24-hour-festival-experience/</loc>
+    <lastmod>2026-11-23</lastmod>
+    <priority>0.4</priority>
   </url>
   <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=movie-tickets</loc>
-    <lastmod>2026-11-02</lastmod>
-    <priority>0.7</priority>
+    <loc>https://valorafrica.co.ke/event/quiver-rongai-grand-opening-the-take-off-party/</loc>
+    <lastmod>2026-11-23</lastmod>
+    <priority>0.4</priority>
   </url>
   <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=soulful-sundays-smokey-bbq-254</loc>
-    <lastmod>2026-11-07</lastmod>
-    <priority>0.7</priority>
+    <loc>https://valorafrica.co.ke/event/jacqui-s-art-fun-day/</loc>
+    <lastmod>2026-11-22</lastmod>
+    <priority>0.4</priority>
   </url>
   <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=mombasa-tourism-culture-expo-2026</loc>
-    <lastmod>2026-11-02</lastmod>
-    <priority>0.7</priority>
+    <loc>https://valorafrica.co.ke/event/finesse-saturday-capital-noir-1st-anniversary-ft-amber-ray/</loc>
+    <lastmod>2026-11-23</lastmod>
+    <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=afropiano-weekender-3-days-1-stage</loc>
-    <lastmod>2026-11-05</lastmod>
-    <priority>0.7</priority>
+    <loc>https://valorafrica.co.ke/event/mombasa-saccos-smes-expo-2026/</loc>
+    <lastmod>2026-11-23</lastmod>
+    <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=carnivore-presents-back-forth-old-school-party</loc>
-    <lastmod>2026-11-05</lastmod>
-    <priority>0.7</priority>
+    <loc>https://valorafrica.co.ke/event/sunday-service-by-sunrise-with-dj-ruffy-live-dj-lisney/</loc>
+    <lastmod>2026-11-23</lastmod>
+    <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=millenials-rewind-the-reunion-pre-tour-ol-skool-bongo-and-kenya-affair</loc>
-    <lastmod>2026-11-05</lastmod>
-    <priority>0.7</priority>
+    <loc>https://valorafrica.co.ke/event/the-art-of-possibility-interactive-art-exhibit/</loc>
+    <lastmod>2026-11-22</lastmod>
+    <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=grauchi-live-europe-26-tour</loc>
-    <lastmod>2026-11-05</lastmod>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=cavalli-presents-saturdaze</loc>
-    <lastmod>2026-11-05</lastmod>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=good-company-special-live-recorded-set</loc>
-    <lastmod>2026-11-05</lastmod>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=untamed-fridaze</loc>
-    <lastmod>2026-11-05</lastmod>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=the-wine-bottle-barbecue</loc>
-    <lastmod>2026-11-02</lastmod>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=k1-x-dohty-family-caribbean-festival-gengeedition</loc>
-    <lastmod>2026-11-02</lastmod>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=millennials-hang-out-samburu-overland-experience</loc>
-    <lastmod>2026-11-02</lastmod>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=the-mirema-affair-park-chill-old-school-meets-new-school</loc>
-    <lastmod>2026-10-22</lastmod>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=learn-golf-in-8-weeks-beginner-program</loc>
-    <lastmod>2026-10-22</lastmod>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=a-spooktacular-halloween-party-decorate-build-boogie</loc>
-    <lastmod>2026-10-22</lastmod>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=holiday-wellness-series-50-days-of-intentional-wellness</loc>
-    <lastmod>2026-10-22</lastmod>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=halloween-night</loc>
-    <lastmod>2026-10-22</lastmod>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=halloween-trick-or-treat-weekend-fun</loc>
-    <lastmod>2026-10-22</lastmod>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=pinktober-flower-arrangement-workshop</loc>
-    <lastmod>2026-10-22</lastmod>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=the-5th-sense-social-halloween-candlelit-affair</loc>
+    <loc>https://valorafrica.co.ke/event/zumba-classes-at-quina-school/</loc>
     <lastmod>2026-10-24</lastmod>
-    <priority>0.7</priority>
+    <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=western-party</loc>
-    <lastmod>2026-10-21</lastmod>
-    <priority>0.7</priority>
+    <loc>https://valorafrica.co.ke/event/7th-international-indo-africa-b2b-investment-trade-expo-2026/</loc>
+    <lastmod>2026-11-23</lastmod>
+    <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=tessara-bistro</loc>
-    <lastmod>2026-10-22</lastmod>
-    <priority>0.7</priority>
+    <loc>https://valorafrica.co.ke/event/shake-it-off-ancestral-edition/</loc>
+    <lastmod>2026-11-23</lastmod>
+    <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=the-blooming-wife-season-01-identity-purpose-confidence</loc>
-    <lastmod>2026-10-22</lastmod>
-    <priority>0.7</priority>
+    <loc>https://valorafrica.co.ke/event/amapiano-land-nairobi/</loc>
+    <lastmod>2026-11-12</lastmod>
+    <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=syndicate-morning-glory</loc>
-    <lastmod>2026-10-22</lastmod>
-    <priority>0.7</priority>
+    <loc>https://valorafrica.co.ke/event/the-redroom-party-geng-detty-december-edition-15th-edition-3rd-year-anniversary/</loc>
+    <lastmod>2026-11-23</lastmod>
+    <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=syndicate-dawn-vibes</loc>
-    <lastmod>2026-10-22</lastmod>
-    <priority>0.7</priority>
+    <loc>https://valorafrica.co.ke/event/nairobi-market-brunch-pre-christmas-edition/</loc>
+    <lastmod>2026-11-23</lastmod>
+    <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=outdoor-yoga-community-class-with-sukhala</loc>
-    <lastmod>2026-10-22</lastmod>
-    <priority>0.7</priority>
+    <loc>https://valorafrica.co.ke/event/super-thursday-milan/</loc>
+    <lastmod>2026-11-23</lastmod>
+    <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=super-thursday-buradani-ke</loc>
-    <lastmod>2026-10-21</lastmod>
-    <priority>0.7</priority>
+    <loc>https://valorafrica.co.ke/event/the-biggest-hoteliers-night-amapiano-edition/</loc>
+    <lastmod>2026-11-06</lastmod>
+    <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=super-thursday-buradani-kenya</loc>
-    <lastmod>2026-10-21</lastmod>
-    <priority>0.7</priority>
+    <loc>https://valorafrica.co.ke/event/the-nairobi-festival-2026/</loc>
+    <lastmod>2026-11-23</lastmod>
+    <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://valorafrica.co.ke/event.html?slug=super-thursday-buradani</loc>
-    <lastmod>2026-10-21</lastmod>
-    <priority>0.7</priority>
+    <loc>https://valorafrica.co.ke/event/retro-rewind-2nd-anniversary/</loc>
+    <lastmod>2026-11-05</lastmod>
+    <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://valorafrica.co.ke/events.html?city=Nairobi</loc>
-    <priority>0.6</priority>
+    <loc>https://valorafrica.co.ke/event/starehe-entertainment/</loc>
+    <lastmod>2026-11-14</lastmod>
+    <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://valorafrica.co.ke/events.html?city=Nakuru</loc>
-    <priority>0.6</priority>
+    <loc>https://valorafrica.co.ke/event/movie-tickets-templete/</loc>
+    <lastmod>2026-11-02</lastmod>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://valorafrica.co.ke/event/tourism-partners-brunch-western-chapter/</loc>
+    <lastmod>2026-11-23</lastmod>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://valorafrica.co.ke/event/rnb-oldskul-brunch-sagana-ft-gilad/</loc>
+    <lastmod>2026-11-23</lastmod>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://valorafrica.co.ke/event/christmas-magic-and-family-fun/</loc>
+    <lastmod>2026-11-02</lastmod>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://valorafrica.co.ke/event/miss-curvy-turkana-hosted-by-vera-sidika/</loc>
+    <lastmod>2026-11-23</lastmod>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://valorafrica.co.ke/event/dancehall-detention-with-konshens-the-highschool-reunion/</loc>
+    <lastmod>2026-11-23</lastmod>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://valorafrica.co.ke/event/konshens-high-school-reunion-tour-mombasa-edition/</loc>
+    <lastmod>2026-11-23</lastmod>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://valorafrica.co.ke/event/vuka-mwaka-rwanda-new-year-holiday-experience/</loc>
+    <lastmod>2026-10-24</lastmod>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://valorafrica.co.ke/event/arangkada/</loc>
+    <lastmod>2026-10-29</lastmod>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://valorafrica.co.ke/event/alchemist-nye-2027/</loc>
+    <lastmod>2026-11-23</lastmod>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://valorafrica.co.ke/event/valor-tickets-and-events/</loc>
+    <lastmod>2026-11-13</lastmod>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://valorafrica.co.ke/event/music-awards/</loc>
+    <lastmod>2026-11-02</lastmod>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://valorafrica.co.ke/event/freshers-party/</loc>
+    <lastmod>2026-10-29</lastmod>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://valorafrica.co.ke/event/woodtech-africa-2027-4th-edition/</loc>
+    <lastmod>2026-11-23</lastmod>
+    <priority>0.9</priority>
   </url>
 </urlset>

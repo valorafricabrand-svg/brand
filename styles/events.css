@@ -1545,3 +1545,37 @@ img { display: block; max-width: 100%; }
 @media (max-width: 620px) {
   .testimonials-grid { grid-template-columns: 1fr; }
 }
+
+/* Pre-rendered SEO pages (tools/build-seo-pages.js): /event/<slug>/ and city/category landing pages */
+.seo-landing { padding: 28px 0 48px; }
+.seo-landing h1 { margin: 8px 0 10px; font-size: clamp(28px, 5vw, 42px); line-height: 1.1; }
+.seo-landing-intro { max-width: 720px; color: var(--muted); font-size: 16px; line-height: 1.6; }
+.seo-landing-count { margin: 6px 0 22px; color: var(--green-dark); font-weight: 700; }
+.seo-landing h2 { margin: 32px 0 14px; font-size: 22px; }
+.seo-landing-about { max-width: 760px; color: var(--muted); line-height: 1.6; }
+.seo-breadcrumbs { margin-bottom: 12px; color: var(--muted); font-size: 13px; }
+.seo-breadcrumbs a { color: var(--green); }
+.event-card .price-row { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; }
+.seo-discover { margin-top: 40px; padding: 22px; border: 1px solid var(--border); border-radius: 14px; background: var(--paper); }
+.seo-discover h2 { margin: 0 0 14px; font-size: 20px; }
+.seo-discover-group { margin-top: 12px; }
+.seo-discover-group h3 { margin: 0 0 8px; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.seo-discover ul { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.seo-discover a { display: inline-block; padding: 6px 12px; border: 1px solid var(--border); border-radius: 999px; color: var(--ink); background: #fff; font-size: 13px; }
+.seo-discover a[aria-current="page"] { border-color: var(--green); color: #fff; background: var(--green); }
+.seo-event { display: grid; grid-template-columns: minmax(0, 320px) minmax(0, 1fr); gap: 24px; align-items: start; }
+.seo-event-poster { width: 100%; height: auto; border-radius: 12px; background: #eef2f0; object-fit: contain; }
+.seo-event h1 { margin: 6px 0 12px; font-size: clamp(24px, 4vw, 36px); line-height: 1.15; }
+.seo-event-facts { display: grid; gap: 8px; margin: 0 0 14px; }
+.seo-event-facts div { display: grid; grid-template-columns: 80px 1fr; gap: 10px; }
+.seo-event-facts dt { color: var(--muted); font-weight: 700; }
+.seo-event-facts dd { margin: 0; }
+.seo-event-tickets { display: grid; gap: 6px; margin: 0 0 16px; padding: 10px 12px; border-radius: 12px; background: var(--mint-light); list-style: none; }
+.seo-event-tickets li { display: flex; justify-content: space-between; gap: 12px; }
+.seo-event-ended { padding: 10px 12px; border-radius: 10px; background: #fff4d6; }
+.seo-event-description { margin-top: 24px; line-height: 1.65; }
+.seo-related { margin-top: 36px; }
+@media (max-width: 720px) {
+  .seo-event { grid-template-columns: 1fr; }
+  .seo-event-poster { max-width: 360px; }
+}

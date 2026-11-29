@@ -421,7 +421,7 @@
 
   function setEventDetailsLink(link, event) {
     link.href = event.slug
-      ? `event.html?slug=${encodeURIComponent(event.slug)}`
+      ? `event/${encodeURIComponent(event.slug)}/`
       : `event.html?preview=${encodeURIComponent(event.id)}`;
     if (!event.slug) {
       link.addEventListener('click', () => {
