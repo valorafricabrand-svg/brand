@@ -18,7 +18,7 @@ const SITE = 'https://valorafrica.co.ke';
 const API = (process.env.EVENTS_API_BASE || 'https://valor-events-api-odp2.onrender.com').replace(/\/$/, '');
 const TZ = 'Africa/Nairobi';
 const DEFAULT_IMAGE = `${SITE}/images/events/valor-event-default.jpg`;
-const ASSET_VERSION = 'ticket-types-1';
+const ASSET_VERSION = 'videos-1';
 
 const CITIES = ['Nairobi', 'Mombasa', 'Kisumu', 'Nakuru', 'Eldoret', 'Naivasha', 'Nyeri', 'Kitale', 'Malindi'];
 const CATEGORIES = [
@@ -163,7 +163,7 @@ function discoverLinks(pages, currentSlug) {
 const FOOTER = `  <footer class="site-footer">
     <div class="wrap footer-inner">
       <div class="footer-brand-block"><a href="index.html" class="brand footer-brand"><span class="brand-mark" aria-hidden="true">V</span><span class="brand-copy">Valor Africa<small>EVENTS &amp; TICKETS</small></span></a><p>Discover experiences and find your next great event across Africa.</p><a class="footer-email" href="mailto:hello@valorafrica.co.ke">hello@valorafrica.co.ke</a></div>
-      <div class="footer-column"><h2 class="footer-heading">Discover</h2><nav class="footer-links" aria-label="Discover"><a href="events.html">Browse events</a><a href="nairobi-events/">Events in Nairobi</a><a href="events-this-weekend/">Events this weekend</a><a href="concerts-in-kenya/">Concerts in Kenya</a><a href="free-events-in-kenya/">Free events</a></nav></div>
+      <div class="footer-column"><h2 class="footer-heading">Discover</h2><nav class="footer-links" aria-label="Discover"><a href="events.html">Browse events</a><a href="nairobi-events/">Events in Nairobi</a><a href="events-this-weekend/">Events this weekend</a><a href="concerts-in-kenya/">Concerts in Kenya</a><a href="free-events-in-kenya/">Free events</a><a href="watch/">Videos</a></nav></div>
       <div class="footer-column"><h2 class="footer-heading">For organizers</h2><nav class="footer-links" aria-label="For organizers"><a href="host.html">Host an event</a><a href="advertise.html">Promote an event</a><a href="partner-dashboard.html">Partner dashboard</a></nav></div>
       <div class="footer-column"><h2 class="footer-heading">Tickets &amp; support</h2><nav class="footer-links" aria-label="Tickets and support"><a href="account.html">Your account</a><a href="wallet.html">Valor Wallet</a><a href="contact.html">Contact support</a><a href="refund-policy.html">Refund policy</a><a href="privacy-policy.html">Privacy policy</a></nav></div>
     </div>
@@ -532,4 +532,9 @@ async function main() {
   console.log(`${events.length} events (${upcoming.length} upcoming), ${pages.length} landing pages, ${changed} files changed.`);
 }
 
-main().catch((error) => { console.error(error); process.exit(1); });
+// Shared page chrome for tools/build-video-pages.js.
+module.exports = { SITE, ASSET_VERSION, HEAD_COMMON, HEADER, FOOTER, esc, jsonLd };
+
+if (require.main === module) {
+  main().catch((error) => { console.error(error); process.exit(1); });
+}

@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">
+  <url>
+    <loc>https://valorafrica.co.ke/watch/</loc>
+  </url>
+  <url>
+    <loc>https://valorafrica.co.ke/watch/baminto-festival-live-moments/</loc>
+    <video:video>
+      <video:thumbnail_loc>https://valorafrica.co.ke/images/videos/baminto-festival-past-moment.jpg</video:thumbnail_loc>
+      <video:title>Baminto Festival live performance moments</video:title>
+      <video:description>A live performance from Baminto Festival in Kenya, filmed from the crowd: stage lights, an artist on the mic and a packed audience. Find the next festivals and concerts on Valor Africa.</video:description>
+      <video:content_loc>https://valorafrica.co.ke/videos/baminto-festival-past-moment.mp4</video:content_loc>
+      <video:duration>21</video:duration>
+      <video:publication_date>2026-11-22T13:45:24+03:00</video:publication_date>
+      <video:family_friendly>yes</video:family_friendly>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://valorafrica.co.ke/watch/luhya-festival-live-moments/</loc>
+    <video:video>
+      <video:thumbnail_loc>https://valorafrica.co.ke/images/videos/luhya-festival-past-moment.jpg</video:thumbnail_loc>
+      <video:title>Luhya Festival crowd and stage moments</video:title>
+      <video:description>The crowd and main stage at Luhya Festival in Kenya, filmed live during the show. Relive the energy, then find upcoming festivals and concerts on Valor Africa.</video:description>
+      <video:content_loc>https://valorafrica.co.ke/videos/luhya-festival-past-moment.mp4</video:content_loc>
+      <video:duration>15</video:duration>
+      <video:publication_date>2026-11-22T13:45:15+03:00</video:publication_date>
+      <video:family_friendly>yes</video:family_friendly>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://valorafrica.co.ke/watch/find-events-buy-tickets-host-yours/</loc>
+    <video:video>
+      <video:thumbnail_loc>https://valorafrica.co.ke/images/videos/valor-sponsored-video.jpg</video:thumbnail_loc>
+      <video:title>Find events, buy tickets, host yours with Valor Africa</video:title>
+      <video:description>From the concert crowd to paying with M-Pesa on your phone: Valor Africa is where people in Kenya find events, buy tickets and host their own events.</video:description>
+      <video:content_loc>https://valorafrica.co.ke/videos/valor-sponsored-video.mp4</video:content_loc>
+      <video:duration>15</video:duration>
+      <video:publication_date>2026-10-30T08:08:21+03:00</video:publication_date>
+      <video:family_friendly>yes</video:family_friendly>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://valorafrica.co.ke/watch/your-next-great-experience-starts-here/</loc>
+    <video:video>
+      <video:thumbnail_loc>https://valorafrica.co.ke/images/videos/valor-ticket-buyer.jpg</video:thumbnail_loc>
+      <video:title>Your next great experience starts here</video:title>
+      <video:description>Friends find an event and get their tickets on their phones with Valor Africa. Discover concerts, festivals and parties in Kenya, pay with M-Pesa and keep your QR ticket on your phone.</video:description>
+      <video:content_loc>https://valorafrica.co.ke/videos/valor-ticket-buyer.mp4</video:content_loc>
+      <video:duration>12</video:duration>
+      <video:publication_date>2026-11-22T12:03:24+03:00</video:publication_date>
+      <video:family_friendly>yes</video:family_friendly>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://valorafrica.co.ke/watch/host-your-event-with-valor/</loc>
+    <video:video>
+      <video:thumbnail_loc>https://valorafrica.co.ke/images/videos/valor-ads-organizer-intro.jpg</video:thumbnail_loc>
+      <video:title>Host your event with Valor Africa</video:title>
+      <video:description>Turn your next event into a full house: create your event listing, set ticket prices and promote it with Valor Ads to find your crowd in Kenya.</video:description>
+      <video:content_loc>https://valorafrica.co.ke/videos/valor-ads-organizer-intro.mp4</video:content_loc>
+      <video:duration>15</video:duration>
+      <video:publication_date>2026-10-17T12:49:22+03:00</video:publication_date>
+      <video:family_friendly>yes</video:family_friendly>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://valorafrica.co.ke/watch/valor-africa-live-events-and-merch/</loc>
+    <video:video>
+      <video:thumbnail_loc>https://valorafrica.co.ke/images/videos/valor-featured-clip-001.jpg</video:thumbnail_loc>
+      <video:title>Valor Africa: live events and official merch</video:title>
+      <video:description>Concert lights, a festival crowd and the Valor Africa collection: tote bag, cap and more. Explore events across Kenya and shop the official merchandise.</video:description>
+      <video:content_loc>https://valorafrica.co.ke/videos/valor-featured-clip-001.mp4</video:content_loc>
+      <video:duration>15</video:duration>
+      <video:publication_date>2026-11-22T12:03:24+03:00</video:publication_date>
+      <video:family_friendly>yes</video:family_friendly>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://valorafrica.co.ke/watch/the-valor-africa-collection/</loc>
+    <video:video>
+      <video:thumbnail_loc>https://valorafrica.co.ke/images/videos/valor-featured-clip-002.jpg</video:thumbnail_loc>
+      <video:title>The Valor Africa collection</video:title>
+      <video:description>A look at the Valor Africa collection — sweatshirt, joggers and tote bag in black and gold — set against festival lights. Shop the official merchandise.</video:description>
+      <video:content_loc>https://valorafrica.co.ke/videos/valor-featured-clip-002.mp4</video:content_loc>
+      <video:duration>15</video:duration>
+      <video:publication_date>2026-11-22T12:03:24+03:00</video:publication_date>
+      <video:family_friendly>yes</video:family_friendly>
+    </video:video>
+  </url>
+</urlset>
