@@ -1539,21 +1539,28 @@ img { display: block; max-width: 100%; }
 .testimonials-section { padding-block: clamp(40px, 6vw, 64px); }
 .testimonials-heading { max-width: 640px; margin: 0 auto 28px; text-align: center; }
 .testimonials-heading h2 { margin: 6px 0 0; color: var(--ink); font: 800 clamp(26px, 3.5vw, 34px)/1.2 Manrope, sans-serif; }
-.testimonials-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-.testimonial-card { display: grid; align-content: start; gap: 10px; padding: 22px; border: 1px solid #e7ece9; border-radius: 16px; background: #fff; box-shadow: 0 10px 26px rgba(20, 39, 58, .05); }
-.testimonial-stars { color: #f5b400; font-size: 15px; letter-spacing: 2px; }
-.testimonial-quote { margin: 0; color: #35445a; font-size: 14.5px; line-height: 1.6; }
-.testimonial-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 4px; }
-.testimonial-meta strong { color: var(--ink); font-size: 13px; }
-.testimonial-event-link { color: var(--green); font-size: 12.5px; font-weight: 800; }
-.testimonial-attendee-tag { padding: 3px 9px; border-radius: 999px; color: #05603a; background: #e8f7ef; font-size: 10px; font-weight: 800; letter-spacing: .05em; }
-.testimonials-empty { grid-column: 1 / -1; max-width: 640px; margin: 0 auto 18px; color: var(--muted); text-align: center; font-size: 14px; }
-
-@media (max-width: 900px) {
-  .testimonials-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@media (max-width: 620px) {
-  .testimonials-grid { grid-template-columns: 1fr; }
+/* One review at a time; slides share one grid cell so the card keeps the tallest review's height. */
+.review-carousel { max-width: 780px; margin: 0 auto; }
+.review-stage { display: grid; overflow: hidden; border: 1.5px solid var(--green); border-radius: 20px; background: #fff; touch-action: pan-y; }
+.review-slide { grid-area: 1 / 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; margin: 0; padding: clamp(26px, 4vw, 40px) clamp(20px, 5vw, 56px); text-align: center; opacity: 0; transform: translateX(-56px); pointer-events: none; transition: opacity .6s ease, transform .6s ease; }
+.review-slide.is-active { opacity: 1; transform: translateX(0); pointer-events: auto; }
+.review-slide.is-leaving { opacity: 0; transform: translateX(56px); }
+.review-stars { color: #f5b400; font-size: 16px; letter-spacing: 3px; }
+.review-quote { margin: 0; color: var(--ink); font-size: clamp(16px, 2vw, 19px); line-height: 1.65; }
+.review-caption { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 10px; }
+.review-caption strong { color: var(--green); font-size: 15px; }
+.review-verified { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); font-size: 12px; }
+.review-verified::before { content: "✓"; display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; color: #fff; background: var(--green); font-size: 10px; font-weight: 800; }
+.review-event { flex-basis: 100%; color: var(--muted); font-size: 13px; text-decoration: underline; text-decoration-color: #c9d6cf; text-underline-offset: 3px; }
+.review-event:hover { color: var(--green); }
+.review-controls { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 16px; }
+.review-dots { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.review-dot { width: 9px; height: 9px; padding: 0; border: 0; border-radius: 50%; background: #dcd8cc; cursor: pointer; transition: width .3s ease, background .3s ease; }
+.review-dot[aria-current="true"] { width: 24px; border-radius: 999px; background: var(--green); }
+.review-pause { padding: 4px 10px; border: 1px solid var(--border); border-radius: 999px; color: var(--muted); background: #fff; font-size: 12px; font-weight: 700; cursor: pointer; }
+.review-pause:hover, .review-pause:focus-visible { border-color: var(--green); color: var(--green); }
+@media (prefers-reduced-motion: reduce) {
+  .review-slide { transition: none; transform: none; }
 }
 
 /* Pre-rendered SEO pages (tools/build-seo-pages.js): /event/<slug>/ and city/category landing pages */
