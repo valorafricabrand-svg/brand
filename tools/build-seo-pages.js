@@ -703,6 +703,30 @@ ${FOOTER}
 `;
 }
 
+// ---------- image sitemap ----------
+// Gets event posters and branding photos into Google Images (people search for posters by
+// event name). Each <url> is the page the image appears on; posters may live on the API host.
+function imageSitemap(events) {
+  const entry = (pageUrl, images) => `  <url>\n    <loc>${esc(pageUrl)}</loc>\n${images.map((src) => `    <image:image>\n      <image:loc>${esc(src)}</image:loc>\n    </image:image>`).join('\n')}\n  </url>`;
+  const entries = [
+    entry(`${SITE}/`, [`${SITE}/images/og-image.png`, `${SITE}/images/events/valor-ticket-buyer-cover.jpg`]),
+    ...events.filter((e) => e.poster).map((e) => entry(eventUrl(e), [posterUrl(e)]))
+  ];
+  // Branding gallery: the largest optimised copy of each photo (a page may list up to 1,000 images).
+  try {
+    const files = JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts', 'branding-images.json'), 'utf8'));
+    const images = files.map((file) => {
+      const base = file.replace(/\.[^.]+$/, '');
+      const size = ['w_1600', 'w_1024', 'w_640'].find((dir) => fs.existsSync(path.join(ROOT, 'images', 'optimized', dir, `${base}.jpg`)));
+      return size ? `${SITE}/images/optimized/${size}/${encodeURIComponent(base)}.jpg` : null;
+    }).filter(Boolean).slice(0, 1000);
+    if (images.length) entries.push(entry(`${SITE}/branding.html`, images));
+  } catch (error) {
+    console.warn('Branding images left out of the image sitemap:', error.message);
+  }
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${entries.join('\n')}\n</urlset>\n`;
+}
+
 // ---------- main ----------
 async function main() {
   const now = Date.now();
@@ -748,6 +772,7 @@ async function main() {
     ...events.map((e) => `  <url>\n    <loc>${esc(eventUrl(e))}</loc>${lastmodOf(e) ? `\n    <lastmod>${lastmodOf(e)}</lastmod>` : ''}\n    <priority>${isUpcoming(e, now) ? '0.9' : '0.4'}</priority>\n  </url>`)
   ];
   changed += writeIfChanged('sitemap-events.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`);
+  changed += writeIfChanged('sitemap-images.xml', imageSitemap(events));
   console.log(`${events.length} events (${upcoming.length} upcoming), ${pages.length} landing pages, ${changed} files changed.`);
 }
 

@@ -3,3 +3,4 @@ Allow: /
 Sitemap: https://valorafrica.co.ke/sitemap.xml
 Sitemap: https://valorafrica.co.ke/sitemap-events.xml
 Sitemap: https://valorafrica.co.ke/sitemap-videos.xml
+Sitemap: https://valorafrica.co.ke/sitemap-images.xml

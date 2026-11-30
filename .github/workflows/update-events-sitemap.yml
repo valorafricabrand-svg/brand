@@ -34,7 +34,7 @@ jobs:
       - name: Commit and push if changed
         id: commit
         run: |
-          git add -A event sitemap-events.xml tools/seo-pages.txt
+          git add -A event sitemap-events.xml sitemap-images.xml tools/seo-pages.txt
           # Every landing page folder the generator wrote (listed in tools/seo-pages.txt).
           sed 's|$|/index.html|' tools/seo-pages.txt | xargs git add -A --
           if git diff --cached --quiet; then
