@@ -1716,3 +1716,9 @@ img { display: block; max-width: 100%; }
 
   .event-detail-categories { margin-bottom: 16px; }
 }
+
+/* Platform hub: audience cards are links */
+.seo-feature-link { display: flex; flex-direction: column; gap: 6px; color: inherit; text-decoration: none; transition: border-color .2s ease, transform .2s ease, box-shadow .2s ease; }
+.seo-feature-link span { margin-top: auto; color: var(--green); font-size: 14px; font-weight: 800; }
+.seo-feature-link:hover, .seo-feature-link:focus-visible { border-color: var(--green); box-shadow: 0 10px 24px -14px rgba(8,127,91,.5); transform: translateY(-2px); }
+.seo-landing-wide { max-width: none; }

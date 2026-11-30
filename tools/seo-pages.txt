@@ -41,7 +41,6 @@ business-and-networking-events-in-mombasa
 workshops-and-classes-in-mombasa
 movies-in-mombasa
 community-events-in-mombasa
-november-events-in-kenya
 december-events-in-kenya
 january-events-in-kenya
 february-events-in-kenya
@@ -53,6 +52,7 @@ july-events-in-kenya
 august-events-in-kenya
 september-events-in-kenya
 october-events-in-kenya
+november-events-in-kenya
 christmas-events-in-kenya
 new-years-eve-events-in-kenya
 valentines-day-events-in-kenya
@@ -61,4 +61,11 @@ events-this-weekend
 nairobi-events-this-weekend
 free-events-in-kenya
 things-to-do-in-nairobi
+platform
 sell-tickets-online-in-kenya
+buy-event-tickets-in-kenya
+event-planning-tools-kenya
+book-djs-and-artists-in-kenya
+get-booked-as-a-dj-or-artist
+sponsor-events-in-kenya
+earn-promoting-events-in-kenya
