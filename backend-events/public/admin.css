@@ -88,3 +88,9 @@ input,select,textarea{width:100%;min-height:42px;padding:9px 11px;border:1px sol
 .ranked-list li{display:flex;justify-content:space-between;gap:12px;padding:8px 10px;border-radius:8px;background:#f7f9fb;font-size:13px}
 .ranked-label{min-width:0;overflow-wrap:anywhere}
 .ranked-count{flex:none;color:var(--muted);text-align:right}
+/* Dark green header bar, matching the public site; stretches past the centred column. */
+.admin-header{margin:-20px calc(50% - 50vw) 34px;padding:12px max(16px,calc(50vw - 540px));background:#10251f;border-bottom:1px solid rgba(255,255,255,.12)}
+.admin-brand small{color:#f2c94c}
+.admin-header .button.secondary{border-color:rgba(255,255,255,.35);color:#fff;background:rgba(255,255,255,.08)}
+.admin-header .button.secondary:hover,.admin-header .button.secondary:focus-visible{border-color:#f2c94c;color:#f2c94c}
+body{overflow-x:hidden}
