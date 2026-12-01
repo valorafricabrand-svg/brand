@@ -955,6 +955,17 @@ function imageSitemap(events) {
   } catch (error) {
     console.warn('Branding images left out of the image sitemap:', error.message);
   }
+  // Valor Shop products (scripts/shop-products.json), largest optimised copy of each.
+  try {
+    const products = JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts', 'shop-products.json'), 'utf8'));
+    const images = products.map((product) => {
+      const size = ['w_1600', 'w_1024', 'w_640'].find((dir) => fs.existsSync(path.join(ROOT, 'images', 'optimized', dir, `${product.image}.jpg`)));
+      return size ? `${SITE}/images/optimized/${size}/${encodeURIComponent(product.image)}.jpg` : null;
+    }).filter(Boolean);
+    if (images.length) entries.push(entry(`${SITE}/shop.html`, images));
+  } catch (error) {
+    console.warn('Shop images left out of the image sitemap:', error.message);
+  }
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${entries.join('\n')}\n</urlset>\n`;
 }
 
