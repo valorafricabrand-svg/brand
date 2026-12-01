@@ -1,15 +1,14 @@
 const fs = require('fs').promises;
 const path = require('path');
-const sharp = require('sharp');
+const sharp = require(require.resolve('sharp', { paths: [path.join(__dirname, '..', 'backend-events')] }));
 
 const SRC_DIR = path.join(__dirname, '..', 'images', 'Branding images');
-const OUT_DIR = path.join(__dirname, '..', 'images', 'optimized', 'w_640');
-const WIDTH = 640;
+const OUT_ROOT = path.join(__dirname, '..', 'images', 'optimized');
+const WIDTHS = [640, 1024]; // 640 for the gallery and marquee, 1024 for the image sitemap
 const JPEG_QUALITY = 82;
 const WEBP_QUALITY = 74;
 
 async function run() {
-  await fs.mkdir(OUT_DIR, { recursive: true });
   const files = JSON.parse(await fs.readFile(path.join(__dirname, 'branding-images.json'), 'utf8'));
   let totalBefore = 0;
   let totalAfter = 0;
@@ -20,15 +19,19 @@ async function run() {
     const before = (await fs.stat(inputPath)).size;
     totalBefore += before;
 
-    const pipeline = () => sharp(inputPath, isGif ? { animated: false } : undefined)
-      .resize({ width: WIDTH, withoutEnlargement: true });
-
-    const jpegOut = path.join(OUT_DIR, `${basename}.jpg`);
-    await pipeline().jpeg({ quality: JPEG_QUALITY, mozjpeg: true }).toFile(jpegOut);
-    const webpOut = path.join(OUT_DIR, `${basename}.webp`);
-    await pipeline().webp({ quality: WEBP_QUALITY }).toFile(webpOut);
-
-    const after = (await fs.stat(jpegOut)).size;
+    let after = 0;
+    for (const width of WIDTHS) {
+      const outDir = path.join(OUT_ROOT, `w_${width}`);
+      await fs.mkdir(outDir, { recursive: true });
+      // rotate() applies the phone's orientation tag so portrait photos are not shown sideways.
+      const pipeline = () => sharp(inputPath, { limitInputPixels: false, ...(isGif ? { animated: false } : {}) })
+        .rotate()
+        .resize({ width, withoutEnlargement: true });
+      const jpegOut = path.join(outDir, `${basename}.jpg`);
+      await pipeline().jpeg({ quality: JPEG_QUALITY, mozjpeg: true }).toFile(jpegOut);
+      await pipeline().webp({ quality: WEBP_QUALITY }).toFile(path.join(outDir, `${basename}.webp`));
+      if (width === WIDTHS[0]) after = (await fs.stat(jpegOut)).size;
+    }
     totalAfter += after;
     console.log(`${file} -> ${basename}.jpg (${(before / 1024).toFixed(0)}KB -> ${(after / 1024).toFixed(0)}KB)`);
   }

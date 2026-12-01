@@ -64,7 +64,7 @@
     productGrid.appendChild(card);
   }
 
-  fetch('scripts/shop-products.json?v=shop-photos-2')
+  fetch('scripts/shop-products.json?v=shop-photos-3')
     .then((response) => {
       if (!response.ok) throw new Error(`The product list returned ${response.status}.`);
       return response.json();

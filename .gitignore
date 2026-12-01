@@ -11,3 +11,6 @@ backend/bootstrap/cache/
 !.env.example
 backend/.env
 backend/.env.*
+
+# Full-size branding originals stay local; the site uses images/optimized/ (scripts/optimize-branding-images.js).
+images/Branding images/
