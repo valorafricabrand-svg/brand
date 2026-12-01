@@ -41,11 +41,6 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://valorafrica.co.ke/workshops-and-classes-in-kenya/</loc>
-    <changefreq>daily</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://valorafrica.co.ke/movies-in-kenya/</loc>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
@@ -86,11 +81,6 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://valorafrica.co.ke/workshops-and-classes-in-nairobi/</loc>
-    <changefreq>daily</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://valorafrica.co.ke/movies-in-nairobi/</loc>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
@@ -102,6 +92,11 @@
   </url>
   <url>
     <loc>https://valorafrica.co.ke/concerts-in-mombasa/</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://valorafrica.co.ke/food-and-drink-events-in-mombasa/</loc>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
@@ -458,7 +453,7 @@
   <url>
     <loc>https://valorafrica.co.ke/event/the-art-of-possibility-interactive-art-exhibit/</loc>
     <lastmod>2026-11-22</lastmod>
-    <priority>0.9</priority>
+    <priority>0.4</priority>
   </url>
   <url>
     <loc>https://valorafrica.co.ke/event/zumba-classes-at-quina-school/</loc>
@@ -578,6 +573,11 @@
   <url>
     <loc>https://valorafrica.co.ke/event/freshers-party/</loc>
     <lastmod>2026-10-29</lastmod>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://valorafrica.co.ke/event/phinah-s-birthday-night/</loc>
+    <lastmod>2026-12-01</lastmod>
     <priority>0.9</priority>
   </url>
   <url>
