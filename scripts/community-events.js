@@ -17,7 +17,10 @@
     video.removeAttribute('aria-label');
   });
   track.appendChild(duplicate);
-  track.style.setProperty('--community-events-duration', `${Math.max(36, group.scrollWidth / 38)}s`);
+  // Measured on the next frame (when the page is laid out anyway) rather than forcing a layout.
+  window.requestAnimationFrame(() => {
+    track.style.setProperty('--community-events-duration', `${Math.max(36, group.scrollWidth / 38)}s`);
+  });
 
   const videos = [...group.querySelectorAll('video[data-src]')];
   const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');

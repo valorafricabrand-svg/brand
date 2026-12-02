@@ -516,9 +516,6 @@
   <url>
     <loc>https://valorafrica.co.ke/branding.html</loc>
     <image:image>
-      <image:loc>https://valorafrica.co.ke/images/optimized/w_1024/132d66d2-529d-47fd-96cd-e4a13696ed0a.jpg</image:loc>
-    </image:image>
-    <image:image>
       <image:loc>https://valorafrica.co.ke/images/optimized/w_1024/20000101000005_IMG_1837_Original.jpg</image:loc>
     </image:image>
     <image:image>
@@ -526,6 +523,9 @@
     </image:image>
     <image:image>
       <image:loc>https://valorafrica.co.ke/images/optimized/w_1024/4D505D19-4102-499B-8BCD-530F881ABF08.jpg</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://valorafrica.co.ke/images/optimized/w_1024/132d66d2-529d-47fd-96cd-e4a13696ed0a.jpg</image:loc>
     </image:image>
     <image:image>
       <image:loc>https://valorafrica.co.ke/images/optimized/w_1024/6dfcadb8-02b7-4af3-bbd8-2325d6e3d4cc.jpg</image:loc>

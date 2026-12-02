@@ -662,7 +662,7 @@ function createApp(options = {}) {
     const sameOrigin = origin && origin === `${req.protocol}://${req.get('host')}`;
     const localDevelopmentPublicRead = /^http:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?$/.test(origin || '')
       && req.method === 'GET'
-      && ['/api/events', '/api/ads/featured', '/api/ads/hero', '/api/hero-highlights', '/api/health'].includes(req.path);
+      && ['/api/events', '/api/ads/featured', '/api/promotions/featured', '/api/ads/hero', '/api/hero-highlights', '/api/health'].includes(req.path);
     if (!origin || origins.includes(origin) || sameOrigin || localDevelopmentPublicRead) {
       return callback(null, {
         origin: true,
@@ -4630,7 +4630,8 @@ function createApp(options = {}) {
 
   const adPlacementRank = { listing: 1, category: 2, homepage: 3, premium: 4 };
 
-  app.get('/api/ads/packages', (req, res) => {
+  // Ad blockers drop any URL containing /ads/, so the public site uses the /promotions/ names.
+  app.get(['/api/ads/packages', '/api/promotions/packages'], (req, res) => {
     const packages = db.prepare(`
       SELECT id,name,description,placement,price_per_day_kes AS pricePerDayKes,min_days AS minDays,max_days AS maxDays
       FROM ad_packages WHERE active = 1 ORDER BY price_per_day_kes ASC
@@ -4638,7 +4639,7 @@ function createApp(options = {}) {
     res.json({ packages });
   });
 
-  app.get('/api/ads/featured', (req, res) => {
+  app.get(['/api/ads/featured', '/api/promotions/featured'], (req, res) => {
     const minRank = adPlacementRank[req.query.placement] || 1;
     const rows = db.prepare(`
       SELECT DISTINCT e.*, b.placement AS adPlacement FROM events e

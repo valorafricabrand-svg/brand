@@ -4,7 +4,7 @@ const sharp = require(require.resolve('sharp', { paths: [path.join(__dirname, '.
 
 const SRC_DIR = path.join(__dirname, '..', 'images', 'Branding images');
 const OUT_ROOT = path.join(__dirname, '..', 'images', 'optimized');
-const WIDTHS = [640, 1024]; // 640 for the gallery and marquee, 1024 for the image sitemap
+const WIDTHS = [320, 640, 1024]; // 320 for the homepage marquee, 640 for the gallery and marquee, 1024 for the image sitemap
 const JPEG_QUALITY = 82;
 const WEBP_QUALITY = 74;
 

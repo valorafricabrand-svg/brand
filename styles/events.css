@@ -295,8 +295,8 @@ img { display: block; max-width: 100%; }
 .site-header { position: sticky; z-index: 30; top: 0; background: #10251f; border-bottom: 1px solid rgba(255,255,255,.12); }
 .nav { min-height: 76px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
 .brand { display: inline-flex; align-items: center; gap: 0; flex-shrink: 0; }
-.brand-mark { width: 40px; height: 40px; display: block; border-radius: 0; color: transparent; background: url("../images/valor-africa-symbol.png") center / contain no-repeat; font-size: 0; }
-.brand .brand-mark { width: 220px; height: 54px; background-image: url("../images/valor-africa-logo-light.png"); }
+.brand-mark { width: 40px; height: 40px; display: block; border-radius: 0; color: transparent; background: url("../images/valor-africa-symbol.webp") center / contain no-repeat; font-size: 0; }
+.brand .brand-mark { width: 220px; height: 54px; background-image: url("../images/valor-africa-logo-light.webp"); }
 .brand-copy { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .brand-copy small { margin-top: 4px; color: var(--green); font: 700 9px "DM Sans", sans-serif; letter-spacing: .13em; }
 .nav-links { display: flex; align-items: center; gap: 30px; color: #edf5f0; font-size: 14px; font-weight: 700; }
@@ -654,7 +654,7 @@ img { display: block; max-width: 100%; }
 .site-footer { margin-top: 64px; padding: 54px 0 20px; color: #c8d3df; background: #10251f; }
 .footer-inner { display: grid; grid-template-columns: minmax(220px, 1.35fr) repeat(3, minmax(135px, .75fr)); gap: 42px; }
 .footer-brand-block > p { max-width: 290px; margin: 18px 0 12px; color: #b4c4be; font-size: 14px; }
-.footer-brand .brand-mark { width: 220px; height: 54px; background-image: url("../images/valor-africa-logo-light.png"); }
+.footer-brand .brand-mark { width: 220px; height: 54px; background-image: url("../images/valor-africa-logo-light.webp"); }
 .footer-brand .brand-copy { color: #fff; font-size: 15px; }
 .footer-brand .brand-copy small { color: #76d7ad; font-size: 8px; }
 .footer-email { color: #fff; font-size: 13px; font-weight: 700; }
@@ -1724,3 +1724,17 @@ img { display: block; max-width: 100%; }
 .seo-feature-link span { margin-top: auto; color: var(--green); font-size: 14px; font-weight: 800; }
 .seo-feature-link:hover, .seo-feature-link:focus-visible { border-color: var(--green); box-shadow: 0 10px 24px -14px rgba(8,127,91,.5); transform: translateY(-2px); }
 .seo-landing-wide { max-width: none; }
+
+/* Performance: skip style, layout and paint for content far below the screen until the
+   visitor scrolls near it. "auto" remembers each block's real size once it has rendered. */
+.event-hub .event-card { content-visibility: auto; contain-intrinsic-size: auto 560px; }
+.branding-marquee { content-visibility: auto; contain-intrinsic-size: auto 420px; }
+.partner-marquee { content-visibility: auto; contain-intrinsic-size: auto 130px; }
+.testimonials-section { content-visibility: auto; contain-intrinsic-size: auto 460px; }
+.community-events { content-visibility: auto; contain-intrinsic-size: auto 760px; }
+.host-banner { content-visibility: auto; contain-intrinsic-size: auto 380px; }
+.site-footer { content-visibility: auto; contain-intrinsic-size: auto 620px; }
+
+/* Hero video slides: the poster is a real image and the video sits on top of it, transparent
+   until it has frames, so the photo shows at once and the video takes over when it plays. */
+.hero-promo-visual .hero-promo-video-layer { position: absolute; inset: 0; }

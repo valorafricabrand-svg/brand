@@ -150,7 +150,7 @@
     title.textContent = 'Personalise your Valor Africa experience';
     const description = document.createElement('p');
     description.append(
-      document.createTextNode('If you accept, we remember the events you view to show your “Recently viewed” and “Recommended for you” picks, learn which pages and searches help people find events so we can improve the site, and measure our ads with the Meta Pixel. Rejecting keeps the site fully usable. You can change your choice any time in Cookie settings. '),
+      document.createTextNode('Accept for “Recently viewed” and “Recommended for you” picks, to help us improve the site, and to measure our ads (Meta Pixel). Rejecting keeps everything working; change it any time in Cookie settings. '),
       Object.assign(document.createElement('a'), {
         href: 'privacy-policy.html',
         textContent: 'Read our Privacy Policy'

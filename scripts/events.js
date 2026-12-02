@@ -11,7 +11,7 @@
     location: 'Valor Africa Events',
     startsAt: new Date().toISOString(),
     adVideo: 'videos/valor-ticket-buyer.mp4?v=small-1',
-    adPoster: 'images/events/valor-ticket-buyer-cover.webp',
+    adPoster: 'images/events/valor-ticket-buyer-cover-800.webp',
     tickets: []
   };
   const featuredVideoPromos = [
@@ -123,6 +123,8 @@
   let requestEventListing = null;
   let posterCopies = {};
   let liveListing = null;
+  let shownListingKey = '';
+  let renderedAdKey = '';
   const eventsCacheKey = 'valor-events-cache-v1';
   let toPublicEvent = (event) => event;
   let promotionDataPromise = Promise.resolve(null);
@@ -156,9 +158,9 @@
       signal: typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(30000) : undefined
     });
     promotionDataPromise = Promise.allSettled([
-      window.valorEventsApi('/api/ads/featured'),
+      window.valorEventsApi('/api/promotions/featured'),
       window.valorEventsApi('/api/health'),
-      window.valorEventsApi('/api/ads/featured?placement=homepage'),
+      window.valorEventsApi('/api/promotions/featured?placement=homepage'),
       window.valorEventsApi('/api/sponsorships/featured-billboard')
     ]).then(([featuredResult, healthResult, homepageResult, billboardResult]) => ({
       featuredEvents: featuredResult.status === 'fulfilled' && Array.isArray(featuredResult.value.events)
@@ -305,7 +307,6 @@
     poster.appendChild(button);
   }
 
-  // The first cards are above the fold on load: fetch their posters straight away.
   function createEventCard(event, index = Infinity) {
     const article = document.createElement('article');
     article.className = 'event-card';
@@ -322,12 +323,9 @@
       const image = document.createElement('img');
       image.alt = `${event.title} event poster`;
       image.decoding = 'async';
-      if (index < 4) {
-        image.loading = 'eager';
-        image.fetchPriority = 'high';
-      } else {
-        image.loading = 'lazy';
-      }
+      // Start the first two straight away, but at normal priority so they never compete with
+      // the hero photo (the page's Largest Contentful Paint).
+      image.loading = index < 2 ? 'eager' : 'lazy';
       image.src = event.poster;
       posterLink.appendChild(image);
     } else {
@@ -471,10 +469,10 @@
 
   function optimizedShopImage(valorShopUrl, alt) {
     const basename = decodeURIComponent(valorShopUrl.split('/').pop()).replace(/\.[^.]+$/, '');
-    const widths = [640, 1024, 1600];
+    const widths = [320, 640, 1024, 1600];
     const webpSrcset = widths.map((w) => `images/optimized/w_${w}/${basename}.webp ${w}w`).join(', ');
     const jpgSrcset = widths.map((w) => `images/optimized/w_${w}/${basename}.jpg ${w}w`).join(', ');
-    return `<picture><source type="image/webp" srcset="${webpSrcset}" sizes="164px"><img src="images/optimized/w_640/${basename}.jpg" srcset="${jpgSrcset}" sizes="164px" alt="${escapeHtml(alt)}" loading="lazy"></picture>`;
+    return `<picture><source type="image/webp" srcset="${webpSrcset}" sizes="164px"><img src="images/optimized/w_320/${basename}.jpg" srcset="${jpgSrcset}" sizes="164px" alt="${escapeHtml(alt)}" loading="lazy"></picture>`;
   }
 
   function eventShareUrl(event) {
@@ -616,7 +614,7 @@
     brandingCard.className = 'sponsored-ticket-card sponsored-merch-card';
     brandingCard.href = 'branding.html';
     brandingCard.setAttribute('aria-label', 'Explore event branding and merchandise ideas');
-    brandingCard.innerHTML = '<span class="sponsored-ticket-label">EVENT BRANDING</span><picture><source type="image/webp" srcset="images/optimized/w_640/7b3dbcf1bf8b05bc890e6fb02faccc8f.webp"><img src="images/optimized/w_640/7b3dbcf1bf8b05bc890e6fb02faccc8f.jpg" alt="Branded event canopy and flags" loading="lazy"></picture><div><small>For events, vendors &amp; sponsors</small><strong>Make your brand part of the event</strong><p>Explore branded displays and merchandise</p><span class="sponsored-ticket-button">See branding ideas <b aria-hidden="true">→</b></span></div>';
+    brandingCard.innerHTML = '<span class="sponsored-ticket-label">EVENT BRANDING</span><picture><source type="image/webp" srcset="images/optimized/w_320/7b3dbcf1bf8b05bc890e6fb02faccc8f.webp"><img src="images/optimized/w_640/7b3dbcf1bf8b05bc890e6fb02faccc8f.jpg" alt="Branded event canopy and flags" loading="lazy"></picture><div><small>For events, vendors &amp; sponsors</small><strong>Make your brand part of the event</strong><p>Explore branded displays and merchandise</p><span class="sponsored-ticket-button">See branding ideas <b aria-hidden="true">→</b></span></div>';
     track.appendChild(brandingCard);
 
     products.forEach((product) => {
@@ -742,7 +740,10 @@
     // Trailing separator so the copy joins the original with the same spacing.
     const tail = gap.cloneNode();
     track.append(tail);
-    track.style.setProperty('--browse-duration', `${Math.max(30, Math.round(track.scrollWidth / 2 / 40))}s`);
+    // Measured on the next frame, once the page has laid out anyway, instead of forcing a layout now.
+    window.requestAnimationFrame(() => {
+      track.style.setProperty('--browse-duration', `${Math.max(30, Math.round(track.scrollWidth / 2 / 40))}s`);
+    });
     track.parentElement.classList.add('is-moving');
   })();
 
@@ -952,19 +953,27 @@
     return slide;
   }
 
+  // The most visible video plays. Visibility comes from the IntersectionObserver, so choosing
+  // never measures the page (measuring forced full layouts while the page was busy).
   function getCurrentBillboardVideo() {
-    const stage = adStage.getBoundingClientRect();
-    const center = stage.left + stage.width / 2;
     const visibleVideos = [...adSlides.querySelectorAll('.ad-slide video')]
       .filter((video) => video.dataset.inBillboard === 'true' && video.dataset.src);
     const candidates = billboardVideoAutoplayUsed
       ? visibleVideos.filter((video) => video.src)
       : visibleVideos;
     return candidates
-      .sort((left, right) => (
-        Math.abs(left.getBoundingClientRect().left + left.getBoundingClientRect().width / 2 - center)
-        - Math.abs(right.getBoundingClientRect().left + right.getBoundingClientRect().width / 2 - center)
-      ))[0] || null;
+      .sort((left, right) => Number(right.dataset.visibleRatio || 0) - Number(left.dataset.visibleRatio || 0))[0] || null;
+  }
+
+  // Batches playback checks into the next frame: they measure slide positions, and measuring
+  // in the middle of other DOM work forces an extra layout of the whole page.
+  let billboardPlaybackFrame = 0;
+  function scheduleBillboardPlayback() {
+    if (billboardPlaybackFrame) return;
+    billboardPlaybackFrame = window.requestAnimationFrame(() => {
+      billboardPlaybackFrame = 0;
+      updateBillboardPlayback();
+    });
   }
 
   function updateBillboardPlayback() {
@@ -1062,6 +1071,9 @@
 
   function renderAdSlides() {
     if (!adSlides || !adStage) return;
+    // Same speed as measuring scrollWidth, but computed from the CSS slide width
+    // (clamp(280px, 38vw, 560px) + 10px gap), read before the DOM changes so it forces no layout.
+    const slideWidth = Math.min(560, Math.max(280, window.innerWidth * 0.38)) + 10;
     if (adObserver) adObserver.disconnect();
     adSlides.replaceChildren();
     const group = document.createElement('div');
@@ -1088,14 +1100,15 @@
       video.preload = 'none';
     });
     adSlides.replaceChildren(group, duplicate);
-    adSlides.style.setProperty('--ad-billboard-duration', `${Math.max(30, group.scrollWidth / 44)}s`);
+    adSlides.style.setProperty('--ad-billboard-duration', `${Math.max(30, (adEvents.length * slideWidth) / 44)}s`);
     if ('IntersectionObserver' in window) {
       adObserver = new IntersectionObserver((entries) => {
-        entries.forEach(({ target: video, isIntersecting }) => {
+        entries.forEach(({ target: video, isIntersecting, intersectionRatio }) => {
           video.dataset.inBillboard = String(isIntersecting);
+          video.dataset.visibleRatio = String(isIntersecting ? intersectionRatio : 0);
         });
-        updateBillboardPlayback();
-      });
+        scheduleBillboardPlayback();
+      }, { threshold: [0, 0.25, 0.5, 0.75, 1] });
       adSlides.querySelectorAll('video[data-src]').forEach((video) => adObserver.observe(video));
     } else {
       adSlides.querySelectorAll('video[data-src]').forEach((video) => {
@@ -1109,6 +1122,7 @@
   }
 
   if (adSlides && adStage) {
+    renderedAdKey = JSON.stringify(adEvents);
     renderAdSlides();
     const enableVideosWhenIdle = () => {
       const enable = () => {
@@ -1358,7 +1372,12 @@
       ...billboardPromos,
       ...homepagePromotedEvents
     ];
-    renderAdSlides();
+    // The billboard only depends on promotions: rebuilding identical slides costs a full layout.
+    const adKey = JSON.stringify(adEvents);
+    if (adKey !== renderedAdKey) {
+      renderedAdKey = adKey;
+      renderAdSlides();
+    }
     const adNote = document.querySelector('.ad-note');
     if (adNote) adNote.textContent = 'Featured on Valor Africa · sponsored events';
     const sponsoredBadge = document.querySelector('.sponsored-badge');
@@ -1395,7 +1414,15 @@
   function showEarlyListing(listing) {
     if (liveListing || !listing || !Array.isArray(listing.events)) return;
     applyListing(listing);
-    if (events.length) renderListingViews();
+    if (events.length) {
+      shownListingKey = listingKey(listing);
+      renderListingViews();
+    }
+  }
+
+  // Identifies what is on screen, so an identical live list does not rebuild every card.
+  function listingKey(listing) {
+    return JSON.stringify([Object.keys(posterCopies).length, listing.events]);
   }
 
   function loadEarlyListings() {
@@ -1430,6 +1457,7 @@
     updateListingStatus();
     if (listingRetryTimer) window.clearTimeout(listingRetryTimer);
     listingRetryTimer = null;
+    let unchangedListing = false;
     try {
       let listing;
       try {
@@ -1442,8 +1470,9 @@
         throw new Error('The event service returned an invalid event list.');
       }
       liveListing = listing;
-      applyListing(listing);
       listingAvailable = true;
+      unchangedListing = listingKey(listing) === shownListingKey;
+      if (!unchangedListing) applyListing(listing);
       try {
         window.localStorage.setItem(eventsCacheKey, JSON.stringify({
           savedAt: Date.now(), apiBase: listing.apiBase, posters: posterCopies, events: listing.events
@@ -1456,16 +1485,12 @@
       listingRequestInProgress = false;
     }
 
-    if (featured) renderEvents(featured, events);
-    if (allEvents) renderEvents(allEvents, events);
-    renderTopSellingEvents();
-    renderPersonalisedSections();
-    renderFeaturedOffers();
-    applyHomeFilters();
-    refreshAllEvents();
-    updateNextCountdown();
-    refreshPromotionalCarousel();
-    updateListingStatus();
+    if (unchangedListing) {
+      updateListingStatus();
+    } else {
+      if (listingAvailable && liveListing) shownListingKey = listingKey(liveListing);
+      renderListingViews();
+    }
     if (!listingAvailable) {
       listingRetryTimer = window.setTimeout(refreshLiveEvents, 15000);
     }
@@ -1484,13 +1509,17 @@
     homepagePromotedEvents = data.homepageEvents;
     billboardSponsors = data.billboardSponsors;
     if (data.featuredError) console.warn('Sponsored event listings could not be loaded:', data.featuredError);
-    if (featured) renderEvents(featured, events);
-    if (allEvents) renderEvents(allEvents, events);
-    renderTopSellingEvents();
-    renderPersonalisedSections();
-    renderFeaturedOffers();
-    applyHomeFilters();
-    refreshAllEvents();
+    // Event cards only change when there are promoted events to slot in; with none (the usual
+    // case) rebuilding every card again would cost a full page layout for nothing.
+    if (promotedEvents.length || homepagePromotedEvents.length) {
+      if (featured) renderEvents(featured, events);
+      if (allEvents) renderEvents(allEvents, events);
+      renderTopSellingEvents();
+      renderPersonalisedSections();
+      renderFeaturedOffers();
+      applyHomeFilters();
+      refreshAllEvents();
+    }
     refreshPromotionalCarousel();
     if (data.health) {
       paymentHealthAvailable = true;

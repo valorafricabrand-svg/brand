@@ -3661,6 +3661,13 @@ test('security: headers, admin and account lockouts, weak passwords, and the API
     .send({ email: 'nobody-here@example.com', password: 'whatever-123' });
   assert.equal(unknownEmail.status, 401);
 
+  // Ad-blocker-safe aliases serve the same data as the /ads/ routes.
+  for (const [oldPath, newPath] of [['/api/ads/featured', '/api/promotions/featured'], ['/api/ads/packages', '/api/promotions/packages']]) {
+    const [oldResponse, newResponse] = await Promise.all([request(app).get(oldPath), request(app).get(newPath)]);
+    assert.equal(newResponse.status, 200);
+    assert.deepEqual(newResponse.body, oldResponse.body);
+  }
+
   // The general API ceiling answers 429 with Retry-After once one IP floods the API.
   const limitedApp = createApp({ apiRateLimit: 3 });
   for (let i = 0; i < 3; i += 1) {

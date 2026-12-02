@@ -17,7 +17,7 @@
       description: 'Discover concerts, festivals and experiences across Africa.',
       mediaType: 'video',
       mediaUrl: 'videos/valor-ticket-buyer.mp4?v=small-1',
-      posterUrl: 'images/events/valor-ticket-buyer-cover.webp',
+      posterUrl: 'images/events/valor-ticket-buyer-cover-800.webp',
       linkUrl: 'events.html',
       ctaLabel: 'Explore events'
     },
@@ -63,12 +63,48 @@
     const resolved = value && apiBase && value.startsWith('/uploads/') ? new URL(value, apiBase).href : value;
     if (!resolved) return resolved;
     const url = new URL(resolved, window.location.href);
+    // Saved slides still name the 109 KB JPG cover; serve the 25 KB WebP copy instead.
+    if (url.origin === window.location.origin && url.pathname.replace(/^\/+/, '') === 'images/events/valor-ticket-buyer-cover.jpg') {
+      return new URL('images/events/valor-ticket-buyer-cover-800.webp', window.location.href).href;
+    }
     if (url.origin === window.location.origin &&
         /^videos\/[a-z0-9-]+\.mp4$/.test(url.pathname.replace(/^\/+/, ''))) {
       url.searchParams.set('v', VIDEO_VERSION);
       return url.href;
     }
     return resolved;
+  }
+
+  // Poster images already on screen (first the one in the page HTML), keyed by path, so a
+  // rebuild moves the painted <img> instead of loading and painting a new one. That keeps the
+  // hero photo the page's first large paint (Largest Contentful Paint) instead of a late video.
+  let reusablePosters = new Map();
+  let reusedPosters = new Set();
+  function collectPosters() {
+    reusablePosters = new Map();
+    reusedPosters = new Set();
+    track.querySelectorAll('.hero-promo-visual img').forEach((img) => {
+      // Keyed by both the src attribute and the srcset choice, so either address finds it.
+      [img.getAttribute('src'), img.currentSrc].filter(Boolean).forEach((source) => {
+        reusablePosters.set(new URL(source, window.location.href).pathname, img);
+      });
+    });
+  }
+
+  function posterImage(url, index) {
+    const key = new URL(url, window.location.href).pathname;
+    const existing = reusablePosters.get(key);
+    if (existing && !reusedPosters.has(existing)) {
+      reusedPosters.add(existing);
+      return existing;
+    }
+    const img = document.createElement('img');
+    img.src = url;
+    img.alt = '';
+    img.decoding = 'async';
+    if (index === 0) img.fetchPriority = 'high';
+    else img.loading = 'lazy';
+    return img;
   }
 
   function createSlide(slideData, index) {
@@ -82,7 +118,12 @@
     visual.className = 'hero-promo-visual';
     if (slideData.mediaType === 'video' && slideData.mediaUrl) {
       const video = document.createElement('video');
-      if (slideData.posterUrl) video.poster = slideData.posterUrl;
+      if (slideData.posterUrl) {
+        const poster = posterImage(slideData.posterUrl, index);
+        poster.classList.add('hero-promo-poster');
+        visual.appendChild(poster);
+        video.classList.add('hero-promo-video-layer');
+      }
       video.dataset.src = slideData.mediaUrl;
       video.muted = true;
       video.loop = true;
@@ -92,11 +133,7 @@
       video.setAttribute('aria-label', `Highlight video: ${slideData.title}`);
       visual.appendChild(video);
     } else {
-      const img = document.createElement('img');
-      img.src = slideData.mediaUrl || slideData.posterUrl || 'images/events/valor-event-default.jpg';
-      img.alt = '';
-      img.loading = index === 0 ? 'eager' : 'lazy';
-      visual.appendChild(img);
+      visual.appendChild(posterImage(slideData.mediaUrl || slideData.posterUrl || 'images/events/valor-event-default.jpg', index));
     }
 
     const copy = document.createElement('div');
@@ -182,6 +219,7 @@
 
   async function init() {
     slides = LOCAL_VIDEO_SLIDES;
+    collectPosters();
     track.replaceChildren(...slides.map(createSlide));
     dotsWrap.replaceChildren(...slides.map((_, index) => {
       const dot = document.createElement('button');
@@ -228,6 +266,7 @@
         video.load();
       });
       slides = remoteSlides;
+      collectPosters();
       track.replaceChildren(...slides.map(createSlide));
       dotsWrap.replaceChildren(...slides.map((_, index) => {
         const dot = document.createElement('button');

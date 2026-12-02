@@ -120,3 +120,9 @@
     line-height: 1;
   }
 }
+
+/* Phones: a compact banner, so it never outweighs the page content. */
+@media (max-width: 640px) {
+  .privacy-consent { gap: 12px; padding: 14px; font-size: 13px; line-height: 1.45; }
+  .privacy-consent-copy strong { font-size: 15px; }
+}

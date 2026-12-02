@@ -22,7 +22,7 @@ const SITE = 'https://valorafrica.co.ke';
 const API = (process.env.EVENTS_API_BASE || 'https://valor-events-api-odp2.onrender.com').replace(/\/$/, '');
 const TZ = 'Africa/Nairobi';
 const DEFAULT_IMAGE = `${SITE}/images/events/valor-event-default.jpg`;
-const ASSET_VERSION = 'community-1';
+const ASSET_VERSION = 'perf-2';
 
 const CITIES = ['Nairobi', 'Mombasa', 'Kisumu', 'Nakuru', 'Eldoret', 'Naivasha', 'Nyeri', 'Kitale', 'Malindi'];
 const CATEGORIES = [
@@ -134,7 +134,7 @@ const HEAD_COMMON = `  <meta name="theme-color" content="#087f5b">
   <link rel="icon" href="/favicon-192.png" type="image/png" sizes="192x192">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="stylesheet" href="styles/events.css?v=${ASSET_VERSION}">
-  <link rel="stylesheet" href="styles/privacy-consent.css?v=cookie-badge-1">`;
+  <link rel="stylesheet" href="styles/privacy-consent.css?v=perf-2">`;
 
 const HEADER = `  <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header">
@@ -397,7 +397,7 @@ ${HEAD_COMMON}
 ${jsonLd(structured)}
   </script>
   <script src="scripts/nav-toggle.js?v=1" defer></script>
-  <script src="scripts/privacy-consent.js?v=activity-tracking-1" defer></script>
+  <script src="scripts/privacy-consent.js?v=perf-2" defer></script>
   <script src="scripts/activity-tracker.js?v=activity-tracking-1" defer></script>
 </head>
 <body>
@@ -830,7 +830,7 @@ ${HEAD_COMMON}
 ${jsonLd(structured)}
   </script>
   <script src="scripts/nav-toggle.js?v=1" defer></script>
-  <script src="scripts/privacy-consent.js?v=activity-tracking-1" defer></script>
+  <script src="scripts/privacy-consent.js?v=perf-2" defer></script>
   <script src="scripts/activity-tracker.js?v=activity-tracking-1" defer></script>
 </head>
 <body>

@@ -8,7 +8,7 @@ const sharp = require(require.resolve('sharp', { paths: [path.join(__dirname, '.
 
 const ROOT = path.join(__dirname, '..');
 const SRC_DIR = path.join(ROOT, 'images', 'Valor Shop');
-const WIDTHS = [640, 1024, 1600];
+const WIDTHS = [320, 640, 1024, 1600];
 
 async function run() {
   const products = JSON.parse(await fs.readFile(path.join(__dirname, 'shop-products.json'), 'utf8'));

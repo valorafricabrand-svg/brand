@@ -32,9 +32,15 @@
     const picture = document.createElement('picture');
     const source = document.createElement('source');
     source.type = 'image/webp';
-    source.srcset = `images/optimized/w_640/${encodeURIComponent(basename)}.webp`;
+    const name = encodeURIComponent(basename);
+    // Cards are 130–240px wide: phones get the 320px copy, large screens the 640px one.
+    const sizes = '(max-width: 640px) 165px, 240px';
+    source.srcset = `images/optimized/w_320/${name}.webp 320w, images/optimized/w_640/${name}.webp 640w`;
+    source.sizes = sizes;
     const image = document.createElement('img');
-    image.src = `images/optimized/w_640/${encodeURIComponent(basename)}.jpg`;
+    image.src = `images/optimized/w_320/${name}.jpg`;
+    image.srcset = `images/optimized/w_320/${name}.jpg 320w, images/optimized/w_640/${name}.jpg 640w`;
+    image.sizes = sizes;
     image.alt = 'Valor Africa customer wearing official merchandise';
     image.width = 200;
     image.height = 250;
@@ -78,7 +84,9 @@
       const duplicate = group.cloneNode(true);
       duplicate.setAttribute('aria-hidden', 'true');
       track.replaceChildren(group, duplicate);
-      track.style.setProperty('--branding-marquee-duration', `${group.scrollWidth / 42}s`);
+      // Timed by photo count, not measured width: the section is not laid out until it is near
+      // the screen (content-visibility), so its width can read as 0 here.
+      track.style.setProperty('--branding-marquee-duration', `${Math.max(60, files.length * 6)}s`);
       status.textContent = `${files.length} photos from Valor Africa customers.`;
       toggle.disabled = false;
     } catch (error) {

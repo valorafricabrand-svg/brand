@@ -1313,7 +1313,7 @@
     (async () => {
       const [eventResponse, packageResponse, health] = await Promise.all([
         api('/api/events'),
-        api('/api/ads/packages'),
+        api('/api/promotions/packages'),
         api('/api/health')
       ]);
       paymentsConfigured = Boolean(health.paymentsConfigured);
