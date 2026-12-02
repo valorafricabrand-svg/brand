@@ -47,7 +47,7 @@
       links.className = 'artist-profile-links';
       if (profile.portfolioUrl) {
         const portfolio = document.createElement('a');
-        portfolio.href = profile.portfolioUrl;
+        portfolio.href = /^https:///i.test(profile.portfolioUrl) ? profile.portfolioUrl : '#';
         portfolio.target = '_blank';
         portfolio.rel = 'noopener noreferrer';
         portfolio.textContent = 'Portfolio';
@@ -55,7 +55,7 @@
       }
       if (profile.socialProfileUrl) {
         const social = document.createElement('a');
-        social.href = profile.socialProfileUrl;
+        social.href = /^https:///i.test(profile.socialProfileUrl) ? profile.socialProfileUrl : '#';
         social.target = '_blank';
         social.rel = 'noopener noreferrer';
         social.textContent = `${profile.socialPlatform} profile`;

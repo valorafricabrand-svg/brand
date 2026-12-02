@@ -3596,6 +3596,82 @@ test('organizers can add Adult, Kids and Group ticket types; a group ticket issu
     .send({ eventId: created.id, ticketType: 'Seniors', buyerName: 'Otieno', phone: '0712345678', quantity: 1 })).status, 400);
 });
 
+test('security: headers, admin and account lockouts, weak passwords, and the API request ceiling', async () => {
+  const publicEvents = await request(app).get('/api/events');
+  assert.equal(publicEvents.headers['x-content-type-options'], 'nosniff');
+  assert.equal(publicEvents.headers['x-frame-options'], 'DENY');
+  assert.match(publicEvents.headers['content-security-policy'], /default-src 'none'/);
+  assert.equal(publicEvents.headers['x-powered-by'], undefined);
+  const adminPage = await request(app).get('/admin');
+  assert.match(adminPage.headers['content-security-policy'], /script-src 'self'/);
+  assert.match(adminPage.headers['content-security-policy'], /frame-ancestors 'none'/);
+  const signedIn = await request(app).get('/api/partners/admin').set('Authorization', `Bearer ${adminToken}`);
+  assert.equal(signedIn.status, 200);
+  assert.equal(signedIn.headers['cache-control'], 'no-store');
+
+  // Admin tokens signed with another algorithm or for a missing admin are refused.
+  const noneToken = jwt.sign({ sub: 1, username: 'test-admin', role: 'admin' }, null, { algorithm: 'none' });
+  assert.equal((await request(app).get('/api/partners/admin').set('Authorization', `Bearer ${noneToken}`)).status, 401);
+  const ghostToken = jwt.sign({ sub: 999999, username: 'ghost-admin', role: 'admin' }, process.env.JWT_SECRET);
+  assert.equal((await request(app).get('/api/partners/admin').set('Authorization', `Bearer ${ghostToken}`)).status, 401);
+
+  // Five wrong passwords lock that admin username even when every guess comes from a new IP.
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const guess = await request(app).post('/api/auth/login')
+      .set('X-Forwarded-For', `203.0.113.${100 + attempt}`)
+      .send({ username: 'intruder-admin', password: `guess-${attempt}` });
+    assert.equal(guess.status, 401);
+  }
+  const lockedAdmin = await request(app).post('/api/auth/login')
+    .set('X-Forwarded-For', '203.0.113.150')
+    .send({ username: 'intruder-admin', password: 'another-guess' });
+  assert.equal(lockedAdmin.status, 429);
+  const realAdmin = await request(app).post('/api/auth/login')
+    .set('X-Forwarded-For', '203.0.113.151')
+    .send({ username: process.env.ADMIN_USERNAME, password: process.env.ADMIN_PASSWORD });
+  assert.equal(realAdmin.status, 200);
+
+  // Weak passwords are refused at sign-up.
+  const common = await request(app).post('/api/auth/email/register')
+    .set('X-Forwarded-For', '203.0.113.160')
+    .send({ email: 'weak-password@example.com', password: 'password123' });
+  assert.equal(common.status, 400);
+  assert.match(common.body.error, /too common/);
+  const ownEmail = await request(app).post('/api/auth/email/register')
+    .set('X-Forwarded-For', '203.0.113.161')
+    .send({ email: 'samekenya@example.com', password: 'samekenya@example.com' });
+  assert.equal(ownEmail.status, 400);
+
+  // Ten wrong passwords lock that email across IPs; the right password is then refused too.
+  const email = 'lockout-member@example.com';
+  db.prepare("INSERT INTO accounts (id,email,display_name,password_hash,email_verified_at) VALUES (?,?,?,?,datetime('now'))")
+    .run(crypto.randomUUID(), email, 'Lockout Member', require('bcryptjs').hashSync('Correct-horse-9', 4));
+  for (let attempt = 0; attempt < 10; attempt += 1) {
+    const guess = await request(app).post('/api/auth/email/login')
+      .set('X-Forwarded-For', `203.0.113.${170 + attempt}`)
+      .send({ email, password: `wrong-${attempt}` });
+    assert.equal(guess.status, 401);
+  }
+  const lockedAccount = await request(app).post('/api/auth/email/login')
+    .set('X-Forwarded-For', '203.0.113.190')
+    .send({ email, password: 'Correct-horse-9' });
+  assert.equal(lockedAccount.status, 429);
+  const unknownEmail = await request(app).post('/api/auth/email/login')
+    .set('X-Forwarded-For', '203.0.113.191')
+    .send({ email: 'nobody-here@example.com', password: 'whatever-123' });
+  assert.equal(unknownEmail.status, 401);
+
+  // The general API ceiling answers 429 with Retry-After once one IP floods the API.
+  const limitedApp = createApp({ apiRateLimit: 3 });
+  for (let i = 0; i < 3; i += 1) {
+    assert.notEqual((await request(limitedApp).get('/api/health').set('X-Forwarded-For', '203.0.113.200')).status, 429);
+  }
+  const flooded = await request(limitedApp).get('/api/health').set('X-Forwarded-For', '203.0.113.200');
+  assert.equal(flooded.status, 429);
+  assert.ok(Number(flooded.headers['retry-after']) > 0);
+  assert.notEqual((await request(limitedApp).get('/api/health').set('X-Forwarded-For', '203.0.113.201')).status, 429);
+});
+
 after(() => {
   db.close();
   fs.rmSync(path.join(__dirname, '..', '.test-uploads'), { recursive: true, force: true });

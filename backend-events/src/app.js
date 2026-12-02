@@ -7,7 +7,10 @@ const multer = require('multer');
 const jwt = require('jsonwebtoken');
 const { OAuth2Client } = require('google-auth-library');
 const db = require('./db');
-const { createLoginLimiter, initializeAdmin, login, requireAdmin } = require('./auth');
+const { createLoginLimiter, initializeAdmin, isAdminLocked, login, requireAdmin } = require('./auth');
+const {
+  createApiRateLimiter, createFailureLockout, pruneExpired, securityHeaders, weakPasswordReason
+} = require('./security');
 const payhero = require('./payhero');
 const stripe = require('./stripe');
 const nowpayments = require('./nowpayments');
@@ -395,8 +398,13 @@ function slugify(value) {
 function createSubmissionLimiter(maximum = 5, description = 'event submissions') {
   const attempts = new Map();
   const windowMs = 30 * 60 * 1000;
+  let lastPrune = Date.now();
   return function submissionLimiter(req, res, next) {
     const now = Date.now();
+    if (now - lastPrune > 60 * 1000) {
+      pruneExpired(attempts, windowMs, now);
+      lastPrune = now;
+    }
     let entry = attempts.get(req.ip);
     if (!entry || now - entry.startedAt > windowMs) {
       entry = { startedAt: now, count: 0 };
@@ -450,6 +458,9 @@ function createApp(options = {}) {
   app.locals.seoRebuild = seoRebuild;
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
+  app.use(securityHeaders);
+  // General ceiling per IP on the API; route limiters below stay stricter for sign-in and codes.
+  app.use('/api', createApiRateLimiter({ maximum: options.apiRateLimit || 3000 }));
 
   async function deliverTicketEmail(orderId) {
     if (!ticketEmailGateway.isConfigured()) return false;
@@ -952,6 +963,9 @@ function createApp(options = {}) {
 
   const loginLimiter = createLoginLimiter();
   const accountLoginLimiter = createLoginLimiter(20);
+  // Ten wrong passwords lock that email for 15 minutes, whichever IPs the guesses come from.
+  const accountPasswordLockout = createFailureLockout({ maximumFailures: 10, windowMs: 15 * 60 * 1000 });
+  const dummyAccountPasswordHash = require('bcryptjs').hashSync('valor-africa-account-timing-equaliser', 10);
   const submissionLimiter = createSubmissionLimiter();
   const partnerApplicationLimiter = createSubmissionLimiter(10, 'partnership applications');
   const partnerReferralLimiter = createSubmissionLimiter(1000, 'referral visits');
@@ -2442,6 +2456,10 @@ function createApp(options = {}) {
     if (typeof username !== 'string' || typeof password !== 'string' || !username || !password) {
       return res.status(400).json({ error: 'Username and password are required.' });
     }
+    if (username.length > 120 || password.length > 256) return res.status(400).json({ error: 'Invalid admin credentials.' });
+    if (isAdminLocked(username)) {
+      return res.status(429).json({ error: 'Too many failed sign-ins for this admin. Try again in 15 minutes.' });
+    }
     const token = login(username, password);
     if (!token) return res.status(401).json({ error: 'Invalid admin credentials.' });
     res.json({ token, expiresIn: '8h' });
@@ -2466,6 +2484,8 @@ function createApp(options = {}) {
     if (typeof displayName !== 'string' || displayName.trim().length > 120) {
       return res.status(400).json({ error: 'Your name must be 120 characters or fewer.' });
     }
+    const weakRegistrationPassword = weakPasswordReason(password, req.accountEmail);
+    if (weakRegistrationPassword) return res.status(400).json({ error: weakRegistrationPassword });
     const existing = db.prepare('SELECT email_verified_at AS emailVerifiedAt FROM accounts WHERE email=?').get(req.accountEmail);
     if (existing && existing.emailVerifiedAt) {
       return res.status(409).json({ error: 'An account already exists with this email. Please sign in instead.' });
@@ -2527,10 +2547,17 @@ function createApp(options = {}) {
     if (!email || typeof password !== 'string' || !password || password.length > 128) {
       return res.status(400).json({ error: 'Enter a valid email and password.' });
     }
+    if (accountPasswordLockout.isLocked(email)) {
+      return res.status(429).json({ error: 'Too many failed sign-ins for this email. Try again in 15 minutes or reset your password.' });
+    }
     const account = db.prepare('SELECT id,password_hash,email_verified_at FROM accounts WHERE email=?').get(email);
-    if (!account || !account.password_hash || !await require('bcryptjs').compare(password, account.password_hash)) {
+    // Always run one bcrypt comparison so unknown emails answer as slowly as wrong passwords.
+    const passwordMatches = await require('bcryptjs').compare(password, (account && account.password_hash) || dummyAccountPasswordHash);
+    if (!account || !account.password_hash || !passwordMatches) {
+      accountPasswordLockout.fail(email);
       return res.status(401).json({ error: 'Email or password is incorrect.' });
     }
+    accountPasswordLockout.reset(email);
     if (!account.email_verified_at) {
       return res.status(403).json({ error: 'Verify your email address before signing in.' });
     }
@@ -2563,6 +2590,8 @@ function createApp(options = {}) {
     if (typeof password !== 'string' || password.length < 8 || password.length > 128) {
       return res.status(400).json({ error: 'Choose a password between 8 and 128 characters.' });
     }
+    const weakResetPassword = weakPasswordReason(password, email);
+    if (weakResetPassword) return res.status(400).json({ error: weakResetPassword });
     if (!verifyAccountCode(email, 'reset', code)) {
       return res.status(401).json({ error: 'That password reset code is incorrect or expired.' });
     }
@@ -2574,6 +2603,7 @@ function createApp(options = {}) {
       db.prepare('DELETE FROM account_email_codes WHERE email=? AND purpose=?').run(email, 'reset');
       db.prepare('DELETE FROM account_sessions WHERE account_id=?').run(account.id);
     })();
+    accountPasswordLockout.reset(email);
     res.json({ passwordReset: true, message: 'Your password has been reset. Sign in with your new password.' });
   });
 

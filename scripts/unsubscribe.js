@@ -13,6 +13,7 @@
     });
     root.innerHTML = '<h1>You’re unsubscribed</h1><p>You won’t receive event re-engagement emails anymore. You can still get reminders for tickets you’ve purchased, and you can change this anytime from <a href="account.html">your account</a>.</p>';
   } catch (error) {
-    root.innerHTML = `<h1>Could not update your preferences</h1><p>${error.message} <a href="account.html">Manage your account</a> instead.</p>`;
+    root.innerHTML = '<h1>Could not update your preferences</h1><p><span></span> <a href="account.html">Manage your account</a> instead.</p>';
+    root.querySelector('p span').textContent = error.message;
   }
 })();

@@ -432,12 +432,31 @@
     }
   }
 
+  // Organizer-supplied text (titles, places, labels) must never be read as HTML.
+  function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, (character) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[character]));
+  }
+
+  // Only same-site paths and http(s) images may be used as a poster source.
+  function safeUrl(value, fallback = 'images/events/valor-event-default.jpg') {
+    const text = String(value || '').trim();
+    if (!text) return fallback;
+    try {
+      const url = new URL(text, window.location.href);
+      return ['http:', 'https:'].includes(url.protocol) ? text : fallback;
+    } catch (error) {
+      return fallback;
+    }
+  }
+
   function optimizedShopImage(valorShopUrl, alt) {
     const basename = decodeURIComponent(valorShopUrl.split('/').pop()).replace(/\.[^.]+$/, '');
     const widths = [640, 1024, 1600];
     const webpSrcset = widths.map((w) => `images/optimized/w_${w}/${basename}.webp ${w}w`).join(', ');
     const jpgSrcset = widths.map((w) => `images/optimized/w_${w}/${basename}.jpg ${w}w`).join(', ');
-    return `<picture><source type="image/webp" srcset="${webpSrcset}" sizes="164px"><img src="images/optimized/w_640/${basename}.jpg" srcset="${jpgSrcset}" sizes="164px" alt="${alt}" loading="lazy"></picture>`;
+    return `<picture><source type="image/webp" srcset="${webpSrcset}" sizes="164px"><img src="images/optimized/w_640/${basename}.jpg" srcset="${jpgSrcset}" sizes="164px" alt="${escapeHtml(alt)}" loading="lazy"></picture>`;
   }
 
   function eventShareUrl(event) {
@@ -571,7 +590,7 @@
       const card = document.createElement('a');
       card.className = 'sponsored-ticket-card sponsored-event-card';
       setEventDetailsLink(card, event);
-      card.innerHTML = `<span class="sponsored-ticket-label">TOP TICKET</span><img src="${event.poster || 'images/events/valor-event-default.jpg'}" alt="" loading="lazy"><div><small>${event.category}</small><strong>${event.title}</strong><p>${formatMoney(ticket.price, ticket.currency || 'KES')} · ${shortDate(event.startsAt)}</p><span class="sponsored-ticket-button">Get tickets <b aria-hidden="true">→</b></span></div>`;
+      card.innerHTML = `<span class="sponsored-ticket-label">TOP TICKET</span><img src="${escapeHtml(safeUrl(event.poster))}" alt="" loading="lazy"><div><small>${escapeHtml(event.category)}</small><strong>${escapeHtml(event.title)}</strong><p>${escapeHtml(formatMoney(ticket.price, ticket.currency || 'KES'))} · ${escapeHtml(shortDate(event.startsAt))}</p><span class="sponsored-ticket-button">Get tickets <b aria-hidden="true">→</b></span></div>`;
       track.appendChild(card);
     });
 
@@ -586,7 +605,7 @@
       const card = document.createElement('a');
       card.className = 'sponsored-ticket-card sponsored-merch-card';
       card.href = 'shop.html';
-      card.innerHTML = `<span class="sponsored-ticket-label">VALOR COLLECTION</span>${optimizedShopImage(product.image, product.name)}<div><small>Official merchandise</small><strong>${product.name}</strong><p>Explore the Valor Africa collection</p><span class="sponsored-ticket-button">View collection <b aria-hidden="true">→</b></span></div>`;
+      card.innerHTML = `<span class="sponsored-ticket-label">VALOR COLLECTION</span>${optimizedShopImage(product.image, product.name)}<div><small>Official merchandise</small><strong>${escapeHtml(product.name)}</strong><p>Explore the Valor Africa collection</p><span class="sponsored-ticket-button">View collection <b aria-hidden="true">→</b></span></div>`;
       track.appendChild(card);
     });
 
@@ -623,7 +642,7 @@
       const card = document.createElement('a');
       card.className = 'sponsored-ticket-card sponsored-event-card';
       setEventDetailsLink(card, event);
-      card.innerHTML = `<span class="sponsored-ticket-label">SPONSORED</span><img src="${event.poster || 'images/events/valor-event-default.jpg'}" alt="${event.title}" loading="lazy"><div><small>${event.category} · ${shortDate(event.startsAt)}</small><strong>${event.title}</strong><p>${formatMoney(ticket.price, ticket.currency || 'KES')} · ${event.location}</p><span class="sponsored-ticket-button">Get tickets <b aria-hidden="true">→</b></span></div>`;
+      card.innerHTML = `<span class="sponsored-ticket-label">SPONSORED</span><img src="${escapeHtml(safeUrl(event.poster))}" alt="${escapeHtml(event.title)}" loading="lazy"><div><small>${escapeHtml(event.category)} · ${escapeHtml(shortDate(event.startsAt))}</small><strong>${escapeHtml(event.title)}</strong><p>${escapeHtml(formatMoney(ticket.price, ticket.currency || 'KES'))} · ${escapeHtml(event.location)}</p><span class="sponsored-ticket-button">Get tickets <b aria-hidden="true">→</b></span></div>`;
       track.appendChild(card);
     });
 
@@ -841,8 +860,8 @@
       details.textContent = event.adDescription;
       const cta = document.createElement('a');
       cta.className = 'ad-ticket-cta';
-      cta.href = event.adLink;
-      cta.innerHTML = `<span>${event.adCta}</span><span aria-hidden="true">→</span>`;
+      cta.href = safeUrl(event.adLink, 'events.html');
+      cta.innerHTML = `<span>${escapeHtml(event.adCta)}</span><span aria-hidden="true">→</span>`;
       content.append(category, title, details, cta);
       slide.append(visual, content);
       return slide;
@@ -897,7 +916,7 @@
     cta.className = 'ad-ticket-cta';
     cta.innerHTML = `<span>${event.isPlatformPromo
       ? event.isTicketBuyerPromo ? 'Browse events' : 'Host an event'
-      : event.isSponsoredVideoPromo ? event.adCta
+      : event.isSponsoredVideoPromo ? escapeHtml(event.adCta)
         : 'Get tickets'}</span><span aria-hidden="true">→</span>`;
     content.append(category, title, details, cta);
     if (!event.isPlatformPromo && !event.isSponsoredVideoPromo) {
