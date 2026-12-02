@@ -454,6 +454,7 @@ img { display: block; max-width: 100%; }
 .branding-marquee-heading h2 { margin: 2px 0 3px; color: #21332e; font: 800 clamp(18px, 2.2vw, 24px)/1.2 Manrope, sans-serif; }
 .branding-marquee-heading .section-kicker { margin: 0; color: var(--green); }
 .branding-marquee-heading > div:first-child > p:last-child { margin: 0; color: var(--muted); font-size: 13px; }
+.branding-marquee-heading > div:first-child > p:last-child a { color: var(--green-dark); font-weight: 800; text-decoration: underline; text-underline-offset: 2px; }
 .branding-marquee-actions { display: flex; align-items: center; justify-content: flex-end; gap: 14px; flex-wrap: wrap; }
 .branding-marquee-actions > a { color: var(--green-dark); font-size: 12px; font-weight: 800; white-space: nowrap; }
 .branding-marquee-toggle { min-height: 36px; padding: 7px 11px; border: 1px solid #dce8e2; border-radius: 999px; color: var(--green-dark); background: #f7fbf8; font-size: 11px; font-weight: 800; white-space: nowrap; }

@@ -26,7 +26,6 @@
 
   function createImageCard(file, index) {
     const card = document.createElement('figure');
-    const exampleNumber = String(index + 1).padStart(3, '0');
     card.className = 'branding-marquee-card';
 
     const basename = file.replace(/\.[^.]+$/, '');
@@ -36,7 +35,7 @@
     source.srcset = `images/optimized/w_640/${encodeURIComponent(basename)}.webp`;
     const image = document.createElement('img');
     image.src = `images/optimized/w_640/${encodeURIComponent(basename)}.jpg`;
-    image.alt = `Event branding example ${exampleNumber}`;
+    image.alt = 'Valor Africa customer wearing official merchandise';
     image.width = 200;
     image.height = 250;
     image.loading = index < 4 ? 'eager' : 'lazy';
@@ -44,15 +43,11 @@
     image.addEventListener('error', () => {
       failedImages += 1;
       status.classList.add('error');
-      status.textContent = `Unable to load ${failedImages} of ${totalImages} branding examples.`;
+      status.textContent = `Unable to load ${failedImages} of ${totalImages} community photos.`;
     }, { once: true });
     picture.append(source, image);
 
-    const number = document.createElement('span');
-    number.className = 'branding-marquee-number';
-    number.setAttribute('aria-hidden', 'true');
-    number.textContent = exampleNumber;
-    card.append(picture, number);
+    card.append(picture);
     return card;
   }
 
@@ -73,7 +68,7 @@
       const group = document.createElement('div');
       group.className = 'branding-marquee-group';
       group.setAttribute('role', 'list');
-      group.setAttribute('aria-label', 'All event branding examples');
+      group.setAttribute('aria-label', 'Valor Africa customers in our merchandise');
       files.forEach((file, index) => {
         const card = createImageCard(file, index);
         card.setAttribute('role', 'listitem');
@@ -84,7 +79,7 @@
       duplicate.setAttribute('aria-hidden', 'true');
       track.replaceChildren(group, duplicate);
       track.style.setProperty('--branding-marquee-duration', `${group.scrollWidth / 42}s`);
-      status.textContent = `Showing all ${files.length} branding examples.`;
+      status.textContent = `${files.length} photos from Valor Africa customers.`;
       toggle.disabled = false;
     } catch (error) {
       console.error('Unable to load the branding showcase:', error);

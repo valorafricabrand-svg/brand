@@ -29,29 +29,25 @@
         source.srcset = `images/optimized/w_640/${encodeURIComponent(basename)}.webp`;
         const image = document.createElement('img');
         image.src = `images/optimized/w_640/${encodeURIComponent(basename)}.jpg`;
-        image.alt = `Branding example ${index + 1}`;
+        image.alt = 'Valor Africa customer wearing official merchandise';
         image.loading = 'lazy';
         image.decoding = 'async';
         image.addEventListener('error', () => {
           failedImages += 1;
-          status.textContent = `${files.length - failedImages} of ${files.length} branding images loaded.`;
+          status.textContent = `${files.length - failedImages} of ${files.length} community photos loaded.`;
           status.classList.add('error');
         }, { once: true });
         picture.append(source, image);
 
-        const caption = document.createElement('figcaption');
-        const label = document.createElement('span');
-        label.textContent = `Branding example ${String(index + 1).padStart(3, '0')}`;
-        caption.appendChild(label);
-        card.append(picture, caption);
+        card.append(picture);
         return card;
       });
 
       gallery.replaceChildren(...cards);
-      status.textContent = `Showing all ${files.length} branding images.`;
+      status.textContent = `${files.length} photos from Valor Africa customers.`;
     } catch (error) {
       console.error('Unable to load the branding image gallery:', error);
-      status.textContent = 'Branding images could not be loaded. Please refresh to try again.';
+      status.textContent = 'Community photos could not be loaded. Please refresh to try again.';
       status.classList.add('error');
     } finally {
       gallery.removeAttribute('aria-busy');
