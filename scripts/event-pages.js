@@ -556,9 +556,19 @@
       description.textContent = event.description;
       const image = document.createElement('img');
       image.className = 'event-detail-poster';
-      image.src = event.poster
+      const apiPoster = event.poster
         ? new URL(event.poster, window.valorEventsApiBase || window.location.href).href
         : 'images/events/valor-event-default.jpg';
+      // Prefer the small WebP copy on the CDN (tools/optimize-posters.js); fall back to the API.
+      const posterCopy = /^\/uploads\/events\/([A-Za-z0-9-]{8,80})\.(?:jpe?g|png|webp|gif)$/.exec(event.poster || '');
+      image.fetchPriority = 'high';
+      image.decoding = 'async';
+      if (posterCopy) {
+        image.addEventListener('error', () => { image.src = apiPoster; }, { once: true });
+        image.src = new URL(`images/posters/w_960/${posterCopy[1]}.webp`, document.baseURI).href;
+      } else {
+        image.src = apiPoster;
+      }
       image.alt = `${event.title} poster`;
       const posterWrap = document.createElement('div');
       posterWrap.className = 'event-detail-poster-wrap';

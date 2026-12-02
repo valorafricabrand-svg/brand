@@ -28,13 +28,19 @@ jobs:
         with:
           node-version: 22
 
+      # sharp makes the small WebP poster copies (tools/optimize-posters.js).
+      - name: Install the image tool
+        run: npm install --prefix "$RUNNER_TEMP/sharp" --no-save --no-audit --no-fund sharp@0.35.5
+
       - name: Build event and landing pages from the API
+        env:
+          NODE_PATH: ${{ runner.temp }}/sharp/node_modules
         run: node tools/build-seo-pages.js
 
       - name: Commit and push if changed
         id: commit
         run: |
-          git add -A event sitemap-events.xml sitemap-images.xml sitemap-platform.xml tools/seo-pages.txt
+          git add -A event data/events.json images/posters sitemap-events.xml sitemap-images.xml sitemap-platform.xml tools/seo-pages.txt
           # Every landing page folder the generator wrote (listed in tools/seo-pages.txt).
           sed 's|$|/index.html|' tools/seo-pages.txt | xargs git add -A --
           if git diff --cached --quiet; then

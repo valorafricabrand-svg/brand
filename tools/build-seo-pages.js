@@ -17,6 +17,7 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
+const { optimizePosters, localPosterPath } = require('./optimize-posters');
 const SITE = 'https://valorafrica.co.ke';
 const API = (process.env.EVENTS_API_BASE || 'https://valor-events-api-odp2.onrender.com').replace(/\/$/, '');
 const TZ = 'Africa/Nairobi';
@@ -52,6 +53,9 @@ const timeOfDay = (iso) => fmt(iso, { hour: 'numeric', minute: '2-digit', hour12
 const dayNum = (iso) => fmt(iso, { day: 'numeric' });
 const monthShort = (iso) => fmt(iso, { month: 'short' }).toUpperCase();
 const posterUrl = (event) => (event.poster ? new URL(event.poster, `${API}/`).href : DEFAULT_IMAGE);
+// Small WebP copies on GitHub Pages (tools/optimize-posters.js), filled in by main().
+let POSTER_COPIES = {};
+const fastPosterUrl = (event, width = 480) => localPosterPath(POSTER_COPIES, event.poster, width) || posterUrl(event);
 const eventPath = (event) => `event/${encodeURIComponent(event.slug)}/`;
 const eventUrl = (event) => `${SITE}/${eventPath(event)}`;
 const price = (amount, currency = 'KES') => (Number(amount) === 0 ? 'Free' : `${currency} ${Number(amount).toLocaleString('en-KE')}`);
@@ -181,7 +185,7 @@ function eventCard(event) {
   const prices = (event.tickets || []).slice(0, 3).map((t) =>
     `<span class="price-row"><span>${esc(t.name)}${t.admits > 1 ? ` (admits ${t.admits})` : ''}</span><strong>${esc(price(t.price, t.currency))}</strong></span>`).join('');
   return `<article class="event-card">
-          <div class="event-poster"><a class="event-poster-link" href="${eventPath(event)}" aria-label="View details for ${esc(event.title)}"><img src="${esc(posterUrl(event))}" alt="${esc(event.title)} event poster" loading="lazy"></a>
+          <div class="event-poster"><a class="event-poster-link" href="${eventPath(event)}" aria-label="View details for ${esc(event.title)}"><img src="${esc(fastPosterUrl(event))}" alt="${esc(event.title)} event poster" loading="lazy" decoding="async"></a>
             <span class="poster-date">${dayNum(event.startsAt)}<small>${monthShort(event.startsAt)}</small></span></div>
           <div class="event-card-body">
             <h3><a href="${eventPath(event)}">${esc(event.title)}</a></h3>
@@ -269,7 +273,7 @@ function eventStaticBody(event, now, related, pages) {
     details: `<div id="eventDetails" class="service-card event-detail-card">
       <nav class="seo-breadcrumbs" aria-label="Breadcrumb"><a href="index.html">Home</a> › ${city ? `<a href="${slugifyCity(city)}-events/">Events in ${esc(city)}</a> › ` : `<a href="events.html">Events</a> › `}<span>${esc(event.title)}</span></nav>
       <div class="seo-event">
-        <img class="seo-event-poster" src="${esc(posterUrl(event))}" alt="${esc(event.title)} event poster" width="600" height="750">
+        <img class="seo-event-poster" src="${esc(fastPosterUrl(event, 960))}" alt="${esc(event.title)} event poster" width="600" height="750" fetchpriority="high">
         <div>
           <p class="eyebrow">${esc((event.category || 'EVENT').toUpperCase())}</p>
           <h1>${esc(event.title)}</h1>
@@ -983,6 +987,19 @@ async function main() {
   }
   if (!events.length) throw new Error('No event details could be loaded; refusing to wipe pages.');
   events.sort((a, b) => new Date(a.startsAt) - new Date(b.startsAt));
+
+  // The homepage paints from data/events.json (served by the CDN) before the live API answers,
+  // and every poster gets a small WebP copy next to it.
+  const listing = await getJson(`${API}/api/events`);
+  const listed = listing && Array.isArray(listing.events) ? listing.events : [];
+  const { posters, posterTags } = await optimizePosters([...listed, ...events], API);
+  POSTER_COPIES = posters;
+  let snapshotChanged = 0;
+  if (listed.length) {
+    snapshotChanged = writeIfChanged(path.join('data', 'events.json'),
+      `${JSON.stringify({ apiBase: API, posters, posterTags, events: listed })}
+`);
+  }
   const upcoming = events.filter((e) => isUpcoming(e, now));
   const pages = definePages(upcoming, now);
 
@@ -1019,6 +1036,7 @@ async function main() {
   ];
   changed += writeIfChanged('sitemap-events.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`);
   changed += writeIfChanged('sitemap-images.xml', imageSitemap(events));
+  changed += snapshotChanged;
   console.log(`${events.length} events (${upcoming.length} upcoming), ${pages.length} landing pages, ${changed} files changed.`);
 }
 

@@ -7,11 +7,8 @@
   if (!section || !track || !dotsWrap) return;
 
   const ACCENTS = ['accent-0', 'accent-1', 'accent-2', 'accent-3', 'accent-4'];
-  const FAST_START_VIDEO_ASSETS = new Set([
-    'videos/valor-ticket-buyer.mp4',
-    'videos/valor-featured-clip-002.mp4',
-    'videos/valor-featured-clip-001.mp4'
-  ]);
+  // Bump when the files in videos/ are re-encoded so browsers fetch the new copies.
+  const VIDEO_VERSION = 'small-1';
   const LOCAL_VIDEO_SLIDES = [
     {
       id: 'valor-ticket-buyer-promo',
@@ -19,8 +16,8 @@
       category: 'For ticket buyers',
       description: 'Discover concerts, festivals and experiences across Africa.',
       mediaType: 'video',
-      mediaUrl: 'videos/valor-ticket-buyer.mp4?v=mp4-faststart-1',
-      posterUrl: 'images/events/valor-ticket-buyer-cover.jpg',
+      mediaUrl: 'videos/valor-ticket-buyer.mp4?v=small-1',
+      posterUrl: 'images/events/valor-ticket-buyer-cover.webp',
       linkUrl: 'events.html',
       ctaLabel: 'Explore events'
     },
@@ -30,7 +27,7 @@
       category: 'For organizers',
       description: 'Create your event listing, set ticket prices, and promote with Valor Ads.',
       mediaType: 'video',
-      mediaUrl: 'videos/valor-ads-organizer-intro.mp4',
+      mediaUrl: 'videos/valor-ads-organizer-intro.mp4?v=small-1',
       posterUrl: 'images/events/valor-ads-promo-poster.svg',
       linkUrl: 'host.html',
       ctaLabel: 'Host with Valor'
@@ -41,7 +38,7 @@
       category: 'Featured on Valor Africa',
       description: 'Explore events and experiences across Africa.',
       mediaType: 'video',
-      mediaUrl: 'videos/valor-featured-clip-002.mp4?v=mp4-faststart-1',
+      mediaUrl: 'videos/valor-featured-clip-002.mp4?v=small-1',
       posterUrl: 'images/events/video-ad-poster.svg',
       linkUrl: 'events.html',
       ctaLabel: 'Explore events'
@@ -52,7 +49,7 @@
       category: 'Featured on Valor Africa',
       description: 'Explore events and experiences across Africa.',
       mediaType: 'video',
-      mediaUrl: 'videos/valor-featured-clip-001.mp4?v=mp4-faststart-1',
+      mediaUrl: 'videos/valor-featured-clip-001.mp4?v=small-1',
       posterUrl: 'images/events/video-ad-poster.svg',
       linkUrl: 'events.html',
       ctaLabel: 'Explore events'
@@ -67,8 +64,8 @@
     if (!resolved) return resolved;
     const url = new URL(resolved, window.location.href);
     if (url.origin === window.location.origin &&
-        FAST_START_VIDEO_ASSETS.has(url.pathname.replace(/^\/+/, ''))) {
-      url.searchParams.set('v', 'mp4-faststart-1');
+        /^videos\/[a-z0-9-]+\.mp4$/.test(url.pathname.replace(/^\/+/, ''))) {
+      url.searchParams.set('v', VIDEO_VERSION);
       return url.href;
     }
     return resolved;

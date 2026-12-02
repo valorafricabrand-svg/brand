@@ -10,8 +10,8 @@
     category: 'For ticket buyers',
     location: 'Valor Africa Events',
     startsAt: new Date().toISOString(),
-    adVideo: 'videos/valor-ticket-buyer.mp4?v=mp4-faststart-1',
-    adPoster: 'images/events/valor-ticket-buyer-cover.jpg',
+    adVideo: 'videos/valor-ticket-buyer.mp4?v=small-1',
+    adPoster: 'images/events/valor-ticket-buyer-cover.webp',
     tickets: []
   };
   const featuredVideoPromos = [
@@ -20,7 +20,7 @@
       isSponsoredVideoPromo: true,
       title: 'Valor Events and Tickets',
       category: 'Featured on Valor Africa',
-      adVideo: 'videos/valor-sponsored-video.mp4',
+      adVideo: 'videos/valor-sponsored-video.mp4?v=small-1',
       adPoster: 'images/events/video-ad-poster.svg',
       adDescription: 'Explore experiences and find your next event.',
       adLink: 'events.html',
@@ -31,7 +31,7 @@
       isPlatformPromo: true,
       title: 'Grow your event with Valor Africa',
       category: 'For organizers',
-      adVideo: 'videos/valor-ads-organizer-intro.mp4',
+      adVideo: 'videos/valor-ads-organizer-intro.mp4?v=small-1',
       adPoster: 'images/events/valor-ads-promo-poster.svg',
       adDescription: 'Create your event listing, set ticket prices, and promote with Valor Ads.',
       adLink: 'host.html',
@@ -43,7 +43,7 @@
       isSponsoredVideoPromo: true,
       title: 'Discover Valor Africa',
       category: 'Featured on Valor Africa',
-      adVideo: 'videos/valor-featured-clip-002.mp4?v=mp4-faststart-1',
+      adVideo: 'videos/valor-featured-clip-002.mp4?v=small-1',
       adPoster: 'images/events/video-ad-poster.svg',
       adDescription: 'Explore events and experiences across Africa.',
       adLink: 'events.html',
@@ -54,7 +54,7 @@
       isSponsoredVideoPromo: true,
       title: 'Discover Valor Africa',
       category: 'Featured on Valor Africa',
-      adVideo: 'videos/valor-featured-clip-001.mp4?v=mp4-faststart-1',
+      adVideo: 'videos/valor-featured-clip-001.mp4?v=small-1',
       adPoster: 'images/events/video-ad-poster.svg',
       adDescription: 'Explore events and experiences across Africa.',
       adLink: 'events.html',
@@ -121,6 +121,9 @@
   let applePayKesPerUsd = null;
   const apiBase = window.valorEventsApiBase;
   let requestEventListing = null;
+  let posterCopies = {};
+  let liveListing = null;
+  const eventsCacheKey = 'valor-events-cache-v1';
   let toPublicEvent = (event) => event;
   let promotionDataPromise = Promise.resolve(null);
   let promotedEvents = [];
@@ -140,6 +143,14 @@
         earlyBirdEnds: availableTickets.find((ticket) => ticket.name === 'Early bird')?.saleEnds || '',
         tickets: availableTickets.map((ticket) => ({ ...ticket, currency: ticket.currency || 'KES' }))
       };
+    };
+    // Small WebP poster copies on the CDN (tools/optimize-posters.js), keyed by upload path.
+    const toApiPublicEvent = toPublicEvent;
+    toPublicEvent = (event, sourceApiBase = apiBase) => {
+      const publicEvent = toApiPublicEvent(event, sourceApiBase);
+      const copy = posterCopies[event.poster];
+      if (copy) publicEvent.poster = new URL(`images/posters/w_480/${copy}.webp`, document.baseURI).href;
+      return publicEvent;
     };
     requestEventListing = () => window.valorEventsApi('/api/events', {
       signal: typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(30000) : undefined
@@ -294,7 +305,8 @@
     poster.appendChild(button);
   }
 
-  function createEventCard(event) {
+  // The first cards are above the fold on load: fetch their posters straight away.
+  function createEventCard(event, index = Infinity) {
     const article = document.createElement('article');
     article.className = 'event-card';
     article.dataset.eventId = event.id;
@@ -308,9 +320,15 @@
     setEventDetailsLink(posterLink, event);
     if (event.poster) {
       const image = document.createElement('img');
-      image.src = event.poster;
       image.alt = `${event.title} event poster`;
-      image.loading = 'lazy';
+      image.decoding = 'async';
+      if (index < 4) {
+        image.loading = 'eager';
+        image.fetchPriority = 'high';
+      } else {
+        image.loading = 'lazy';
+      }
+      image.src = event.poster;
       posterLink.appendChild(image);
     } else {
       const artwork = document.createElement('div');
@@ -673,7 +691,7 @@
 
   function renderEvents(container, list) {
     if (!container) return;
-    const cards = list.map(createEventCard);
+    const cards = list.map((event, index) => createEventCard(event, container.id === 'featuredEvents' ? index : Infinity));
     if (container.id === 'featuredEvents') {
       cards.splice(Math.min(2, cards.length), 0, createSponsoredAdRail());
     } else if (container.id === 'allEvents' && list.length >= 8) {
@@ -1347,6 +1365,65 @@
     if (sponsoredBadge) sponsoredBadge.hidden = !adEvents.length;
   }
 
+  // Ended events are dropped so an older copy never shows a past event as upcoming.
+  function applyListing(listing) {
+    const now = Date.now();
+    events = listing.events
+      .filter((event) => {
+        const endsAt = Date.parse(event.endsAt || event.startsAt);
+        return !Number.isFinite(endsAt) || endsAt > now;
+      })
+      .map((event) => toPublicEvent(event, listing.apiBase));
+    events.sort((left, right) => Date.parse(left.startsAt) - Date.parse(right.startsAt));
+  }
+
+  function renderListingViews() {
+    if (featured) renderEvents(featured, events);
+    if (allEvents) renderEvents(allEvents, events);
+    renderTopSellingEvents();
+    renderPersonalisedSections();
+    renderFeaturedOffers();
+    applyHomeFilters();
+    refreshAllEvents();
+    updateNextCountdown();
+    refreshPromotionalCarousel();
+    updateListingStatus();
+  }
+
+  // Paints events before the live API answers (it can take a while to wake up):
+  // first this browser's last live list, then the CDN snapshot from the hourly build.
+  function showEarlyListing(listing) {
+    if (liveListing || !listing || !Array.isArray(listing.events)) return;
+    applyListing(listing);
+    if (events.length) renderListingViews();
+  }
+
+  function loadEarlyListings() {
+    if (!requestEventListing) return;
+    try {
+      const cached = JSON.parse(window.localStorage.getItem(eventsCacheKey) || 'null');
+      if (cached && Date.now() - cached.savedAt < 7 * 24 * 60 * 60 * 1000) {
+        posterCopies = cached.posters || {};
+        // After the rest of this script has run, but before the first paint.
+        Promise.resolve().then(() => showEarlyListing(cached));
+      }
+    } catch (error) { /* no usable cache */ }
+    fetch(new URL('data/events.json', document.baseURI), { cache: 'no-cache' })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((snapshot) => {
+        if (!snapshot) return;
+        const hadPosters = Object.keys(posterCopies).length;
+        posterCopies = snapshot.posters || {};
+        if (!liveListing) {
+          showEarlyListing({ ...snapshot, apiBase: apiBase });
+        } else if (!hadPosters && Object.keys(posterCopies).length) {
+          applyListing(liveListing);
+          renderListingViews();
+        }
+      })
+      .catch(() => { /* the live listing still loads */ });
+  }
+
   async function refreshLiveEvents() {
     if (!requestEventListing || listingRequestInProgress) return;
     listingRequestInProgress = true;
@@ -1364,9 +1441,14 @@
       if (!listing || !Array.isArray(listing.events)) {
         throw new Error('The event service returned an invalid event list.');
       }
-      events = listing.events.map((event) => toPublicEvent(event, listing.apiBase));
-      events.sort((left, right) => Date.parse(left.startsAt) - Date.parse(right.startsAt));
+      liveListing = listing;
+      applyListing(listing);
       listingAvailable = true;
+      try {
+        window.localStorage.setItem(eventsCacheKey, JSON.stringify({
+          savedAt: Date.now(), apiBase: listing.apiBase, posters: posterCopies, events: listing.events
+        }));
+      } catch (error) { /* storage full or blocked: the next visit loads normally */ }
     } catch (error) {
       listingAvailable = false;
       console.error('Live event listings could not be loaded:', error);
@@ -1389,6 +1471,7 @@
     }
   }
 
+  loadEarlyListings();
   document.getElementById('retryEventListings')?.addEventListener('click', refreshLiveEvents);
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && listingAvailable === false) refreshLiveEvents();
