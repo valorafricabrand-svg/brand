@@ -1738,3 +1738,8 @@ img { display: block; max-width: 100%; }
 /* Hero video slides: the poster is a real image and the video sits on top of it, transparent
    until it has frames, so the photo shows at once and the video takes over when it plays. */
 .hero-promo-visual .hero-promo-video-layer { position: absolute; inset: 0; }
+
+/* Billboard: each slide gets its own small compositing layer, so the browser rasters the
+   visible slides first instead of one ~11,000px-wide strip (which could show unpainted,
+   blank text panels on large or zoomed-out screens and slower GPUs). */
+.ad-slide { contain: paint; will-change: transform; }
