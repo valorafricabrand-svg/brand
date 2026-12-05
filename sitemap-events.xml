@@ -463,7 +463,7 @@
   <url>
     <loc>https://valorafrica.co.ke/event/7th-international-indo-africa-b2b-investment-trade-expo-2026/</loc>
     <lastmod>2026-11-23</lastmod>
-    <priority>0.9</priority>
+    <priority>0.4</priority>
   </url>
   <url>
     <loc>https://valorafrica.co.ke/event/shake-it-off-ancestral-edition/</loc>
@@ -473,7 +473,7 @@
   <url>
     <loc>https://valorafrica.co.ke/event/amapiano-land-nairobi/</loc>
     <lastmod>2026-11-12</lastmod>
-    <priority>0.9</priority>
+    <priority>0.4</priority>
   </url>
   <url>
     <loc>https://valorafrica.co.ke/event/the-redroom-party-geng-detty-december-edition-15th-edition-3rd-year-anniversary/</loc>
@@ -483,6 +483,11 @@
   <url>
     <loc>https://valorafrica.co.ke/event/nairobi-market-brunch-pre-christmas-edition/</loc>
     <lastmod>2026-11-23</lastmod>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://valorafrica.co.ke/event/anga-cinema-movie-combo/</loc>
+    <lastmod>2026-12-05</lastmod>
     <priority>0.9</priority>
   </url>
   <url>
