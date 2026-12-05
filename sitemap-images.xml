@@ -400,6 +400,12 @@
     </image:image>
   </url>
   <url>
+    <loc>https://valorafrica.co.ke/event/anga-cinema-movie-combo/</loc>
+    <image:image>
+      <image:loc>https://valor-events-api-odp2.onrender.com/uploads/events/98f1f0fe-d85d-4714-9d84-f3b659e23677-f42d81f1-d987-4179-bd86-ba1e29dc8856.jpg</image:loc>
+    </image:image>
+  </url>
+  <url>
     <loc>https://valorafrica.co.ke/event/super-thursday-milan/</loc>
     <image:image>
       <image:loc>https://valor-events-api-odp2.onrender.com/uploads/events/919176bd-6b54-460e-8b40-4f7fc7473a45.jpg</image:loc>
