@@ -484,6 +484,12 @@
     </image:image>
   </url>
   <url>
+    <loc>https://valorafrica.co.ke/event/nye-diani/</loc>
+    <image:image>
+      <image:loc>https://valor-events-api-odp2.onrender.com/uploads/events/dcf8010e-50e5-4819-87c2-31299dced196.jpg</image:loc>
+    </image:image>
+  </url>
+  <url>
     <loc>https://valorafrica.co.ke/event/alchemist-nye-2027/</loc>
     <image:image>
       <image:loc>https://valor-events-api-odp2.onrender.com/uploads/events/056ff82a-e67f-41da-a883-1da61a8ab717.jpg</image:loc>
