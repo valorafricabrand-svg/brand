@@ -610,10 +610,8 @@
       copy.append(categories, heading, details, priceLabel, tickets);
       if (slug) {
         copy.append(bookLink, secureNote);
-        // Pasting this page's own address-bar URL into WhatsApp/Facebook/X shows only the
-        // generic site preview, since those apps never run the script that fills in this
-        // event's real title, description, and poster. /share/event/:slug (also used by the
-        // listing page's Share buttons) server-renders those tags for this one event.
+        // Every published event uses the API share-preview endpoint so WhatsApp, Facebook,
+        // and X receive server-rendered event-specific title, description, and poster data.
         const shareUrl = window.valorEventsApiBase
           ? `${window.valorEventsApiBase}/share/event/${encodeURIComponent(slug)}`
           : canonical.href;

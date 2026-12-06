@@ -3577,7 +3577,7 @@ function createApp(options = {}) {
       SELECT title, description, poster_url, starts_at, venue_name, city
       FROM events WHERE slug = ? AND status = 'approved' AND deleted_at IS NULL
     `).get(req.params.slug);
-    const eventUrl = `${publicSiteUrl}/event.html?slug=${encodeURIComponent(req.params.slug)}`;
+    const eventUrl = `${publicSiteUrl}/event/${encodeURIComponent(req.params.slug)}/`;
     if (!row) {
       res.redirect(302, `${publicSiteUrl}/events.html`);
       return;

@@ -3419,10 +3419,10 @@ test('the share preview page server-renders event-specific meta tags and redirec
   assert.match(page.text, /<meta property="og:description" content="A real description for sharing\.">/);
   assert.match(
     page.text,
-    new RegExp(`<meta property="og:url" content="https://valorafrica\\.co\\.ke/event\\.html\\?slug=${approved.slug}">`)
+    new RegExp(`<meta property="og:url" content="https://valorafrica\\.co\\.ke/event/${approved.slug}/">`)
   );
   assert.match(page.text, /<meta name="robots" content="noindex, follow">/);
-  assert.match(page.text, new RegExp(`location\\.replace\\("https://valorafrica\\.co\\.ke/event\\.html\\?slug=${approved.slug}"\\)`));
+  assert.match(page.text, new RegExp(`location\\.replace\\("https://valorafrica\\.co\\.ke/event/${approved.slug}/"\\)`));
 
   const pending = createStoredTestEvent('Share Pending Festival', owner);
   db.prepare("UPDATE events SET status='pending' WHERE id=?").run(pending.id);
