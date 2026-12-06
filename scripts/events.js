@@ -477,9 +477,6 @@
 
   function eventShareUrl(event) {
     if (event.slug) {
-      if (window.valorEventsApiBase) {
-        return `${window.valorEventsApiBase}/share/event/${encodeURIComponent(event.slug)}`;
-      }
       return new URL(`event/${encodeURIComponent(event.slug)}/`, window.location.origin + '/').href;
     }
     const url = new URL('event.html', window.location.href);

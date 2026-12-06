@@ -610,11 +610,8 @@
       copy.append(categories, heading, details, priceLabel, tickets);
       if (slug) {
         copy.append(bookLink, secureNote);
-        // Every published event uses the API share-preview endpoint so WhatsApp, Facebook,
-        // and X receive server-rendered event-specific title, description, and poster data.
-        const shareUrl = window.valorEventsApiBase
-          ? `${window.valorEventsApiBase}/share/event/${encodeURIComponent(slug)}`
-          : canonical.href;
+        // Share the public pre-rendered event page for every published event.
+        const shareUrl = canonical.href;
         const shareActions = document.createElement('div');
         shareActions.className = 'event-card-actions';
         const shareButton = document.createElement('button');
