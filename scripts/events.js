@@ -2,19 +2,6 @@
   'use strict';
 
   let events = [];
-  const ticketBuyerPromo = {
-    id: 'valor-ticket-buyer-promo',
-      mediaRatio: 1280 / 720,
-    isPlatformPromo: true,
-    isTicketBuyerPromo: true,
-    title: 'Your next great experience starts here.',
-    category: 'For ticket buyers',
-    location: 'Valor Africa Events',
-    startsAt: new Date().toISOString(),
-    adVideo: 'videos/valor-ticket-buyer.mp4?v=small-1',
-    adPoster: 'images/events/valor-ticket-buyer-cover-800.webp',
-    tickets: []
-  };
   const featuredVideoPromos = [
     {
       id: 'valor-sponsored-video-promo',
@@ -27,43 +14,6 @@
       adDescription: 'Explore experiences and find your next event.',
       adLink: 'events.html',
       adCta: 'Get tickets now'
-    },
-    {
-      id: 'valor-organizer-promo',
-      mediaRatio: 1280 / 528,
-      isPlatformPromo: true,
-      title: 'Grow your event with Valor Africa',
-      category: 'For organizers',
-      adVideo: 'videos/valor-ads-organizer-intro.mp4?v=small-1',
-      adPoster: 'images/events/valor-ads-promo-poster.svg',
-      adDescription: 'Create your event listing, set ticket prices, and promote with Valor Ads.',
-      adLink: 'host.html',
-      adCta: 'Host with Valor'
-    },
-    ticketBuyerPromo,
-    {
-      id: 'valor-featured-clip-002',
-      mediaRatio: 1279 / 548,
-      isSponsoredVideoPromo: true,
-      title: 'Discover Valor Africa',
-      category: 'Featured on Valor Africa',
-      adVideo: 'videos/valor-featured-clip-002.mp4?v=small-1',
-      adPoster: 'images/events/video-ad-poster.svg',
-      adDescription: 'Explore events and experiences across Africa.',
-      adLink: 'events.html',
-      adCta: 'Explore events'
-    },
-    {
-      id: 'valor-featured-clip-001',
-      mediaRatio: 1279 / 548,
-      isSponsoredVideoPromo: true,
-      title: 'Discover Valor Africa',
-      category: 'Featured on Valor Africa',
-      adVideo: 'videos/valor-featured-clip-001.mp4?v=small-1',
-      adPoster: 'images/events/video-ad-poster.svg',
-      adDescription: 'Explore events and experiences across Africa.',
-      adLink: 'events.html',
-      adCta: 'Explore events'
     }
   ];
   const billboardPromos = [
@@ -90,18 +40,6 @@
       adCta: 'Join as an artist',
       adPoster: 'images/events/valor-event-default.jpg',
       accent: 'gold'
-    },
-    {
-      id: 'valor-sponsor-visibility-promo',
-      mediaRatio: 1600 / 660,
-      isPartnershipPromo: true,
-      title: 'Sponsor an event with Valor',
-      category: 'Paid sponsor visibility',
-      adDescription: 'Choose event sponsorship and put your brand in front of live audiences.',
-      adLink: 'partner-dashboard.html?program=sponsor#sponsorship',
-      adCta: 'Explore sponsorship',
-      adPoster: 'images/events/valor-ads-promo-poster.svg',
-      accent: 'blue'
     },
     {
       id: 'valor-event-promotion-promo',

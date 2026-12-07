@@ -77,8 +77,10 @@ async function run() {
   for (const item of config.items) {
     if (!item.skip && !present.includes(item.file)) console.warn(`! Listed but missing from the folder: ${item.file}`);
   }
+  // Covers and compressed copies belong to the ad that names them, not ads of their own.
+  const referenced = new Set(config.items.flatMap((item) => [item.poster, item.webFile]).filter(Boolean));
   const extras = present
-    .filter((f) => !configured.has(f))
+    .filter((f) => !configured.has(f) && !referenced.has(f))
     .sort()
     .map((file) => ({ file, title: titleFromFile(file), cta: 'Explore events', link: 'events.html' }));
   extras.forEach((item) => console.log(`+ Not in tools/sponsored-media.json, added with default text: ${item.file}`));
@@ -129,12 +131,16 @@ async function run() {
         large: `images/sponsored/${largeName}?v=${version}`
       });
     } else {
-      const size = mp4Size(source) || { width: 1080, height: 1920 };
-      const videoName = `${slug}${path.extname(item.file).toLowerCase() === '.mov' ? '.mov' : '.mp4'}`;
-      fs.copyFileSync(source, path.join(VIDEO_OUT, videoName));
-      Object.assign(entry, { width: size.width, height: size.height, video: `videos/sponsored/${videoName}?v=${version}` });
-      const mb = fs.statSync(source).size / 1024 / 1024;
-      if (mb > 8) console.warn(`! ${item.file} is ${mb.toFixed(1)}MB. It only loads when opened, but compressing it (e.g. HandBrake, ~2-4MB) will make it start faster.`);
+      // A compressed copy (webFile) is published when there is one; the original keeps the ad's name.
+      const webSource = item.webFile && fs.existsSync(path.join(SRC_DIR, item.webFile)) ? path.join(SRC_DIR, item.webFile) : source;
+      if (item.webFile && webSource === source) console.warn(`! webFile not found, publishing the original: ${item.webFile}`);
+      const size = mp4Size(source) || mp4Size(webSource) || { width: 1080, height: 1920 };
+      const videoName = `${slug}${path.extname(webSource).toLowerCase() === '.mov' ? '.mov' : '.mp4'}`;
+      fs.copyFileSync(webSource, path.join(VIDEO_OUT, videoName));
+      const webVersion = webSource === source ? version : hashOf(webSource).slice(0, 8);
+      Object.assign(entry, { width: size.width, height: size.height, video: `videos/sponsored/${videoName}?v=${webVersion}` });
+      const mb = fs.statSync(webSource).size / 1024 / 1024;
+      if (mb > 8) console.warn(`! ${path.basename(webSource)} is ${mb.toFixed(1)}MB. It only loads when opened, but a compressed copy (~3-4MB, set "webFile") will start much faster.`);
       if (item.poster && fs.existsSync(path.join(SRC_DIR, item.poster))) {
         const posterSource = path.join(SRC_DIR, item.poster);
         const stripName = `${slug}-cover-strip.webp`;
