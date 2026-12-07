@@ -667,7 +667,7 @@ function createApp(options = {}) {
       return callback(null, {
         origin: true,
         allowedHeaders: ['Content-Type','Authorization','X-Order-Access'],
-        methods: ['GET','POST','PATCH','OPTIONS']
+        methods: ['GET','POST','PATCH','DELETE','OPTIONS']
       });
     }
     return callback(new Error('Origin is not allowed.'));
