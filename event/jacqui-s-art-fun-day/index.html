@@ -94,13 +94,13 @@
   <link rel="icon" href="/favicon-48.png" type="image/png" sizes="48x48">
   <link rel="icon" href="/favicon-192.png" type="image/png" sizes="192x192">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <link rel="stylesheet" href="styles/events.css?v=cards-1">
+  <link rel="stylesheet" href="styles/events.css?v=checkout-1">
   <link rel="stylesheet" href="styles/privacy-consent.css?v=perf-2">
   <link rel="preconnect" href="https://valor-events-api-odp2.onrender.com">
   <script src="scripts/events-api.js?v=sponsor-attribution-1" defer></script>
   <script src="scripts/google-pay.js?v=braintree-google-pay-1" defer></script>
   <script src="scripts/apple-pay.js?v=braintree-apple-pay-1" defer></script>
-  <script src="scripts/event-pages.js?v=bull-1" defer></script>
+  <script src="scripts/event-pages.js?v=checkout-1" defer></script>
   <script src="scripts/privacy-consent.js?v=perf-2" defer></script>
   <script src="scripts/activity-tracker.js?v=activity-tracking-1" defer></script>
   <script src="scripts/nav-history.js?v=1" defer></script>
@@ -108,7 +108,6 @@
 <body>
   <header class="site-header"><nav class="nav wrap"><a href="index.html" class="brand"><span class="brand-mark">V</span><span class="brand-copy">Valor Africa<small>EVENTS &amp; TICKETS</small></span></a><div class="service-nav"><a href="my-tickets.html">Tickets &amp; feedback</a><a href="account.html">My account</a><a href="wallet.html">Wallet</a><a class="nav-host" href="events.html">Browse events</a></div></nav></header>
   <main class="wrap service-page event-page">
-    <p class="eyebrow">VALOR AFRICA EVENTS</p>
     <div id="eventDetails" class="service-card event-detail-card">
       <nav class="seo-breadcrumbs" aria-label="Breadcrumb"><a href="index.html">Home</a> › <a href="nairobi-events/">Events in Nairobi</a> › <span>Jacqui&#39;s Art Fun Day</span></nav>
       <div class="seo-event">
@@ -133,8 +132,8 @@
         <p>Designed for children aged 3 to 15 years, this full-day outdoor creative experience gives kids three hands-on artistic adventures and lasting memories to take home.</p>
       </div>
     </div>
-    <form id="eventTicketForm" class="service-form" hidden>
-      <h2>Get your tickets</h2>
+    <form id="eventTicketForm" class="service-form event-ticket-form" hidden>
+      <h2>Tickets</h2>
       <label class="event-ticket-field">Ticket type<select name="ticketType" required></select></label>
       <label class="event-ticket-field">Quantity<input name="quantity" type="number" min="1" max="10" value="1" required></label>
       <fieldset class="checkout-choice" id="movieSelection" hidden>
@@ -143,7 +142,7 @@
         <div id="seatSelection" class="seat-selection" aria-label="Choose seats"></div>
         <p class="checkout-note" id="seatSelectionNote">Choose seats for each ticket.</p>
       </fieldset>
-      <fieldset class="checkout-choice">
+      <fieldset class="checkout-choice checkout-choice-for">
         <legend>Who are the tickets for?</legend>
         <div class="checkout-choice-options">
           <label class="checkout-choice-option"><input type="radio" name="deliveryType" value="self" checked> For me</label>
@@ -166,8 +165,8 @@
       <div class="apple-pay-button-container" id="applePayButtonContainer" hidden></div>
       <p class="checkout-note" id="nowpaymentsPriceNote" hidden></p>
       <label class="event-ticket-field event-ticket-field-wide">Safaricom M-Pesa number<input name="phone" type="tel" autocomplete="tel" placeholder="07…, 011…, or +254…" required></label>
-      <p class="checkout-note">Sign in to get tickets: <a href="account.html">account</a> or <a href="wallet.html">wallet</a>. Free tickets require no payment; paid tickets are confirmed after payment. By continuing, you agree to our <a href="refund-policy.html">Refund Policy</a>.</p>
       <button class="button button-primary" type="submit">Pay with M-Pesa</button>
+      <p class="checkout-note ticket-secure-note"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg><span>Secure checkout. Your tickets appear in your <a href="my-tickets.html">Valor account</a> as soon as they are confirmed. By continuing, you agree to our <a href="refund-policy.html">Refund Policy</a>.</span></p>
     </form>
     <p class="page-feedback" id="pageFeedback" aria-live="polite"></p>
     <section class="seo-related" aria-labelledby="seoRelatedHeading">
