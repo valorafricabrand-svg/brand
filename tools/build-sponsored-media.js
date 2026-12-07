@@ -107,9 +107,12 @@ async function run() {
     const entry = {
       id: `sponsored-${slug}`,
       type: VIDEO_RE.test(item.file) ? 'video' : 'image',
+      category: item.category || 'Featured on Valor Africa',
       title: item.title || titleFromFile(item.file),
+      description: item.description || 'Explore events and experiences across Africa.',
       cta: item.cta || 'Explore events',
-      link: item.link || 'events.html'
+      link: item.link || 'events.html',
+      accent: ['green', 'gold', 'blue', 'red'].includes(item.accent) ? item.accent : 'green'
     };
 
     if (entry.type === 'image') {

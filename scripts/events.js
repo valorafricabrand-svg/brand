@@ -4,6 +4,7 @@
   let events = [];
   const ticketBuyerPromo = {
     id: 'valor-ticket-buyer-promo',
+      mediaRatio: 1280 / 720,
     isPlatformPromo: true,
     isTicketBuyerPromo: true,
     title: 'Your next great experience starts here.',
@@ -17,17 +18,19 @@
   const featuredVideoPromos = [
     {
       id: 'valor-sponsored-video-promo',
+      mediaRatio: 476 / 850,
       isSponsoredVideoPromo: true,
       title: 'Valor Events and Tickets',
       category: 'Featured on Valor Africa',
       adVideo: 'videos/valor-sponsored-video.mp4?v=small-1',
-      adPoster: 'images/events/video-ad-poster.svg',
+      adPoster: 'images/events/valor-sponsored-video-poster.webp',
       adDescription: 'Explore experiences and find your next event.',
       adLink: 'events.html',
       adCta: 'Get tickets now'
     },
     {
       id: 'valor-organizer-promo',
+      mediaRatio: 1280 / 528,
       isPlatformPromo: true,
       title: 'Grow your event with Valor Africa',
       category: 'For organizers',
@@ -40,6 +43,7 @@
     ticketBuyerPromo,
     {
       id: 'valor-featured-clip-002',
+      mediaRatio: 1279 / 548,
       isSponsoredVideoPromo: true,
       title: 'Discover Valor Africa',
       category: 'Featured on Valor Africa',
@@ -51,6 +55,7 @@
     },
     {
       id: 'valor-featured-clip-001',
+      mediaRatio: 1279 / 548,
       isSponsoredVideoPromo: true,
       title: 'Discover Valor Africa',
       category: 'Featured on Valor Africa',
@@ -64,6 +69,7 @@
   const billboardPromos = [
     {
       id: 'valor-brand-advertising-promo',
+      mediaRatio: 1200 / 630,
       isPartnershipPromo: true,
       title: 'Put your brand here',
       category: 'Brand advertising',
@@ -75,6 +81,7 @@
     },
     {
       id: 'valor-dj-artist-promo',
+      mediaRatio: 1200 / 630,
       isPartnershipPromo: true,
       title: 'DJs and artists: get discovered',
       category: 'Artist & DJ partnerships',
@@ -86,6 +93,7 @@
     },
     {
       id: 'valor-sponsor-visibility-promo',
+      mediaRatio: 1600 / 660,
       isPartnershipPromo: true,
       title: 'Sponsor an event with Valor',
       category: 'Paid sponsor visibility',
@@ -97,6 +105,7 @@
     },
     {
       id: 'valor-event-promotion-promo',
+      mediaRatio: 1200 / 630,
       isPartnershipPromo: true,
       title: 'Promote your next event',
       category: 'Event promoters',
@@ -833,6 +842,31 @@
   const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
   let adPaused = reducedMotionQuery.matches;
 
+  // Width / height of a banner's picture. Organizers' posters are usually portrait and partner
+  // videos landscape; both are corrected from the real file once it loads (see fitAdVisual).
+  function adRatio(event) {
+    if (event.isMediaAd) return event.width / event.height;
+    if (event.mediaRatio) return event.mediaRatio;
+    if (event.isPartnershipPromo) return event.adVideo ? 16 / 9 : 1200 / 630;
+    return 4 / 5;
+  }
+
+  // The blurred copy of the picture that fills any space around it.
+  function setAdBackdrop(element, url) {
+    if (url) element.style.setProperty('--ad-backdrop', `url(${JSON.stringify(String(url))})`);
+  }
+
+  // Mirrors the CSS: the picture is the banner's height times its shape, up to a cap, beside a
+  // fixed-width text panel. Used only to keep the scroll speed constant.
+  function adSlideWidth(event) {
+    const mobile = window.innerWidth <= 640;
+    const clamp = (min, value, max) => Math.min(max, Math.max(min, value));
+    const stageHeight = mobile ? clamp(135, window.innerWidth * 0.4, 175) : clamp(155, window.innerWidth * 0.16, 210);
+    const visualCap = mobile ? window.innerWidth * 0.46 : clamp(200, window.innerWidth * 0.36, 480);
+    const contentWidth = mobile ? 168 : clamp(210, window.innerWidth * 0.21, 300);
+    return Math.min((stageHeight - 18) * adRatio(event), visualCap) + contentWidth + 2 + 10;
+  }
+
   function createAdSlide(event, index) {
     const slide = document.createElement('article');
     slide.className = 'ad-slide';
@@ -851,19 +885,24 @@
     slide.setAttribute('aria-roledescription', 'slide');
     slide.setAttribute('aria-label', `${index + 1} of ${adEvents.length}: ${event.title}`);
 
-    // Poster and video ads keep their own shape: the tile takes the artwork's aspect ratio,
-    // so nothing is cropped or stretched. Opening one shows it full size.
+    // Every banner's picture column takes the picture's own shape (capped in CSS), so images and
+    // videos are shown whole, never cropped or stretched. Unknown shapes (organizers' posters,
+    // partner videos) start from a typical shape and are corrected once the file loads.
+    slide.style.setProperty('--ratio', String(adRatio(event)));
+    if (!event.isMediaAd && !event.mediaRatio) slide.dataset.ratioGuess = 'true';
+
+    // Valor's poster and video ads: the same banner layout, with the picture opening full size.
     if (event.isMediaAd) {
-      slide.classList.add('is-media-ad', `is-media-${event.type}`);
-      slide.style.setProperty('--media-ratio', `${event.width} / ${event.height}`);
+      slide.classList.add('is-media-ad', `is-media-${event.type}`, `is-${event.accent || 'green'}-promo`);
       const open = document.createElement('button');
       open.type = 'button';
-      open.className = 'ad-media-open';
+      open.className = 'ad-visual ad-media-open';
       open.dataset.mediaAdId = event.id;
-      open.setAttribute('aria-label', `${event.type === 'video' ? 'Play video' : 'View ad'}: ${event.title}`);
+      open.setAttribute('aria-label', `${event.type === 'video' ? 'Play video' : 'View full ad'}: ${event.title}`);
       if (event.image) {
+        setAdBackdrop(open, event.image);
         const image = document.createElement('img');
-        image.className = 'ad-media-image';
+        image.className = 'ad-poster';
         image.src = event.image;
         image.alt = '';
         image.width = event.width;
@@ -871,15 +910,6 @@
         image.loading = 'lazy';
         image.decoding = 'async';
         open.appendChild(image);
-      } else {
-        const fallback = document.createElement('span');
-        fallback.className = 'ad-media-fallback';
-        fallback.innerHTML = '<span class="ad-media-fallback-mark" aria-hidden="true">V</span>';
-        const label = document.createElement('span');
-        label.className = 'ad-media-fallback-title';
-        label.textContent = event.title;
-        fallback.appendChild(label);
-        open.appendChild(fallback);
       }
       if (event.type === 'video') {
         const play = document.createElement('span');
@@ -893,13 +923,29 @@
       hint.setAttribute('aria-hidden', 'true');
       hint.textContent = event.type === 'video' ? 'Watch' : 'View';
       open.appendChild(hint);
-      slide.appendChild(open);
+      const content = document.createElement('div');
+      content.className = 'ad-content';
+      const category = document.createElement('p');
+      category.className = 'ad-category';
+      category.textContent = event.category;
+      const title = document.createElement('h2');
+      title.textContent = event.title;
+      const details = document.createElement('p');
+      details.className = 'ad-description';
+      details.textContent = event.description;
+      const cta = document.createElement('a');
+      cta.className = 'ad-ticket-cta';
+      cta.href = safeUrl(event.link, 'events.html');
+      cta.innerHTML = `<span>${escapeHtml(event.cta)}</span><span aria-hidden="true">→</span>`;
+      content.append(category, title, details, cta);
+      slide.append(open, content);
       return slide;
     }
 
     const visual = document.createElement('div');
     visual.className = 'ad-visual';
     const adPoster = event.adPoster || event.poster || 'images/events/valor-event-default.jpg';
+    setAdBackdrop(visual, adPoster);
 
     if (event.isPartnershipPromo) {
       if (event.adVideo) {
@@ -1125,17 +1171,9 @@
 
   function renderAdSlides() {
     if (!adSlides || !adStage) return;
-    // Same speed as measuring scrollWidth, but computed from the CSS slide width
-    // (clamp(280px, 38vw, 560px) + 10px gap), read before the DOM changes so it forces no layout.
-    const slideWidth = Math.min(560, Math.max(280, window.innerWidth * 0.38)) + 10;
-    // Poster tiles are as wide as their artwork at the billboard's height (CSS: .ad-stage height
-    // minus the 8px padding above and below), so the scroll speed stays the same with them added.
-    const stageHeight = window.innerWidth <= 640
-      ? Math.min(175, Math.max(135, window.innerWidth * 0.4))
-      : Math.min(210, Math.max(155, window.innerWidth * 0.16));
-    const billboardWidth = adEvents.reduce((total, event) => total + (event.isMediaAd
-      ? ((stageHeight - 16) * event.width) / event.height + 10
-      : slideWidth), 0);
+    // Same speed as measuring scrollWidth, but computed from the CSS banner widths, read before
+    // the DOM changes so it forces no layout.
+    const billboardWidth = adEvents.reduce((total, event) => total + adSlideWidth(event), 0);
     if (adObserver) adObserver.disconnect();
     adSlides.replaceChildren();
     const group = document.createElement('div');
@@ -1207,6 +1245,19 @@
       updateBillboardPlayback();
     });
     reducedMotionQuery.addEventListener('change', (event) => setBillboardMotion(event.matches));
+
+    // Fits a banner whose picture shape was a guess to the real file once it loads. Load events do
+    // not bubble, so this listens in the capture phase; it covers the looping duplicates too.
+    const fitAdVisual = (event) => {
+      const media = event.target;
+      const slide = media.closest?.('.ad-slide[data-ratio-guess]');
+      if (!slide || !media.closest('.ad-visual')) return;
+      const width = media.naturalWidth || media.videoWidth;
+      const height = media.naturalHeight || media.videoHeight;
+      if (width > 0 && height > 0) slide.style.setProperty('--ratio', String(width / height));
+    };
+    adSlides.addEventListener('load', fitAdVisual, true);
+    adSlides.addEventListener('loadedmetadata', fitAdVisual, true);
 
     // Full-size viewer for the poster and video ads. Clicks are delegated, so the billboard's
     // looping duplicate tiles open it too.
@@ -1333,6 +1384,11 @@
           .filter((item) => item && item.id && item.title && item.width > 0 && item.height > 0 && (item.image || item.video))
           .map((item) => ({ ...item, isMediaAd: true }));
         if (sponsoredMediaPromos.length) refreshPromotionalCarousel();
+        // The billboard clips its pictures, so lazy loading would only fetch each one as it slides
+        // in. Once the page is idle, fetch the small billboard copies (~20KB each) in advance.
+        const warm = () => sponsoredMediaPromos.forEach((ad) => { if (ad.image) new Image().src = ad.image; });
+        if (window.requestIdleCallback) window.requestIdleCallback(warm, { timeout: 4000 });
+        else window.setTimeout(warm, 2500);
       })
       .catch(() => {});
   }

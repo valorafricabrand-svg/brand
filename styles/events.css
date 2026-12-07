@@ -369,26 +369,21 @@ img { display: block; max-width: 100%; }
 .ad-topic.is-active { border-color: #c7e8da; color: var(--green-dark); background: #effaf4; }
 .ad-strip-cta { display: inline-flex; min-height: 42px; align-items: center; gap: 8px; flex: 0 0 auto; padding: 0 14px; border-radius: 10px; color: #fff; background: var(--green); font-size: 12px; font-weight: 800; }
 .ad-strip-cta:hover { background: #056d4e; }
-.ad-stage { position: relative; height: clamp(155px, 16vw, 210px); overflow: hidden; border-radius: 16px; color: #fff; background: #111827; box-shadow: 0 16px 38px rgba(12,27,44,.15); }
-.ad-stage.is-sponsored-video-stage { height: clamp(155px, 16vw, 210px); aspect-ratio: auto; }
+.ad-stage { --ad-h: clamp(155px, 16vw, 210px); position: relative; height: var(--ad-h); overflow: hidden; border-radius: 16px; color: #fff; background: #111827; box-shadow: 0 16px 38px rgba(12,27,44,.15); }
+.ad-stage.is-sponsored-video-stage { height: var(--ad-h); aspect-ratio: auto; }
 .ad-slides { position: absolute; inset: 0 auto 0 0; display: flex; width: max-content; height: 100%; animation: ad-billboard-scroll var(--ad-billboard-duration, 42s) linear infinite; will-change: transform; }
 .ad-billboard-group { display: flex; width: max-content; height: 100%; flex: 0 0 auto; gap: 10px; padding: 8px; }
-.ad-slide { position: relative; display: grid; grid-template-columns: minmax(0, .78fr) minmax(0, 1.22fr); isolation: isolate; flex: 0 0 clamp(280px, 38vw, 560px); height: 100%; overflow: hidden; border: 1px solid rgba(255,255,255,.2); border-radius: 12px; background: #111827; }
-.ad-visual { position: relative; z-index: 0; grid-column: 1; min-width: 0; height: 100%; overflow: hidden; background: #172233; }
-.is-partnership-promo .ad-visual::after { background: linear-gradient(100deg, rgba(4,25,27,.94), rgba(4,53,52,.52) 65%, rgba(3,14,23,.18)); }
-.is-green-promo .ad-visual::after { background: linear-gradient(100deg, rgba(2,42,32,.96), rgba(8,127,91,.58) 70%, rgba(8,35,34,.2)); }
-.is-gold-promo .ad-visual::after { background: linear-gradient(100deg, rgba(55,32,5,.96), rgba(171,105,19,.58) 70%, rgba(31,20,11,.2)); }
-.is-blue-promo .ad-visual::after { background: linear-gradient(100deg, rgba(7,28,52,.96), rgba(29,82,133,.58) 70%, rgba(13,25,40,.2)); }
-.is-red-promo .ad-visual::after { background: linear-gradient(100deg, rgba(55,10,26,.96), rgba(155,35,67,.58) 70%, rgba(28,12,24,.2)); }
+/* Each banner is as wide as its picture at the banner height (up to --visual-cap) plus the text
+   panel, so every image and video is shown whole: never cropped, stretched or darkened. */
+.ad-slide { --visual-cap: clamp(200px, 36vw, 480px); --content-w: clamp(210px, 21vw, 300px); --visual-w: min(calc((var(--ad-h) - 18px) * var(--ratio, 1.9)), var(--visual-cap)); position: relative; display: grid; grid-template-columns: var(--visual-w) var(--content-w); isolation: isolate; flex: 0 0 auto; width: auto; height: 100%; overflow: hidden; border: 1px solid rgba(255,255,255,.2); border-radius: 12px; background: #111827; }
+.ad-visual { position: relative; z-index: 0; grid-column: 1; min-width: 0; height: 100%; overflow: hidden; background: #0b1220; }
+/* A soft, blurred copy of the picture fills any space around it (wide pictures in a capped column). */
+.ad-visual::before { position: absolute; z-index: 0; inset: -18px; content: ""; background: var(--ad-backdrop, none) center / cover no-repeat; filter: blur(16px) brightness(.55) saturate(1.15); }
+.ad-visual > img, .ad-visual > video { position: relative; z-index: 1; }
 .is-paid-event-promo .ad-category { color: #ffe49a; }
-.is-organizer-promo .ad-visual::after { display: none; }
-.ad-poster, .ad-video { width: 100%; height: 100%; object-fit: cover; object-position: center 47%; transform: scale(1.04); animation: ad-drift 16s ease-in-out infinite alternate; }
+.ad-poster, .ad-video { width: 100%; height: 100%; object-fit: contain; object-position: center; }
 .ad-video { display: block; }
-.is-ticket-buyer-promo .ad-video { object-position: center; transform: none; animation: none; }
 .is-sponsored-video-promo .ad-visual { background: #10131b; }
-.is-sponsored-video-promo .ad-video { object-fit: cover; object-position: center; transform: none; animation: none; }
-.is-sponsored-video-promo .ad-visual::after { background: linear-gradient(0deg, rgba(5,10,21,.78), transparent 58%); }
-.ad-visual::after { position: absolute; inset: 0; content: ""; background: linear-gradient(90deg, rgba(7,12,25,.9), rgba(7,12,25,.52) 45%, rgba(7,12,25,.12) 100%), linear-gradient(0deg, rgba(5,10,21,.52), transparent 65%); }
 .ad-motion { position: absolute; z-index: 1; inset: -40%; pointer-events: none; background: linear-gradient(113deg, transparent 42%, rgba(255,255,255,.13) 48%, transparent 53%); animation: ad-light-sweep 9s ease-in-out infinite; }
 .ad-content { position: relative; z-index: 2; display: flex; grid-column: 2; min-width: 0; height: 100%; flex-direction: column; align-items: flex-start; justify-content: center; overflow: hidden; padding: 14px clamp(13px, 1.6vw, 22px); background: linear-gradient(145deg, #073b32, #0b6751); }
 .is-gold-promo .ad-content { background: linear-gradient(145deg, #67400c, #9a5d19); }
@@ -399,7 +394,7 @@ img { display: block; max-width: 100%; }
 .is-ticket-buyer-promo .ad-content { background: linear-gradient(145deg, #112b46, #245583); }
 .ad-category { display: block; max-width: 100%; margin: 0 0 5px; overflow: hidden; color: #d6f3e5; font-size: 9px; font-weight: 800; letter-spacing: .1em; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; }
 .ad-content h2 { display: -webkit-box; overflow: hidden; max-width: 100%; margin: 0 0 5px; font: 800 clamp(15px, 1.5vw, 20px)/1.12 Manrope, sans-serif; letter-spacing: -.025em; text-wrap: balance; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-.ad-description { display: -webkit-box; max-width: 100%; overflow: hidden; margin: 0 0 9px; color: rgba(255,255,255,.9); font-size: 11px; line-height: 1.35; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.ad-description { display: -webkit-box; max-width: 100%; overflow: hidden; margin: 0 0 10px; color: rgba(255,255,255,.94); font-size: 12px; line-height: 1.35; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .ad-price { margin: -4px 0 8px; color: #fff; font-size: 11px; font-weight: 800; }
 .ad-ticket-cta { display: inline-flex; min-height: 32px; align-items: center; gap: 10px; padding: 0 13px; border: 0; border-radius: 999px; color: var(--green-dark); background: #fff; font-size: 11px; font-weight: 800; }
 .ad-ticket-cta:hover { color: #fff; background: var(--green); }
@@ -417,22 +412,16 @@ img { display: block; max-width: 100%; }
 .ad-play-toggle.is-paused .play-icon, .ad-sound-toggle[aria-pressed="true"] .sound-on-icon { display: block; }
 .ad-sound-toggle[hidden] { display: none; }
 .ad-stage:hover .ad-slides, .ad-stage:focus-within .ad-slides, .ad-stage.is-paused .ad-slides { animation-play-state: paused; }
-/* Poster and video ads (data/sponsored-media.json): each tile takes its artwork's own aspect
-   ratio at the billboard's height, so posters and videos are never cropped or stretched. */
-.ad-slide.is-media-ad { display: block; flex: 0 0 auto; width: auto; height: 100%; aspect-ratio: var(--media-ratio, 4 / 5); border-color: rgba(255,255,255,.14); background: #0b1220; box-shadow: 0 6px 18px rgba(0,0,0,.28); transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease; }
-.ad-slide.is-media-ad:hover { transform: translateY(-2px); border-color: rgba(255,255,255,.5); box-shadow: 0 10px 24px rgba(0,0,0,.4); }
-.ad-media-open { position: relative; display: block; width: 100%; height: 100%; padding: 0; overflow: hidden; border: 0; border-radius: inherit; color: #fff; background: none; cursor: zoom-in; }
-.is-media-video .ad-media-open { cursor: pointer; }
-.ad-media-open:focus-visible { outline: 3px solid var(--yellow); outline-offset: -3px; }
-.ad-media-image { display: block; width: 100%; height: 100%; object-fit: contain; }
-.ad-media-hint { position: absolute; bottom: 8px; left: 50%; padding: 4px 10px; transform: translate(-50%, 6px); border-radius: 999px; opacity: 0; color: #fff; background: rgba(10,18,31,.74); font-size: 10px; font-weight: 800; letter-spacing: .04em; pointer-events: none; backdrop-filter: blur(6px); transition: opacity .2s ease, transform .2s ease; }
-.ad-slide.is-media-ad:hover .ad-media-hint, .ad-media-open:focus-visible .ad-media-hint { opacity: 1; transform: translate(-50%, 0); }
-.ad-media-play { position: absolute; top: 50%; left: 50%; display: grid; width: 42px; height: 42px; place-items: center; transform: translate(-50%, -50%); border-radius: 50%; color: var(--green-dark); background: rgba(255,255,255,.92); box-shadow: 0 6px 20px rgba(0,0,0,.35); transition: transform .2s ease, background .2s ease; }
+/* Valor's poster and video ads (data/sponsored-media.json): the picture column is a button that
+   opens the ad full size. */
+button.ad-visual { display: block; width: 100%; padding: 0; border: 0; border-radius: 0; color: #fff; background-color: #0b1220; font: inherit; text-align: inherit; cursor: zoom-in; }
+.is-media-video button.ad-visual { cursor: pointer; }
+button.ad-visual:focus-visible { outline: 3px solid var(--yellow); outline-offset: -3px; }
+.ad-media-hint { position: absolute; z-index: 2; bottom: 8px; left: 50%; padding: 4px 10px; transform: translate(-50%, 6px); border-radius: 999px; opacity: 0; color: #fff; background: rgba(10,18,31,.74); font-size: 10px; font-weight: 800; letter-spacing: .04em; pointer-events: none; backdrop-filter: blur(6px); transition: opacity .2s ease, transform .2s ease; }
+button.ad-visual:hover .ad-media-hint, button.ad-visual:focus-visible .ad-media-hint { opacity: 1; transform: translate(-50%, 0); }
+.ad-media-play { position: absolute; z-index: 2; top: 50%; left: 50%; display: grid; width: 42px; height: 42px; place-items: center; transform: translate(-50%, -50%); border-radius: 50%; color: var(--green-dark); background: rgba(255,255,255,.92); box-shadow: 0 6px 20px rgba(0,0,0,.35); transition: transform .2s ease, background .2s ease; }
 .ad-media-play svg { width: 18px; height: 18px; margin-left: 2px; fill: currentColor; }
-.ad-slide.is-media-ad:hover .ad-media-play { transform: translate(-50%, -50%) scale(1.08); background: var(--yellow); }
-.ad-media-fallback { display: flex; height: 100%; flex-direction: column; justify-content: flex-end; padding: 12px 10px 34px; text-align: left; background: radial-gradient(circle at 50% 28%, rgba(246,196,69,.28), transparent 55%), linear-gradient(160deg, #0d3b2e, #071a16 70%); }
-.ad-media-fallback-mark { position: absolute; top: 12px; left: 50%; display: grid; width: 34px; height: 34px; place-items: center; transform: translateX(-50%); border: 2px solid var(--yellow); border-radius: 50%; color: var(--yellow); font: 800 16px Manrope, sans-serif; }
-.ad-media-fallback-title { display: -webkit-box; overflow: hidden; font: 800 12px/1.15 Manrope, sans-serif; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+button.ad-visual:hover .ad-media-play { transform: translate(-50%, -50%) scale(1.08); background: var(--yellow); }
 /* Full-size ad viewer */
 html.ad-lightbox-open { overflow: hidden; }
 .ad-lightbox { max-width: 100vw; max-height: 100vh; padding: 0; overflow: visible; border: 0; color: #fff; background: transparent; }
@@ -471,8 +460,7 @@ html.ad-lightbox-open { overflow: hidden; }
   .ad-lightbox-cta { min-height: 38px; padding-inline: 13px; font-size: 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ad-slide.is-media-ad, .ad-media-hint, .ad-media-play { transition: none; }
-  .ad-slide.is-media-ad:hover { transform: none; }
+  .ad-media-hint, .ad-media-play { transition: none; }
   .ad-lightbox[open], .ad-lightbox-frame { animation: none; }
 }
 .ad-controls { display: flex; min-height: 54px; align-items: center; justify-content: space-between; gap: 12px; }
@@ -1047,12 +1035,8 @@ html.ad-lightbox-open { overflow: hidden; }
   .ad-strip-heading { min-width: 0; }
   .ad-strip-cta { min-height: 38px; padding-inline: 10px; font-size: 11px; }
   .ad-topic { min-height: 37px; padding-inline: 10px; font-size: 11px; }
-  .ad-stage { height: clamp(135px, 40vw, 175px); border-radius: 13px; }
-  .ad-stage.is-sponsored-video-stage { height: clamp(135px, 40vw, 175px); aspect-ratio: auto; }
-  .is-sponsored-video-promo .ad-video { object-fit: cover; }
-  .is-organizer-promo .ad-video { object-position: left center; transform: none; animation: none; }
-  .ad-visual::after { background: linear-gradient(90deg, rgba(7,12,25,.7), rgba(7,12,25,.18) 100%), linear-gradient(0deg, rgba(5,10,21,.56), transparent 46%); }
-  .ad-slide { grid-template-columns: minmax(88px, .75fr) minmax(0, 1.25fr); }
+  .ad-stage { --ad-h: clamp(135px, 40vw, 175px); border-radius: 13px; }
+  .ad-slide { --visual-cap: 46vw; --content-w: 168px; }
   .ad-content { padding: 10px 12px; }
   .ad-category { margin-bottom: 3px; font-size: 7px; letter-spacing: .07em; }
   .ad-content h2 { margin-bottom: 4px; font-size: clamp(12px, 3.8vw, 16px); line-height: 1.08; -webkit-line-clamp: 2; }
@@ -1060,7 +1044,7 @@ html.ad-lightbox-open { overflow: hidden; }
   .ad-description { margin-bottom: 5px; font-size: 9px; line-height: 1.25; -webkit-line-clamp: 2; }
   .ad-price { margin: 0 0 5px; font-size: 9px; }
   .ad-ticket-cta { min-height: 29px; gap: 7px; padding-inline: 10px; font-size: 10px; }
-  .sponsored-badge { top: 8px; left: 10px; font-size: 8px; padding: 4px 7px; }
+  .sponsored-badge { display: none; } /* it covered the first tile; the note under the billboard says these are sponsored */
   .ad-play-toggle, .ad-sound-toggle { top: 7px; width: 25px; height: 25px; }
   .ad-play-toggle { right: 9px; }
   .ad-sound-toggle { right: 39px; }
