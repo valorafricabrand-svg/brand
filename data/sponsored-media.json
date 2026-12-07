@@ -1,21 +1,6 @@
 {
   "items": [
     {
-      "id": "sponsored-valor-africa-ticket-buyers-ad",
-      "type": "video",
-      "category": "For ticket buyers",
-      "title": "Every event. One app.",
-      "description": "Concerts, festivals, comedy and sport. Find it, book it, pay by M-Pesa.",
-      "cta": "Find events",
-      "link": "events.html",
-      "accent": "blue",
-      "width": 1080,
-      "height": 1920,
-      "video": "videos/sponsored/valor-africa-ticket-buyers-ad.mp4?v=cb53c2b8",
-      "image": "images/sponsored/valor-africa-ticket-buyers-ad-cover-strip.webp?v=8dd9d8d3",
-      "large": "images/sponsored/valor-africa-ticket-buyers-ad-cover-large.webp?v=8dd9d8d3"
-    },
-    {
       "id": "sponsored-01-hero-poster-ticket-buyers",
       "type": "image",
       "category": "For ticket buyers",

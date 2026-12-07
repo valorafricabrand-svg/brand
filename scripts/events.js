@@ -2,58 +2,10 @@
   'use strict';
 
   let events = [];
-  const featuredVideoPromos = [
-    {
-      id: 'valor-sponsored-video-promo',
-      mediaRatio: 476 / 850,
-      isSponsoredVideoPromo: true,
-      title: 'Valor Events and Tickets',
-      category: 'Featured on Valor Africa',
-      adVideo: 'videos/valor-sponsored-video.mp4?v=small-1',
-      adPoster: 'images/events/valor-sponsored-video-poster.webp',
-      adDescription: 'Explore experiences and find your next event.',
-      adLink: 'events.html',
-      adCta: 'Get tickets now'
-    }
-  ];
-  const billboardPromos = [
-    {
-      id: 'valor-brand-advertising-promo',
-      mediaRatio: 1200 / 630,
-      isPartnershipPromo: true,
-      title: 'Put your brand here',
-      category: 'Brand advertising',
-      adDescription: 'Feature your business on this billboard and reach live-event audiences.',
-      adLink: 'advertise.html',
-      adCta: 'Advertise your brand',
-      adPoster: 'images/events/video-ad-poster.svg',
-      accent: 'green'
-    },
-    {
-      id: 'valor-dj-artist-promo',
-      mediaRatio: 1200 / 630,
-      isPartnershipPromo: true,
-      title: 'DJs and artists: get discovered',
-      category: 'Artist & DJ partnerships',
-      adDescription: 'Create your artist profile and connect with event organizers.',
-      adLink: 'partner-dashboard.html?program=artist#artist-application',
-      adCta: 'Join as an artist',
-      adPoster: 'images/events/valor-event-default.jpg',
-      accent: 'gold'
-    },
-    {
-      id: 'valor-event-promotion-promo',
-      mediaRatio: 1200 / 630,
-      isPartnershipPromo: true,
-      title: 'Promote your next event',
-      category: 'Event promoters',
-      adDescription: 'Put your event in front of people looking for their next experience.',
-      adLink: 'advertise.html',
-      adCta: 'Promote an event',
-      adPoster: 'images/events/video-ad-poster.svg',
-      accent: 'red'
-    }
-  ];
+  // Valor's built-in banners were retired: the billboard now carries Valor's poster and video ads
+  // (sponsoredMediaPromos below), paid sponsors and promoted events. Add a banner here to bring one back.
+  const featuredVideoPromos = [];
+  const billboardPromos = [];
   let adEvents = [...featuredVideoPromos, ...billboardPromos];
   // Valor's own poster and video ads (data/sponsored-media.json, built by tools/build-sponsored-media.js).
   let sponsoredMediaPromos = [];

@@ -1,7 +1,7 @@
 {
   "_note": "Ads shown on the homepage promotions billboard, in this order, each as a banner: the poster or video on the left (shown whole, never cropped), the text on the right. Source files live in 'images/Sponsored posters and videos/' (kept out of git). Run: node tools/build-sponsored-media.js. Files in the folder that are not listed here are added at the end with default text; set \"skip\": true to leave one out. accent: green, gold, blue or red (the text panel's colour). Videos: set \"webFile\" to a compressed copy (about 3-4MB at 720p) and that copy is published instead of the original.",
   "items": [
-    { "file": "Valor Africa Ticket Buyers Ad.mp4", "webFile": "Valor Africa Ticket Buyers Ad (web 720p).mp4", "poster": "Valor Africa Buyers Cover.jpg", "category": "For ticket buyers", "title": "Every event. One app.", "description": "Concerts, festivals, comedy and sport. Find it, book it, pay by M-Pesa.", "cta": "Find events", "link": "events.html", "accent": "blue" },
+    { "file": "Valor Africa Ticket Buyers Ad.mp4", "skip": true, "_why": "removed from the billboard on request", "webFile": "Valor Africa Ticket Buyers Ad (web 720p).mp4", "poster": "Valor Africa Buyers Cover.jpg", "category": "For ticket buyers", "title": "Every event. One app.", "description": "Concerts, festivals, comedy and sport. Find it, book it, pay by M-Pesa.", "cta": "Find events", "link": "events.html", "accent": "blue" },
     { "file": "01 Hero poster ticket buyers (4 5 feed)@2x (1).png", "category": "For ticket buyers", "title": "Your next great experience starts here", "description": "Concerts, festivals, comedy and sports across Kenya. Your ticket lands the moment payment clears.", "cta": "Get tickets", "link": "events.html", "accent": "green" },
     { "file": "Ad2-Host@1x.png", "category": "Hosts · Free listing", "title": "Your event deserves more than a flyer", "description": "List free, set ticket tiers, sell by M-Pesa and scan guests in with QR.", "cta": "List your event free", "link": "host.html", "accent": "gold" },
     { "file": "03 Pay your way (1 1 feed)@2x (1).png", "category": "Pay your way", "title": "M-Pesa, Airtel Money, cards and more", "description": "Tap, pay and your ticket lands on your phone. No screenshots, no queues.", "cta": "Find events", "link": "events.html", "accent": "green" },
@@ -17,6 +17,7 @@
     { "file": "03 Pay your way (1 1 feed)@2x.png", "skip": true,"_why": "older copy with an [EVENT NAME] placeholder" },
     { "file": "04 Put your brand here sponsors (1 1)@2x.png", "skip": true,"_why": "older copy without the Valor logo" },
     { "file": "Valor Africa Buyers Cover.jpg", "skip": true,"_why": "the ticket buyers video cover" },
-    { "file": "Valor Africa Sell Out Launch Cover.jpg", "skip": true,"_why": "the sell out video cover" }
+    { "file": "Valor Africa Sell Out Launch Cover.jpg", "skip": true,"_why": "the sell out video cover" },
+    { "file": "Valor Africa Ticket Buyers Ad (1).mp4", "skip": true, "_why": "duplicate of the ticket buyers video" }
   ]
 }
