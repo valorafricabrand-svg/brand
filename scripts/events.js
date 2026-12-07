@@ -634,7 +634,7 @@
     brandingCard.className = 'sponsored-ticket-card sponsored-merch-card';
     brandingCard.href = 'branding.html';
     brandingCard.setAttribute('aria-label', 'Explore event branding and merchandise ideas');
-    brandingCard.innerHTML = '<span class="sponsored-ticket-label">EVENT BRANDING</span><picture><source type="image/webp" srcset="images/optimized/w_320/7b3dbcf1bf8b05bc890e6fb02faccc8f.webp"><img src="images/optimized/w_640/7b3dbcf1bf8b05bc890e6fb02faccc8f.jpg" alt="Branded event canopy and flags" loading="lazy"></picture><div><small>For events, vendors &amp; sponsors</small><strong>Make your brand part of the event</strong><p>Explore branded displays and merchandise</p><span class="sponsored-ticket-button">See branding ideas <b aria-hidden="true">→</b></span></div>';
+    brandingCard.innerHTML = '<span class="sponsored-ticket-label">EVENT BRANDING</span><picture><source type="image/webp" srcset="images/branding/valor-brand-shop-400.webp"><img src="images/branding/valor-brand-shop-400.jpg" alt="Valor Africa branded canopy, banners and merchandise" loading="lazy"></picture><div><small>For events, vendors &amp; sponsors</small><strong>Make your brand part of the event</strong><p>Explore branded displays and merchandise</p><span class="sponsored-ticket-button">See branding ideas <b aria-hidden="true">→</b></span></div>';
     track.appendChild(brandingCard);
 
     products.forEach((product) => {
