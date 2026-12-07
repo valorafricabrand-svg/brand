@@ -415,7 +415,7 @@
   }
 
   function loadPublicEventReviews(event) {
-    const root = document.getElementById('eventDetails');
+    const root = document.querySelector('.event-detail-main') || document.getElementById('eventDetails');
     if (!root || !event.id) return;
     const section = document.createElement('section');
     section.className = 'event-public-reviews';
@@ -472,12 +472,12 @@
   function loadEventFeedback(event) {
     if (!event.id) return;
     const token = window.valorAccountToken();
-    const root = document.querySelector('.event-detail-poster-wrap') || document.getElementById('eventDetails');
+    const root = document.querySelector('.event-feedback-slot') || document.querySelector('.event-detail-poster-wrap') || document.getElementById('eventDetails');
     if (!token) {
       const signIn = document.createElement('a');
       signIn.className = 'ticket-love event-detail-love';
       signIn.href = 'account.html?returnTo=' + encodeURIComponent(window.location.pathname + window.location.search + window.location.hash);
-      signIn.textContent = 'Sign in to leave feedback';
+      signIn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" class="ticket-love-icon"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg><span>Sign in to save or review</span>';
       const note = document.createElement('p');
       note.className = 'ticket-review-pending';
       note.textContent = 'Ticket holders can rate and review this event after it ends.';
@@ -577,6 +577,250 @@
     }
     option.disabled = false;
     option.textContent = label;
+  }
+
+  // Turns the checkout form into a one-glance ticket box: tappable ticket choices, a − / +
+  // quantity stepper, payment buttons and a running total. The original <select>s stay in the
+  // form (hidden) and remain the source of truth, so every checkout rule keeps working: each tap
+  // sets the select and fires the same change events a person using the dropdown would.
+  function enhanceTicketForm(form, event) {
+    const select = form.elements.ticketType;
+    const quantity = form.elements.quantity;
+    const payment = form.elements.paymentMethod;
+    const submit = form.querySelector('[type=submit]');
+    const ticketFor = (name) => event.tickets.find((ticket) => ticket.name === name);
+    const fire = (element, ...types) => types.forEach((type) => element.dispatchEvent(new Event(type, { bubbles: true })));
+    let syncQueued = false;
+
+    // Ticket choices.
+    const tierField = select.closest('label');
+    tierField.classList.add('is-mirrored');
+    const tiers = document.createElement('fieldset');
+    tiers.className = 'ticket-tier-list';
+    const tiersLegend = document.createElement('legend');
+    tiersLegend.textContent = 'Choose your ticket';
+    tiers.appendChild(tiersLegend);
+    tierField.after(tiers);
+    const signature = (element) => Array.from(element.options).map((option) => `${option.value}:${option.disabled}:${option.textContent}`).join('|');
+    let tiersKey = '';
+    const renderTiers = () => {
+      const key = signature(select);
+      if (key === tiersKey) {
+        tiers.querySelectorAll('.ticket-tier input').forEach((input) => { input.checked = input.value === select.value; });
+        return;
+      }
+      tiersKey = key;
+      tiers.querySelectorAll('.ticket-tier').forEach((node) => node.remove());
+      Array.from(select.options).forEach((option) => {
+        const ticket = ticketFor(option.value) || { name: option.value };
+        const label = document.createElement('label');
+        label.className = 'ticket-tier';
+        const input = document.createElement('input');
+        input.type = 'radio';
+        input.name = 'ticketTierChoice';
+        input.value = option.value;
+        input.checked = option.value === select.value;
+        input.disabled = option.disabled;
+        input.addEventListener('change', () => {
+          select.value = option.value;
+          fire(select, 'change');
+        });
+        const text = document.createElement('span');
+        text.className = 'ticket-tier-text';
+        const name = document.createElement('strong');
+        name.textContent = ticket.name;
+        text.appendChild(name);
+        const extra = [];
+        if (ticket.admits > 1) extra.push(`Admits ${ticket.admits}`);
+        if (ticket.saleEnds && ticket.regularPrice && Date.parse(ticket.saleEnds) > Date.now()) {
+          extra.push(`Offer ends ${new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' }).format(new Date(ticket.saleEnds))}`);
+        }
+        if (option.disabled) extra.push('Sign in with a funded wallet to buy');
+        if (extra.length) {
+          const small = document.createElement('small');
+          small.textContent = extra.join(' · ');
+          text.appendChild(small);
+        }
+        const price = document.createElement('span');
+        price.className = 'ticket-tier-price';
+        if (ticket.regularPrice && Number(ticket.regularPrice) > Number(ticket.price)) {
+          const was = document.createElement('s');
+          was.textContent = formatTicketPrice(ticket.regularPrice, ticket.currency);
+          price.appendChild(was);
+        }
+        const now = document.createElement('b');
+        now.textContent = formatTicketPrice(ticket.price, ticket.currency);
+        price.appendChild(now);
+        label.append(input, text, price);
+        tiers.appendChild(label);
+      });
+    };
+
+    // Quantity stepper around the existing number box.
+    const quantityField = quantity.closest('label');
+    quantityField.classList.add('ticket-qty-field');
+    const stepper = document.createElement('div');
+    stepper.className = 'ticket-qty';
+    const stepButton = (label, text, delta) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'ticket-qty-step';
+      button.textContent = text;
+      button.setAttribute('aria-label', label);
+      button.addEventListener('click', () => {
+        const max = Number(quantity.max) || 10;
+        const next = Math.min(max, Math.max(1, (Number(quantity.value) || 1) + delta));
+        if (String(next) === quantity.value) return;
+        quantity.value = String(next);
+        fire(quantity, 'input', 'change');
+      });
+      return button;
+    };
+    const minus = stepButton('One ticket fewer', '−', -1);
+    const plus = stepButton('One more ticket', '+', 1);
+    quantity.before(stepper);
+    stepper.append(minus, quantity, plus);
+    quantity.inputMode = 'numeric';
+
+    // Payment buttons, rebuilt whenever the available methods change.
+    const payField = payment.closest('label');
+    payField.classList.add('is-mirrored');
+    const pays = document.createElement('fieldset');
+    pays.className = 'ticket-pay-list';
+    const paysLegend = document.createElement('legend');
+    paysLegend.textContent = 'Pay with';
+    pays.appendChild(paysLegend);
+    payField.after(pays);
+    let paysKey = '';
+    const renderPays = () => {
+      const options = Array.from(payment.options).filter((option) => !option.disabled);
+      pays.hidden = payField.hidden || payment.disabled || options.length === 0;
+      const key = signature(payment);
+      if (key === paysKey) {
+        pays.querySelectorAll('.ticket-pay input').forEach((input) => { input.checked = input.value === payment.value; });
+        return;
+      }
+      paysKey = key;
+      pays.querySelectorAll('.ticket-pay').forEach((node) => node.remove());
+      options.forEach((option) => {
+        const label = document.createElement('label');
+        label.className = 'ticket-pay';
+        const input = document.createElement('input');
+        input.type = 'radio';
+        input.name = 'payChoice';
+        input.value = option.value;
+        input.checked = option.value === payment.value;
+        input.addEventListener('change', () => {
+          payment.value = option.value;
+          fire(payment, 'change');
+        });
+        const text = document.createElement('span');
+        text.textContent = option.textContent;
+        label.append(input, text);
+        pays.appendChild(label);
+      });
+    };
+
+    // The running total, just above the pay button.
+    const total = document.createElement('p');
+    total.className = 'ticket-total';
+    total.setAttribute('aria-live', 'polite');
+    submit.before(total);
+    const renderTotal = () => {
+      const ticket = ticketFor(select.value);
+      const count = Math.max(1, Number(quantity.value) || 1);
+      if (!ticket) { total.hidden = true; return; }
+      total.hidden = false;
+      const what = document.createElement('span');
+      what.textContent = `${count} × ${ticket.name}`;
+      const amount = document.createElement('strong');
+      amount.textContent = formatTicketPrice(Number(ticket.price) * count, ticket.currency);
+      total.replaceChildren(what, amount);
+      const max = Number(quantity.max) || 10;
+      minus.disabled = count <= 1;
+      plus.disabled = count >= max;
+    };
+
+    const sync = () => {
+      syncQueued = false;
+      renderTiers();
+      renderPays();
+      renderTotal();
+    };
+    // Runs after the form's own change handlers, which may switch the payment method.
+    const queueSync = () => {
+      if (syncQueued) return;
+      syncQueued = true;
+      setTimeout(sync, 0);
+    };
+    select.addEventListener('change', queueSync);
+    payment.addEventListener('change', queueSync);
+    quantity.addEventListener('input', queueSync);
+    new MutationObserver(queueSync).observe(payment, { childList: true, subtree: true, attributes: true, characterData: true });
+    new MutationObserver(queueSync).observe(select, { childList: true, subtree: true, attributes: true });
+    new MutationObserver(queueSync).observe(payField, { attributes: true, attributeFilter: ['hidden'] });
+
+    // Signed out: say so before someone fills in the form, not after they press pay.
+    if (!window.valorAccountToken()) {
+      const signIn = document.createElement('div');
+      signIn.className = 'ticket-signin';
+      const text = document.createElement('p');
+      text.innerHTML = '<strong>Sign in to get tickets</strong><span>Free account, takes a minute. You come straight back here.</span>';
+      const link = document.createElement('a');
+      link.className = 'button secondary';
+      link.href = `account.html?returnTo=${encodeURIComponent(`${window.location.pathname}${window.location.search}#eventTicketForm`)}`;
+      link.textContent = 'Sign in';
+      link.addEventListener('click', () => window.valorTrack?.('checkout_signin', { eventId: event.id }));
+      signIn.append(text, link);
+      form.querySelector('h2')?.after(signIn);
+    }
+
+    // Count the start of a checkout once: the first tap inside the ticket box.
+    let started = false;
+    const markStarted = () => {
+      if (started) return;
+      started = true;
+      if (typeof window.valorTrackMeta === 'function') window.valorTrackMeta('InitiateCheckout', window.valorMetaContent);
+      window.valorTrack?.('checkout_start', { eventId: event.id });
+    };
+    form.addEventListener('pointerdown', markStarted, { once: true });
+    form.addEventListener('focusin', markStarted, { once: true });
+
+    sync();
+    return { sync, markStarted };
+  }
+
+  // Phones: a slim bar pinned to the bottom with the price and one button that jumps to the
+  // ticket box. It steps aside whenever the ticket box itself is on screen.
+  function createBuyBar(event, form, onStart) {
+    const prices = event.tickets.map((ticket) => Number(ticket.price)).filter(Number.isFinite);
+    if (!prices.length) return;
+    const lowest = Math.min(...prices);
+    const currency = event.tickets[0].currency;
+    const bar = document.createElement('div');
+    bar.className = 'event-buy-bar';
+    const price = document.createElement('p');
+    const caption = document.createElement('span');
+    caption.textContent = lowest === 0 ? 'Tickets' : prices.length > 1 ? 'Tickets from' : 'Ticket';
+    const amount = document.createElement('strong');
+    amount.textContent = formatTicketPrice(lowest, currency);
+    price.append(caption, amount);
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'button button-primary';
+    button.textContent = 'Get tickets';
+    button.addEventListener('click', () => {
+      onStart();
+      form.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+      const first = form.querySelector('.ticket-tier input:checked, .ticket-tier input:not(:disabled)');
+      setTimeout(() => first?.focus({ preventScroll: true }), 450);
+    });
+    bar.append(price, button);
+    document.body.appendChild(bar);
+    document.body.classList.add('has-buy-bar');
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(([entry]) => bar.classList.toggle('is-away', entry.isIntersecting), { threshold: 0.15 }).observe(form);
+    }
   }
 
   async function loadEventDetails() {
@@ -721,60 +965,100 @@
           window.valorTrackMeta('ViewContent', window.valorMetaContent);
         }
       }
+      // ---- Layout: a slim header and the ticket box on the right; poster, about and reviews on
+      // the left. On phones it becomes one column: poster, header, tickets, then the rest.
       const heading = document.createElement('h1');
       heading.textContent = event.title;
-      const copy = document.createElement('div');
-      copy.className = 'event-detail-copy';
+      const head = document.createElement('div');
+      head.className = 'event-detail-head';
       const categories = document.createElement('div');
       categories.className = 'event-detail-categories';
-      [event.category, ...(event.tags || [])].filter(Boolean).slice(0, 4).forEach((category) => {
-        const tag = document.createElement('span');
-        tag.textContent = category;
-        categories.appendChild(tag);
-      });
+      [event.category, ...(event.tags || [])]
+        .filter((tag) => tag && !/^Showtime:/i.test(tag))
+        .slice(0, 3)
+        .forEach((category) => {
+          const tag = document.createElement('span');
+          tag.textContent = category;
+          categories.appendChild(tag);
+        });
       if (event.soldOut) {
         const soldOutBadge = document.createElement('span');
         soldOutBadge.className = 'event-detail-sold-out-badge';
         soldOutBadge.textContent = 'SOLD OUT';
         categories.appendChild(soldOutBadge);
       }
-      const details = document.createElement('div');
-      details.className = 'event-detail-facts';
-      const addFact = (label, value) => {
-        if (!value) return;
-        const fact = document.createElement('div');
-        fact.className = 'event-detail-fact';
-        const title = document.createElement('span');
-        title.textContent = label;
-        const text = document.createElement('strong');
-        text.textContent = value;
-        fact.append(title, text);
-        details.appendChild(fact);
-      };
+
       const timeZone = event.timezone || 'Africa/Nairobi';
       const start = new Date(event.startsAt);
       const end = event.endsAt ? new Date(event.endsAt) : null;
-      const formatDate = (date) => new Intl.DateTimeFormat('en-KE', {
-        weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', timeZone
-      }).format(date);
-      const startDateLabel = formatDate(start);
-      const endDateLabel = end && formatDate(end);
-      const dateLabel = endDateLabel && endDateLabel !== startDateLabel
-        ? `${startDateLabel} to ${endDateLabel}`
-        : startDateLabel;
-      const timeLabel = new Intl.DateTimeFormat('en-KE', {
-        hour: 'numeric', minute: '2-digit', timeZone
-      }).format(start);
-      const endTimeLabel = end && new Intl.DateTimeFormat('en-KE', {
-        hour: 'numeric', minute: '2-digit', timeZone
-      }).format(end);
-      addFact('Date', dateLabel);
-      addFact('Time', endTimeLabel ? `${timeLabel} – ${endTimeLabel}` : timeLabel);
-      addFact('Venue', event.location);
-      if (Array.isArray(event.performers) && event.performers.length) addFact('Line-up', event.performers.join(', '));
-      const description = document.createElement('p');
-      description.className = 'event-detail-description';
-      description.textContent = event.description;
+      const dateFormat = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone });
+      const timeFormat = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone });
+      const zoneLabel = timeZone === 'Africa/Nairobi'
+        ? 'EAT'
+        : (new Intl.DateTimeFormat('en-US', { timeZone, timeZoneName: 'short' }).formatToParts(start).find((part) => part.type === 'timeZoneName')?.value || '');
+      const isMidnight = (date) => timeFormat.format(date) === '12:00 AM';
+      const sameDay = !end || dateFormat.format(end) === dateFormat.format(start);
+      const dateText = sameDay ? dateFormat.format(start) : `${dateFormat.format(start)} – ${dateFormat.format(end)}`;
+      // Organizers who skip the time leave it at midnight: say so rather than show "0:00 – 0:00".
+      const timeText = isMidnight(start) && (!end || isMidnight(end))
+        ? 'Time to be announced'
+        : `${timeFormat.format(start)}${end && !isMidnight(end) ? ` – ${timeFormat.format(end)}` : ''} ${zoneLabel}`.trim();
+
+      const facts = document.createElement('ul');
+      facts.className = 'event-quick-facts';
+      const addFact = (icon, mainText, subText, link) => {
+        if (!mainText) return;
+        const item = document.createElement('li');
+        item.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg>`;
+        const text = document.createElement('div');
+        const main = document.createElement('strong');
+        main.textContent = mainText;
+        text.appendChild(main);
+        if (subText || link) {
+          const sub = document.createElement('span');
+          if (subText) sub.append(subText);
+          if (link) {
+            if (subText) sub.append(' · ');
+            sub.appendChild(link);
+          }
+          text.appendChild(sub);
+        }
+        item.appendChild(text);
+        facts.appendChild(item);
+      };
+      addFact('<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>', dateText, timeText);
+      const format = String(event.format || 'Physical').toLowerCase();
+      const venueName = String(event.venueName || '').trim();
+      const place = String(event.location || '').trim();
+      const venueMain = venueName || place || (format === 'virtual' ? 'Online event' : 'Venue to be announced');
+      // Address parts not already in the venue name, each once ("Ngong Racecourse, Nairobi, Nairobi" → nothing new).
+      const venueSub = [...new Set([...place.split(','), String(event.city || '')].map((part) => part.trim()).filter(Boolean))]
+        .filter((part) => !venueMain.toLowerCase().includes(part.toLowerCase()))
+        .join(', ');
+      let directions = null;
+      if (format !== 'virtual' && (venueName || place)) {
+        directions = document.createElement('a');
+        directions.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([venueName, place, event.city].filter(Boolean).join(', '))}`;
+        directions.target = '_blank';
+        directions.rel = 'noopener noreferrer';
+        directions.textContent = 'Directions';
+        directions.addEventListener('click', () => window.valorTrack?.('directions', { eventId: event.id }));
+      }
+      addFact('<path d="M12 21s7-6.4 7-11.5A7 7 0 0 0 5 9.5C5 14.6 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/>', venueMain, format === 'hybrid' ? [venueSub, 'also online'].filter(Boolean).join(' · ') : venueSub, directions);
+      if (Array.isArray(event.performers) && event.performers.length) {
+        addFact('<circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.6 3.5-5.5 7-5.5s6.2 1.9 7 5.5"/>', event.performers.join(', '), 'Line-up');
+      }
+
+      // Countdown to the start and "Add to calendar", side by side under the date and venue.
+      const timing = document.createElement('div');
+      timing.className = 'event-timing';
+      const countdown = createCountdown(event.startsAt, event.endsAt);
+      const calendarMenu = createCalendarMenu(event, canonical.href);
+      if (countdown) timing.appendChild(countdown);
+      if (calendarMenu && Date.parse(event.endsAt || event.startsAt) > Date.now()) timing.appendChild(calendarMenu);
+      head.append(categories, heading, facts);
+      if (timing.childElementCount) head.appendChild(timing);
+
       const image = document.createElement('img');
       image.className = 'event-detail-poster';
       const apiPoster = event.poster
@@ -794,60 +1078,66 @@
       const posterWrap = document.createElement('div');
       posterWrap.className = 'event-detail-poster-wrap';
       posterWrap.appendChild(image);
-      const tickets = document.createElement('ul');
-      tickets.className = 'event-detail-ticket-list';
-      const priceLabel = document.createElement('div');
-      priceLabel.className = 'event-detail-price';
-      const priceCaption = document.createElement('span');
-      priceCaption.textContent = 'Tickets from';
-      if (event.tickets.length) {
-        const lowestPrice = Math.min(...event.tickets.map((ticket) => Number(ticket.price)));
-        const price = document.createElement('strong');
-        price.textContent = formatTicketPrice(lowestPrice, event.tickets[0].currency);
-        priceLabel.append(priceCaption, price);
+
+      const lowestTicket = event.tickets.slice().sort((left, right) => Number(left.price) - Number(right.price))[0];
+      const lowestLabel = lowestTicket ? formatTicketPrice(lowestTicket.price, lowestTicket.currency) : '';
+      const endTime = Date.parse(event.endsAt || '') || (Date.parse(event.startsAt) + 12 * 3600000);
+      const hasEnded = endTime <= Date.now();
+
+      const side = document.createElement('div');
+      side.className = 'event-detail-side';
+      side.appendChild(head);
+      const ticketBox = document.createElement('section');
+      ticketBox.className = 'event-ticket-box';
+      ticketBox.setAttribute('aria-label', 'Tickets');
+      if (!slug) {
+        const list = document.createElement('ul');
+        list.className = 'event-detail-ticket-list';
+        event.tickets.forEach((ticket) => {
+          const item = document.createElement('li');
+          const name = document.createElement('span');
+          name.textContent = ticket.admits > 1 ? `${ticket.name} (admits ${ticket.admits})` : ticket.name;
+          const amount = document.createElement('strong');
+          amount.textContent = formatTicketPrice(ticket.price, ticket.currency);
+          item.append(name, amount);
+          list.appendChild(item);
+        });
+        const previewNote = document.createElement('p');
+        previewNote.className = 'event-detail-secure-note';
+        previewNote.textContent = 'This is a preview listing. Ticket checkout is available for events published through Valor Africa.';
+        ticketBox.append(list, previewNote);
+      } else if (hasEnded || event.soldOut || !event.tickets.length) {
+        const closed = document.createElement('div');
+        closed.className = 'event-ticket-closed';
+        const title = document.createElement('strong');
+        title.textContent = hasEnded ? 'This event has ended' : event.soldOut ? 'Sold out' : 'Tickets are not on sale yet';
+        const note = document.createElement('p');
+        note.append(hasEnded ? 'Thanks to everyone who came. ' : 'Check back soon, or ');
+        const more = document.createElement('a');
+        more.href = 'events.html';
+        more.textContent = hasEnded ? 'Find your next event' : 'find another great event';
+        note.appendChild(more);
+        closed.append(title, note);
+        ticketBox.appendChild(closed);
       }
-      event.tickets.forEach((ticket) => {
-        const item = document.createElement('li');
-        const name = document.createElement('span');
-        name.textContent = ticket.admits > 1 ? `${ticket.name} (admits ${ticket.admits})` : ticket.name;
-        const amount = document.createElement('strong');
-        amount.textContent = formatTicketPrice(ticket.price, ticket.currency);
-        item.append(name, amount);
-        tickets.appendChild(item);
-      });
-      const bookLink = document.createElement('a');
-      bookLink.className = 'button button-primary event-detail-book';
-      bookLink.href = `${window.location.pathname}${window.location.search}#eventTicketForm`;
-      bookLink.textContent = 'Book tickets';
-      bookLink.addEventListener('click', () => {
-        if (typeof window.valorTrackMeta === 'function') {
-          window.valorTrackMeta('InitiateCheckout', window.valorMetaContent);
-        }
-        window.valorTrack?.('checkout_start', { eventId: event.id });
-      });
-      const secureNote = document.createElement('p');
-      secureNote.className = 'event-detail-secure-note';
-      secureNote.textContent = 'Secure checkout · Free tickets require no payment; paid tickets are confirmed after payment.';
-      // Countdown to the start and "Add to calendar", side by side under the date and venue.
-      const timing = document.createElement('div');
-      timing.className = 'event-timing';
-      const countdown = createCountdown(event.startsAt, event.endsAt);
-      const calendarMenu = createCalendarMenu(event, canonical.href);
-      if (countdown) timing.appendChild(countdown);
-      if (calendarMenu && Date.parse(event.endsAt || event.startsAt) > Date.now()) timing.appendChild(calendarMenu);
-      copy.append(categories, heading, details);
-      if (timing.childElementCount) copy.appendChild(timing);
-      copy.append(priceLabel, tickets);
+      side.appendChild(ticketBox);
+
+      const main = document.createElement('div');
+      main.className = 'event-detail-main';
+      main.appendChild(posterWrap);
       if (slug) {
-        copy.append(bookLink, secureNote);
+        // "Save" (love) and, for ticket holders after the event, rating and review.
+        const feedbackSlot = document.createElement('div');
+        feedbackSlot.className = 'event-feedback-slot';
+        main.appendChild(feedbackSlot);
         // Share the public pre-rendered event page for every published event.
         const shareUrl = canonical.href;
         const shareActions = document.createElement('div');
-        shareActions.className = 'event-card-actions';
+        shareActions.className = 'event-card-actions event-share-row';
         const shareButton = document.createElement('button');
         shareButton.type = 'button';
         shareButton.className = 'event-share-button';
-        shareButton.textContent = 'Share this event';
+        shareButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5M7.5 8 12 3.5 16.5 8"/><path d="M5 12.5V19a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-6.5"/></svg><span>Share</span>';
         const feedback = document.createElement('span');
         feedback.className = 'event-share-feedback';
         feedback.setAttribute('role', 'status');
@@ -870,29 +1160,60 @@
         whatsappLink.href = `https://wa.me/?text=${encodeURIComponent(`Check out ${event.title} on Valor Africa: ${shareUrl}`)}`;
         whatsappLink.target = '_blank';
         whatsappLink.rel = 'noopener noreferrer';
-        whatsappLink.textContent = 'WhatsApp';
+        whatsappLink.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.2-3.6A8 8 0 1 1 8 19z"/><path d="M9 9.5c.3 2.2 2.3 4.2 4.5 4.6l1.1-1.1 1.8.8-.4 1.6c-3.6.4-7.7-3.6-7.3-7.2l1.6-.4.8 1.8z"/></svg><span>WhatsApp</span>';
         shareButton.addEventListener('click', () => window.valorTrack?.('share', { eventId: event.id, value: 'native' }));
         whatsappLink.addEventListener('click', () => window.valorTrack?.('share', { eventId: event.id, value: 'whatsapp' }));
         shareActions.append(shareButton, whatsappLink, feedback);
-        copy.appendChild(shareActions);
-      } else {
-        const previewNote = document.createElement('p');
-        previewNote.className = 'event-detail-secure-note';
-        previewNote.textContent = 'This is a preview listing. Ticket checkout is available for events published through Valor Africa.';
-        copy.appendChild(previewNote);
+        main.appendChild(shareActions);
       }
-      copy.appendChild(description);
+      const paragraphs = String(event.description || '').split(/\r?\n\s*\r?\n/).map((text) => text.trim()).filter(Boolean);
+      if (paragraphs.length) {
+        const about = document.createElement('section');
+        about.className = 'event-detail-about';
+        const aboutTitle = document.createElement('h2');
+        aboutTitle.textContent = 'About this event';
+        const aboutText = document.createElement('div');
+        aboutText.className = 'event-detail-description';
+        paragraphs.forEach((text) => {
+          const paragraph = document.createElement('p');
+          paragraph.textContent = text;
+          aboutText.appendChild(paragraph);
+        });
+        about.append(aboutTitle, aboutText);
+        // Long descriptions start folded so the page stays short; one tap opens the rest.
+        if (paragraphs.join(' ').length > 480) {
+          aboutText.classList.add('is-folded');
+          const more = document.createElement('button');
+          more.type = 'button';
+          more.className = 'event-detail-more';
+          more.textContent = 'Read more';
+          more.setAttribute('aria-expanded', 'false');
+          more.addEventListener('click', () => {
+            const open = aboutText.classList.toggle('is-folded') === false;
+            more.textContent = open ? 'Show less' : 'Read more';
+            more.setAttribute('aria-expanded', String(open));
+          });
+          about.appendChild(more);
+        }
+        main.appendChild(about);
+      }
+
       const layout = document.createElement('div');
       layout.className = 'event-detail-layout';
-      layout.append(posterWrap, copy);
+      layout.append(main, side);
       root.replaceChildren(layout);
       if (slug) {
         loadPublicEventReviews(event);
         loadEventFeedback(event);
         recordEventView(event);
       }
-      if (!slug) return;
       const form = document.getElementById('eventTicketForm');
+      if (!slug || ticketBox.childElementCount || !form) {
+        form?.setAttribute('hidden', '');
+        return;
+      }
+      // The checkout form lives in the ticket box, right under the date and venue.
+      ticketBox.append(form, document.getElementById('pageFeedback'));
       const select = form.elements.ticketType;
       const isMovieListing = /movie|cinema|film/i.test(`${event.category || ''} ${event.tags?.join(' ') || ''}`);
       // Seated movie screenings sell one seat per ticket, so group tickets are not offered there.
@@ -901,6 +1222,8 @@
         ticket.name
       )));
       form.hidden = false;
+      const ticketUi = enhanceTicketForm(form, event);
+      createBuyBar(event, form, ticketUi.markStarted);
       const giftFields = document.getElementById('giftFields');
       const deliveryRadios = form.querySelectorAll('[name="deliveryType"]');
       const updateGiftFields = () => {
@@ -1363,6 +1686,7 @@
       select.addEventListener('change', updatePaymentFields);
       form.elements.quantity.addEventListener('input', updatePaymentFields);
       updatePaymentFields();
+      ticketUi.sync();
       form.addEventListener('submit', async (submitEvent) => {
         submitEvent.preventDefault();
         const button = form.querySelector('[type=submit]');
