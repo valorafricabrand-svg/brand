@@ -352,6 +352,119 @@
     return article;
   }
 
+  // Homepage "Upcoming events": the organizer's poster shown whole, then the name, venue, date
+  // and one button. The frame takes the poster's own shape (between a tall 2:3 and a wide 4:3),
+  // so nothing is cropped or stretched; any space left in a taller row is filled by a soft,
+  // blurred copy of the same poster.
+  const POSTER_FALLBACK = 'images/events/valor-event-default.jpg';
+  const clampRatio = (ratio) => Math.min(4 / 3, Math.max(2 / 3, ratio));
+  const posterDate = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Africa/Nairobi' });
+  const posterTime = new Intl.DateTimeFormat('en-KE', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Africa/Nairobi' });
+  const svgIcon = (paths) => `<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">${paths}</svg>`;
+  const PIN_ICON = svgIcon('<path d="M8 14.5s5-4.6 5-8.5A5 5 0 0 0 3 6c0 3.9 5 8.5 5 8.5Z" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="8" cy="6" r="1.7" fill="none" stroke="currentColor" stroke-width="1.4"/>');
+  const CALENDAR_ICON = svgIcon('<rect x="2.2" y="3.2" width="11.6" height="10.6" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2.2 6.6h11.6M5.3 1.8v2.6M10.7 1.8v2.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M5 9.2h1.4M7.3 9.2h1.4M9.6 9.2H11M5 11.4h1.4M7.3 11.4h1.4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>');
+  const TICKET_ICON = svgIcon('<path d="M2 5.2V3.6h12v1.6a1.7 1.7 0 0 0 0 3.4v1.6H2V8.6a1.7 1.7 0 0 0 0-3.4Z" transform="translate(0 1.4)" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>');
+
+  function lowestPriceLabel(event) {
+    const prices = (Array.isArray(event.tickets) ? event.tickets : [])
+      .map((ticket) => ({ price: Number(ticket.price), currency: ticket.currency || 'KES' }))
+      .filter((ticket) => Number.isFinite(ticket.price) && ticket.price >= 0)
+      .sort((left, right) => left.price - right.price);
+    if (!prices.length) return '';
+    if (prices[0].price === 0) return prices.length > 1 ? 'Free entry available' : 'Free entry';
+    return `${prices.length > 1 ? 'From ' : ''}${formatMoney(prices[0].price, prices[0].currency)}`;
+  }
+
+  function createPosterCard(event, index = Infinity) {
+    const article = document.createElement('article');
+    article.className = 'event-card poster-card';
+    article.dataset.eventId = event.id;
+    article.dataset.category = event.category;
+
+    const media = document.createElement('div');
+    media.className = 'event-poster poster-card-media';
+    const posterLink = document.createElement('a');
+    posterLink.className = 'event-poster-link';
+    posterLink.setAttribute('aria-label', `View details for ${event.title}`);
+    setEventDetailsLink(posterLink, event);
+
+    const image = document.createElement('img');
+    image.alt = `${event.title} event poster`;
+    image.decoding = 'async';
+    image.loading = index < 4 ? 'eager' : 'lazy';
+    if (index < 2) image.fetchPriority = 'high';
+    const fit = () => {
+      if (!image.naturalWidth || !image.naturalHeight) return;
+      media.style.setProperty('--poster-ratio', String(clampRatio(image.naturalWidth / image.naturalHeight)));
+      media.classList.add('is-loaded');
+    };
+    image.addEventListener('load', fit);
+    // A broken or missing poster falls back to the Valor artwork once, never a blank box.
+    image.addEventListener('error', () => {
+      if (image.dataset.fallback) return;
+      image.dataset.fallback = 'true';
+      image.src = POSTER_FALLBACK;
+      media.style.setProperty('--poster-backdrop', `url("${POSTER_FALLBACK}")`);
+    });
+    const source = safeUrl(event.poster, POSTER_FALLBACK);
+    media.style.setProperty('--poster-backdrop', `url(${JSON.stringify(source)})`);
+    image.src = source;
+    if (image.complete) fit();
+    posterLink.appendChild(image);
+    media.appendChild(posterLink);
+    createEventFavoriteButton(media, event);
+
+    if (event.earlyBirdEnds && new Date(event.earlyBirdEnds).getTime() > Date.now()) {
+      const earlyBird = document.createElement('span');
+      earlyBird.className = 'poster-badge';
+      earlyBird.textContent = '⚡ Early bird';
+      media.appendChild(earlyBird);
+    }
+    const promotion = promotedEvents.find((promoted) => promoted.id === event.id);
+    if (promotion) {
+      const sponsored = document.createElement('span');
+      sponsored.className = `poster-sponsored-badge poster-sponsored-badge-${promotion.adPlacement || 'listing'}`;
+      sponsored.textContent = promotion.adPlacement === 'premium' ? '★ PREMIUM' : 'SPONSORED';
+      media.appendChild(sponsored);
+    }
+
+    const body = document.createElement('div');
+    body.className = 'poster-card-body';
+    const heading = document.createElement('h3');
+    heading.className = 'poster-card-title';
+    heading.title = event.title;
+    const titleLink = document.createElement('a');
+    setEventDetailsLink(titleLink, event);
+    titleLink.textContent = event.title;
+    heading.appendChild(titleLink);
+
+    const line = (className, icon, text) => {
+      const row = document.createElement('p');
+      row.className = `poster-card-line ${className}`;
+      row.innerHTML = icon;
+      const label = document.createElement('span');
+      label.textContent = text;
+      row.appendChild(label);
+      return row;
+    };
+    const venue = [event.venueName, event.location, event.city].map((part) => String(part || '').trim()).find(Boolean) || 'Venue to be announced';
+    const starts = new Date(event.startsAt);
+    const when = Number.isNaN(starts.getTime()) ? 'Date to be announced' : `${posterDate.format(starts)} · ${posterTime.format(starts)}`;
+    body.append(heading, line('is-venue', PIN_ICON, venue), line('is-date', CALENDAR_ICON, when));
+    const price = lowestPriceLabel(event);
+    if (price) body.appendChild(line('is-price', TICKET_ICON, price));
+
+    const buy = document.createElement('a');
+    setEventDetailsLink(buy, event);
+    buy.className = 'poster-card-button';
+    buy.textContent = 'Get tickets';
+    buy.setAttribute('aria-label', `Get tickets for ${event.title}`);
+    body.appendChild(buy);
+
+    article.append(media, body);
+    return article;
+  }
+
   function setEventDetailsLink(link, event) {
     link.href = event.slug
       ? `event/${encodeURIComponent(event.slug)}/`
@@ -596,9 +709,11 @@
 
   function renderEvents(container, list) {
     if (!container) return;
-    const cards = list.map((event, index) => createEventCard(event, container.id === 'featuredEvents' ? index : Infinity));
-    if (container.id === 'featuredEvents') {
-      cards.splice(Math.min(2, cards.length), 0, createSponsoredAdRail());
+    const homepage = container.id === 'featuredEvents';
+    const cards = list.map((event, index) => (homepage ? createPosterCard(event, index) : createEventCard(event)));
+    if (homepage) {
+      // After the first full row of four (two rows on phones), so it never leaves a gap.
+      cards.splice(Math.min(4, cards.length), 0, createSponsoredAdRail());
     } else if (container.id === 'allEvents' && list.length >= 8) {
       cards.splice(Math.min(8, cards.length), 0, createSponsoredEventsRail());
     }
