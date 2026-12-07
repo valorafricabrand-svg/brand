@@ -22,7 +22,7 @@ const SITE = 'https://valorafrica.co.ke';
 const API = (process.env.EVENTS_API_BASE || 'https://valor-events-api-odp2.onrender.com').replace(/\/$/, '');
 const TZ = 'Africa/Nairobi';
 const DEFAULT_IMAGE = `${SITE}/images/events/valor-event-default.jpg`;
-const ASSET_VERSION = 'checkout-1';
+const ASSET_VERSION = 'cards-2';
 
 const CITIES = ['Nairobi', 'Mombasa', 'Kisumu', 'Nakuru', 'Eldoret', 'Naivasha', 'Nyeri', 'Kitale', 'Malindi'];
 const CATEGORIES = [
@@ -181,18 +181,32 @@ const FOOTER = `  <footer class="site-footer">
     <div class="wrap footer-bottom"><p>© 2026 Valor Africa Events</p><a href="index.html">Back to home <span aria-hidden="true">↑</span></a></div>
   </footer>`;
 
+// The poster card used on the homepage (scripts/events.js createPosterCard), as plain HTML:
+// the whole poster, then the name, venue, date and one button. The frame is a 4:5 poster shape;
+// posters of another shape sit whole inside it on a blurred copy of themselves.
+const CARD_ICONS = {
+  pin: '<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M8 14.5s5-4.6 5-8.5A5 5 0 0 0 3 6c0 3.9 5 8.5 5 8.5Z" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="8" cy="6" r="1.7" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>',
+  calendar: '<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><rect x="2.2" y="3.2" width="11.6" height="10.6" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2.2 6.6h11.6M5.3 1.8v2.6M10.7 1.8v2.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>',
+  ticket: '<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M2 5.2V3.6h12v1.6a1.7 1.7 0 0 0 0 3.4v1.6H2V8.6a1.7 1.7 0 0 0 0-3.4Z" transform="translate(0 1.4)" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>'
+};
+const cardDate = (iso) => {
+  const day = fmt(iso, { weekday: 'short', day: 'numeric', month: 'short' });
+  const time = timeOfDay(iso);
+  // A midnight start is almost always an organizer who skipped the time.
+  return /^12:00\s?am$/i.test(time.replace(/ /g, ' ')) ? day : `${day} · ${time}`;
+};
+
 function eventCard(event) {
-  const prices = (event.tickets || []).slice(0, 3).map((t) =>
-    `<span class="price-row"><span>${esc(t.name)}${t.admits > 1 ? ` (admits ${t.admits})` : ''}</span><strong>${esc(price(t.price, t.currency))}</strong></span>`).join('');
-  return `<article class="event-card">
-          <div class="event-poster"><a class="event-poster-link" href="${eventPath(event)}" aria-label="View details for ${esc(event.title)}"><img src="${esc(fastPosterUrl(event))}" alt="${esc(event.title)} event poster" loading="lazy" decoding="async"></a>
-            <span class="poster-date">${dayNum(event.startsAt)}<small>${monthShort(event.startsAt)}</small></span></div>
-          <div class="event-card-body">
-            <h3><a href="${eventPath(event)}">${esc(event.title)}</a></h3>
-            <p class="event-meta"><span>${esc(placeLine(event))}</span></p>
-            <p class="event-countdown">${esc(longDate(event.startsAt))} · ${esc(timeOfDay(event.startsAt))}</p>
-            <div class="event-prices">${prices}</div>
-            <a class="ticket-link" href="${eventPath(event)}"><span aria-hidden="true">▣</span> Get tickets</a>
+  const poster = fastPosterUrl(event);
+  const summary = priceSummary(event);
+  return `<article class="event-card poster-card">
+          <div class="event-poster poster-card-media" style="--poster-backdrop:url(&quot;${esc(poster)}&quot;)"><a class="event-poster-link" href="${eventPath(event)}" aria-label="View details for ${esc(event.title)}"><img src="${esc(poster)}" alt="${esc(event.title)} event poster" loading="lazy" decoding="async"></a></div>
+          <div class="poster-card-body">
+            <h3 class="poster-card-title"><a href="${eventPath(event)}">${esc(event.title)}</a></h3>
+            <p class="poster-card-line is-venue">${CARD_ICONS.pin}<span>${esc(placeLine(event))}</span></p>
+            <p class="poster-card-line is-date">${CARD_ICONS.calendar}<span><time datetime="${esc(event.startsAt)}">${esc(cardDate(event.startsAt))}</time></span></p>
+            ${summary ? `<p class="poster-card-line is-price">${CARD_ICONS.ticket}<span>${esc(summary)}</span></p>` : ''}
+            <a class="poster-card-button" href="${eventPath(event)}" aria-label="Get tickets for ${esc(event.title)}">Get tickets</a>
           </div>
         </article>`;
 }
@@ -296,7 +310,7 @@ function eventStaticBody(event, now, related, pages) {
     </div>`,
     after: `<section class="seo-related" aria-labelledby="seoRelatedHeading">
       <h2 id="seoRelatedHeading">${city ? `More events in ${esc(city)}` : 'More upcoming events in Kenya'}</h2>
-      ${related.length ? `<div class="event-grid">
+      ${related.length ? `<div class="event-grid poster-grid">
         ${related.map(eventCard).join('\n        ')}
       </div>` : '<p><a href="events.html">Browse all upcoming events</a></p>'}
     </section>
@@ -424,10 +438,10 @@ ${HEADER}
     <p class="seo-landing-intro">${esc(page.intro)}</p>
     <p class="seo-landing-count">${list.length ? `${list.length} upcoming ${list.length === 1 ? 'event' : 'events'} listed` : esc(page.emptyText)}</p>
     ${landingAnswer(page)}
-    ${list.length ? `<div class="event-grid">
+    ${list.length ? `<div class="event-grid poster-grid">
         ${list.map(eventCard).join('\n        ')}
     </div>` : fallback.length ? `<h2>Coming up next in Kenya</h2>
-    <div class="event-grid">
+    <div class="event-grid poster-grid">
         ${fallback.map(eventCard).join('\n        ')}
     </div>` : '<p><a href="events.html">Browse all events</a></p>'}
     <section class="seo-landing-about">
