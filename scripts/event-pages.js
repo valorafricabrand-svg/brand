@@ -16,6 +16,227 @@
     element.classList.add('error');
   }
 
+  // ---------- "page could not load" scene ----------
+  // An original illustration: the Valor bull straining against a giant event ticket. Pure SVG + CSS
+  // animation (styles/events.css, .load-problem), so it works even when nothing else loads.
+  const BULL_SCENE = `<svg class="bull-scene" viewBox="0 0 340 210" role="img" aria-label="A bull pushing hard against a giant event ticket that will not budge">
+    <ellipse class="bull-ground-shadow" cx="170" cy="188" rx="150" ry="9"/>
+    <g class="bull-dust">
+      <circle cx="58" cy="182" r="7"/><circle cx="44" cy="178" r="5"/><circle cx="70" cy="184" r="4"/>
+    </g>
+    <g class="bull-ticket">
+      <rect x="222" y="54" width="100" height="128" rx="12"/>
+      <circle class="bull-ticket-notch" cx="222" cy="118" r="10"/><circle class="bull-ticket-notch" cx="322" cy="118" r="10"/>
+      <line class="bull-ticket-perf" x1="236" y1="118" x2="308" y2="118"/>
+      <text x="272" y="88" text-anchor="middle" class="bull-ticket-small">ADMIT ONE</text>
+      <text x="272" y="108" text-anchor="middle" class="bull-ticket-big">VALOR</text>
+      <text x="272" y="146" text-anchor="middle" class="bull-ticket-small">YOUR EVENT</text>
+      <rect class="bull-ticket-code" x="252" y="154" width="40" height="14" rx="2"/>
+    </g>
+    <g class="bull">
+      <path class="bull-tail" d="M62 112c-16 4-22 18-20 34" />
+      <ellipse class="bull-tail-tuft" cx="42" cy="150" rx="6" ry="9"/>
+      <g class="bull-leg bull-leg-back-far"><rect x="78" y="140" width="15" height="40" rx="7"/><rect class="bull-hoof" x="77" y="174" width="17" height="8" rx="3"/></g>
+      <g class="bull-leg bull-leg-front-far"><rect x="160" y="140" width="15" height="40" rx="7"/><rect class="bull-hoof" x="159" y="174" width="17" height="8" rx="3"/></g>
+      <path class="bull-body" d="M60 120c0-26 26-42 62-42 22 0 36-8 58-6 26 2 34 20 32 40-2 22-18 34-44 36H96c-22 0-36-10-36-28z"/>
+      <path class="bull-belly" d="M92 140c18 8 58 8 82 0" />
+      <g class="bull-leg bull-leg-back"><rect x="92" y="142" width="16" height="40" rx="7"/><rect class="bull-hoof" x="91" y="176" width="18" height="8" rx="3"/></g>
+      <g class="bull-leg bull-leg-front"><rect x="176" y="142" width="16" height="40" rx="7"/><rect class="bull-hoof" x="175" y="176" width="18" height="8" rx="3"/></g>
+      <g class="bull-head">
+        <path class="bull-horn" d="M196 92c-4-14 2-26 14-30-6 10-6 18-2 26z"/>
+        <path class="bull-horn" d="M214 96c4-12 14-18 26-16-10 4-16 10-18 20z"/>
+        <path class="bull-face" d="M190 98c12-8 34-6 38 10 3 12 2 26-4 34-6 7-20 8-30 2-10-6-14-20-12-32 1-6 3-11 8-14z"/>
+        <ellipse class="bull-muzzle" cx="214" cy="140" rx="14" ry="10"/>
+        <circle class="bull-nostril" cx="209" cy="140" r="2"/><circle class="bull-nostril" cx="219" cy="140" r="2"/>
+        <path class="bull-ring" d="M208 148a6 6 0 0 0 12 0"/>
+        <ellipse class="bull-ear" cx="190" cy="104" rx="9" ry="5" transform="rotate(-25 190 104)"/>
+        <circle class="bull-eye" cx="206" cy="114" r="3.2"/>
+        <path class="bull-brow" d="M200 107l11 3"/>
+        <path class="bull-sweat" d="M232 104c3 5 4 8 2 10s-5 1-5-2 1-5 3-8z"/>
+      </g>
+    </g>
+    <g class="bull-steam"><circle cx="236" cy="150" r="3"/><circle cx="242" cy="146" r="2"/></g>
+  </svg>`;
+
+  // Builds the problem card. compact: a slim notice placed above content that is already on the page.
+  function loadProblem({ title, message, compact = false }) {
+    const card = document.createElement('section');
+    card.className = `load-problem${compact ? ' is-compact' : ''}`;
+    card.setAttribute('role', 'alert');
+    const art = document.createElement('div');
+    art.className = 'load-problem-art';
+    art.innerHTML = BULL_SCENE;
+    const text = document.createElement('div');
+    text.className = 'load-problem-text';
+    const heading = document.createElement(compact ? 'p' : 'h1');
+    heading.className = 'load-problem-title';
+    heading.textContent = title;
+    const body = document.createElement('p');
+    body.className = 'load-problem-message';
+    body.textContent = message;
+    const actions = document.createElement('div');
+    actions.className = 'load-problem-actions';
+    const retry = document.createElement('button');
+    retry.type = 'button';
+    retry.className = 'button button-primary';
+    retry.innerHTML = '<span aria-hidden="true">↻</span> Try again';
+    retry.addEventListener('click', () => window.location.reload());
+    const browse = document.createElement('a');
+    browse.className = 'button secondary';
+    browse.href = 'events.html';
+    browse.textContent = 'Browse events';
+    actions.append(retry, browse);
+    text.append(heading, body, actions);
+    card.append(art, text);
+    return card;
+  }
+
+  // ---------- countdown ----------
+  // Live days/hours/minutes/seconds to the start; "Happening now" while it runs; "ended" after.
+  function createCountdown(startsAt, endsAt) {
+    const start = Date.parse(startsAt);
+    if (!Number.isFinite(start)) return null;
+    const parsedEnd = Date.parse(endsAt);
+    const end = Number.isFinite(parsedEnd) && parsedEnd > start ? parsedEnd : start + 3 * 60 * 60 * 1000;
+    const wrap = document.createElement('div');
+    wrap.className = 'event-countdown-timer';
+    const units = [['days', 86400], ['hours', 3600], ['minutes', 60], ['seconds', 1]].map(([label, size]) => {
+      const box = document.createElement('div');
+      box.className = 'event-countdown-unit';
+      const value = document.createElement('strong');
+      const caption = document.createElement('span');
+      caption.textContent = label;
+      box.append(value, caption);
+      return { box, value, size, label };
+    });
+    const status = document.createElement('p');
+    status.className = 'event-countdown-status';
+    let lastSpoken = '';
+    let timer = 0;
+    const render = () => {
+      if (!wrap.isConnected && timer) { window.clearInterval(timer); return; }
+      const now = Date.now();
+      if (now >= end) {
+        wrap.className = 'event-countdown-timer is-ended';
+        status.textContent = 'This event has ended';
+        wrap.replaceChildren(status);
+        window.clearInterval(timer);
+        return;
+      }
+      if (now >= start) {
+        wrap.className = 'event-countdown-timer is-live';
+        status.innerHTML = '<span class="event-countdown-live-dot" aria-hidden="true"></span> Happening now';
+        wrap.replaceChildren(status);
+        return;
+      }
+      let left = Math.floor((start - now) / 1000);
+      units.forEach((unit) => {
+        const amount = Math.floor(left / unit.size);
+        left -= amount * unit.size;
+        unit.value.textContent = String(amount).padStart(2, '0');
+        unit.amount = amount;
+      });
+      if (!units[0].box.isConnected) wrap.replaceChildren(...units.map((unit) => unit.box));
+      // Screen readers hear the time left once a minute, not every second.
+      const spoken = `Starts in ${units[0].amount} days, ${units[1].amount} hours and ${units[2].amount} minutes`;
+      if (spoken !== lastSpoken) { lastSpoken = spoken; wrap.setAttribute('aria-label', spoken); }
+    };
+    wrap.setAttribute('role', 'timer');
+    render();
+    timer = window.setInterval(render, 1000);
+    return wrap;
+  }
+
+  // ---------- add to calendar ----------
+  const calendarStamp = (time) => new Date(time).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+  const icsText = (value) => String(value || '')
+    .replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+  // iCalendar lines are folded at 75 bytes; a continuation line starts with a space.
+  const foldIcsLine = (line) => {
+    const out = [];
+    let current = '';
+    let bytes = 0;
+    for (const char of line) {
+      const size = new TextEncoder().encode(char).length;
+      if (bytes + size > (out.length ? 74 : 75)) { out.push(current); current = ''; bytes = 0; }
+      current += char;
+      bytes += size;
+    }
+    out.push(current);
+    return out.join('\r\n ');
+  };
+
+  function createCalendarMenu(event, pageUrl) {
+    const start = Date.parse(event.startsAt);
+    if (!Number.isFinite(start)) return null;
+    const parsedEnd = Date.parse(event.endsAt);
+    const end = Number.isFinite(parsedEnd) && parsedEnd > start ? parsedEnd : start + 3 * 60 * 60 * 1000;
+    const format = String(event.format || '').toLowerCase();
+    // The location text often already contains the venue and city; add each only when it is missing.
+    const place = [event.location, event.venueName, event.city].reduce((text, part) => {
+      const value = String(part || '').trim();
+      return !value || text.toLowerCase().includes(value.toLowerCase()) ? text : (text ? `${text}, ${value}` : value);
+    }, '');
+    const location = format === 'virtual' ? pageUrl : place;
+    const summary = String(event.description || '').trim();
+    const details = `${summary.length > 400 ? `${summary.slice(0, 397)}…` : summary}${summary ? '\n\n' : ''}Tickets and details: ${pageUrl}`;
+
+    const menu = document.createElement('details');
+    menu.className = 'event-calendar-menu';
+    const toggle = document.createElement('summary');
+    toggle.className = 'event-calendar-toggle';
+    toggle.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg><span>Add to calendar</span>';
+    const list = document.createElement('div');
+    list.className = 'event-calendar-options';
+    const option = (label, href, extra = {}) => {
+      const link = document.createElement('a');
+      link.className = 'event-calendar-option';
+      link.href = href;
+      link.textContent = label;
+      Object.assign(link, extra);
+      link.addEventListener('click', () => {
+        window.valorTrack?.('add_to_calendar', { eventId: event.id, value: label });
+        menu.open = false;
+      });
+      return link;
+    };
+    const google = new URL('https://calendar.google.com/calendar/render');
+    google.search = new URLSearchParams({
+      action: 'TEMPLATE', text: event.title, dates: `${calendarStamp(start)}/${calendarStamp(end)}`, details, location
+    }).toString();
+    const outlook = new URL('https://outlook.live.com/calendar/0/action/compose');
+    outlook.search = new URLSearchParams({
+      path: '/calendar/action/compose', rru: 'addevent', subject: event.title,
+      startdt: new Date(start).toISOString(), enddt: new Date(end).toISOString(), body: details, location
+    }).toString();
+    const ics = [
+      'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Valor Africa Events//Event calendar//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+      'BEGIN:VEVENT',
+      `UID:${icsText(event.id || event.slug || calendarStamp(start))}@valorafrica.co.ke`,
+      `DTSTAMP:${calendarStamp(Date.now())}`,
+      `DTSTART:${calendarStamp(start)}`,
+      `DTEND:${calendarStamp(end)}`,
+      `SUMMARY:${icsText(event.title)}`,
+      `DESCRIPTION:${icsText(details)}`,
+      location ? `LOCATION:${icsText(location)}` : '',
+      `URL:${icsText(pageUrl)}`,
+      'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsText(`Tomorrow: ${event.title}`)}`, 'TRIGGER:-P1D', 'END:VALARM',
+      'END:VEVENT', 'END:VCALENDAR'
+    ].filter(Boolean).map(foldIcsLine).join('\r\n');
+    const fileName = `${String(event.slug || event.title || 'event').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'event'}.ics`;
+    const icsOption = option('Apple / other calendar (.ics)', `data:text/calendar;charset=utf-8,${encodeURIComponent(ics)}`, { download: fileName });
+    list.append(
+      option('Google Calendar', google.href, { target: '_blank', rel: 'noopener noreferrer' }),
+      option('Outlook', outlook.href, { target: '_blank', rel: 'noopener noreferrer' }),
+      icsOption
+    );
+    menu.append(toggle, list);
+    // Close when clicking elsewhere or pressing Escape.
+    document.addEventListener('click', (clickEvent) => { if (menu.open && !menu.contains(clickEvent.target)) menu.open = false; });
+    menu.addEventListener('keydown', (keyEvent) => { if (keyEvent.key === 'Escape' && menu.open) { menu.open = false; toggle.focus(); } });
+    return menu;
+  }
+
   function createLoveButton(loved) {
     const loveButton = document.createElement('button');
     loveButton.type = 'button';
@@ -607,7 +828,16 @@
       const secureNote = document.createElement('p');
       secureNote.className = 'event-detail-secure-note';
       secureNote.textContent = 'Secure checkout · Free tickets require no payment; paid tickets are confirmed after payment.';
-      copy.append(categories, heading, details, priceLabel, tickets);
+      // Countdown to the start and "Add to calendar", side by side under the date and venue.
+      const timing = document.createElement('div');
+      timing.className = 'event-timing';
+      const countdown = createCountdown(event.startsAt, event.endsAt);
+      const calendarMenu = createCalendarMenu(event, canonical.href);
+      if (countdown) timing.appendChild(countdown);
+      if (calendarMenu && Date.parse(event.endsAt || event.startsAt) > Date.now()) timing.appendChild(calendarMenu);
+      copy.append(categories, heading, details);
+      if (timing.childElementCount) copy.appendChild(timing);
+      copy.append(priceLabel, tickets);
       if (slug) {
         copy.append(bookLink, secureNote);
         // Share the public pre-rendered event page for every published event.
@@ -1208,10 +1438,35 @@
         button.disabled = false;
       });
     } catch (error) {
+      // A failure after the event was drawn (e.g. while setting up the ticket form) must not wipe it.
+      if (root.querySelector('.event-detail-layout')) {
+        console.error('Event page setup failed after the event loaded:', error);
+        return;
+      }
+      const offline = /could not connect|failed to fetch|network/i.test(error.message) || navigator.onLine === false;
+      // Pre-rendered /event/<slug>/ pages already show the event: keep that, add a slim notice above
+      // it, and keep the page indexable (a brief API outage during a crawl must not drop it).
+      const prerendered = root.querySelector('.seo-event');
+      if (prerendered) {
+        root.querySelector('.load-problem')?.remove();
+        root.prepend(loadProblem({
+          compact: true,
+          title: offline ? 'Live tickets are taking a breather' : 'Live ticket details could not load',
+          message: offline
+            ? 'Our bull is pushing hard, but the ticket service is not answering. The event details below are from our last update. Try again in a moment.'
+            : `${error.message} The event details below are from our last update.`
+        }));
+        return;
+      }
       const robots = document.head.querySelector('meta[name="robots"]');
       if (robots) robots.content = 'noindex, nofollow';
-      root.textContent = error.message;
-      root.classList.add('error');
+      root.classList.remove('error');
+      root.replaceChildren(loadProblem({
+        title: offline ? 'This page is stuck' : 'We could not load this event',
+        message: offline
+          ? 'Even our strongest bull could not push it through. Check your connection, then try again.'
+          : `${error.message} Our bull is still pushing. Try again, or find another great event.`
+      }));
     }
   }
 

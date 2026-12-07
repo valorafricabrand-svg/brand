@@ -53,6 +53,102 @@ img { display: block; max-width: 100%; }
 .event-detail-fact { display: grid; gap: 3px; padding: 13px 0; border-bottom: 1px solid #e7e7e4; }
 .event-detail-fact span, .event-detail-price > span { color: var(--muted); font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
 .event-detail-fact strong { color: var(--ink); font-size: 16px; font-weight: 600; }
+/* Countdown to the event and "Add to calendar" (scripts/event-pages.js) */
+.event-timing { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin: -10px 0 24px; }
+.event-countdown-timer { display: flex; gap: 8px; }
+.event-countdown-unit { display: grid; min-width: 64px; justify-items: center; padding: 10px 6px 8px; border-radius: 11px; color: #fff; background: linear-gradient(160deg, #0b6751, #073b32); box-shadow: 0 8px 18px rgba(7,59,50,.18); }
+.event-countdown-unit strong { color: var(--yellow); font: 800 25px/1 Manrope, sans-serif; font-variant-numeric: tabular-nums; }
+.event-countdown-unit span { margin-top: 5px; color: #d6f3e5; font-size: 9px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+.event-countdown-status { display: inline-flex; align-items: center; gap: 8px; margin: 0; padding: 9px 14px; border-radius: 999px; font-size: 13px; font-weight: 800; }
+.is-live .event-countdown-status { color: #075b44; background: #e3f7ee; }
+.is-ended .event-countdown-status { color: #5b6676; background: #eef1f4; }
+.event-countdown-live-dot { width: 9px; height: 9px; border-radius: 50%; background: #e0384b; box-shadow: 0 0 0 0 rgba(224,56,75,.5); animation: live-dot 1.6s ease-out infinite; }
+@keyframes live-dot { 70% { box-shadow: 0 0 0 9px rgba(224,56,75,0); } 100% { box-shadow: 0 0 0 0 rgba(224,56,75,0); } }
+.event-calendar-menu { position: relative; }
+.event-calendar-toggle { display: inline-flex; min-height: 44px; align-items: center; gap: 8px; padding: 0 15px; border: 1px solid #cfe3da; border-radius: 10px; color: var(--green-dark); background: #fff; font-size: 14px; font-weight: 800; cursor: pointer; list-style: none; }
+.event-calendar-toggle::-webkit-details-marker { display: none; }
+.event-calendar-toggle:hover, .event-calendar-menu[open] .event-calendar-toggle { border-color: var(--green); background: #effaf4; }
+.event-calendar-toggle svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.event-calendar-options { position: absolute; z-index: 20; top: calc(100% + 6px); left: 0; display: grid; min-width: 240px; padding: 6px; border: 1px solid #e3e8ee; border-radius: 12px; background: #fff; box-shadow: 0 16px 36px rgba(15,30,45,.16); }
+.event-calendar-option { padding: 10px 12px; border-radius: 8px; color: #243447; font-size: 14px; font-weight: 700; }
+.event-calendar-option:hover, .event-calendar-option:focus-visible { color: var(--green-dark); background: #effaf4; }
+@media (max-width: 520px) {
+  .event-countdown-timer { gap: 6px; }
+  .event-countdown-unit { min-width: 56px; padding: 8px 4px 7px; }
+  .event-countdown-unit strong { font-size: 21px; }
+  .event-calendar-options { min-width: 220px; }
+}
+
+/* "Page could not load": the Valor bull pushing a giant ticket (scripts/event-pages.js) */
+.load-problem { display: grid; max-width: 640px; justify-items: center; gap: 6px; margin: 0 auto; padding: 34px 18px 40px; text-align: center; }
+.load-problem-art { width: min(380px, 92%); }
+.bull-scene { display: block; width: 100%; height: auto; overflow: visible; }
+.load-problem-title { margin: 4px 0 6px; color: var(--ink); font: 800 clamp(26px, 4vw, 36px)/1.1 Manrope, sans-serif; letter-spacing: -.02em; }
+.load-problem-message { max-width: 520px; margin: 0 auto 18px; color: var(--muted); font-size: 16px; line-height: 1.55; }
+.load-problem-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.load-problem-actions .button { width: auto; flex: 0 0 auto; margin: 0; }
+.load-problem.is-compact { grid-template-columns: 128px minmax(0, 1fr); max-width: none; align-items: center; justify-items: start; gap: 14px; margin: 0 0 20px; padding: 12px 16px; border: 1px solid #f1dba6; border-radius: 14px; text-align: left; background: #fffaf0; }
+.is-compact .load-problem-art { width: 128px; }
+.is-compact .load-problem-title { margin: 0 0 3px; font-size: 16px; letter-spacing: 0; }
+.is-compact .load-problem-message { margin: 0 0 10px; font-size: 13px; }
+.is-compact .load-problem-actions { justify-content: flex-start; }
+.is-compact .button { min-height: 36px; padding: 7px 13px; font-size: 13px; }
+@media (max-width: 520px) {
+  .load-problem.is-compact { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+  .is-compact .load-problem-actions { justify-content: center; }
+}
+.bull-ground-shadow { fill: #e6e9ee; }
+.bull-ticket rect:first-child { fill: var(--yellow); stroke: #e2ad2a; stroke-width: 2; }
+.bull-ticket-notch { fill: #fff; }
+.is-compact .bull-ticket-notch { fill: #fffaf0; }
+.bull-ticket-perf { stroke: #0b5e45; stroke-width: 2; stroke-dasharray: 5 5; }
+.bull-ticket-small { fill: #0b5e45; font: 800 9px Manrope, sans-serif; letter-spacing: .14em; }
+.bull-ticket-big { fill: #073b32; font: 900 20px Manrope, sans-serif; letter-spacing: .04em; }
+.bull-ticket-code { fill: #073b32; }
+.bull-body, .bull-face, .bull-leg rect:first-child { fill: #3b2b22; }
+.bull-leg-back-far rect:first-child, .bull-leg-front-far rect:first-child { fill: #2a1e18; }
+.bull-belly { fill: none; stroke: #4c392d; stroke-width: 3; stroke-linecap: round; }
+.bull-hoof { fill: #17110e; }
+.bull-tail { fill: none; stroke: #3b2b22; stroke-width: 5; stroke-linecap: round; }
+.bull-tail-tuft { fill: #2a1e18; }
+.bull-horn { fill: #f4e7cb; stroke: #d9c39a; stroke-width: 1.5; }
+.bull-muzzle { fill: #c98e78; }
+.bull-nostril { fill: #5a3328; }
+.bull-ring { fill: none; stroke: var(--yellow); stroke-width: 3; stroke-linecap: round; }
+.bull-ear { fill: #4a372b; }
+.bull-eye { fill: #fff; }
+.bull-brow { stroke: #f4e7cb; stroke-width: 2.4; stroke-linecap: round; }
+.bull-sweat { fill: #7cc4f0; }
+.bull-dust circle { fill: #d9ccb8; }
+.bull-steam circle { fill: #c9d3dc; }
+/* The push: the bull leans in, legs dig, the ticket barely budges, dust and steam puff. */
+.bull, .bull-head, .bull-leg, .bull-tail, .bull-tail-tuft, .bull-ticket, .bull-dust circle, .bull-steam circle, .bull-sweat { transform-box: view-box; }
+.bull { animation: bull-lean 1.6s ease-in-out infinite; }
+.bull-head { transform-origin: 196px 122px; animation: bull-shove 1.6s ease-in-out infinite; }
+.bull-leg-back, .bull-leg-back-far { transform-origin: 100px 144px; }
+.bull-leg-front, .bull-leg-front-far { transform-origin: 184px 144px; }
+.bull-leg { animation: bull-dig 0.8s ease-in-out infinite alternate; }
+.bull-leg-back-far, .bull-leg-front { animation-delay: -0.4s; }
+.bull-tail, .bull-tail-tuft { transform-origin: 62px 112px; animation: bull-tail 1.2s ease-in-out infinite alternate; }
+.bull-ticket { transform-origin: 322px 182px; animation: ticket-budge 1.6s ease-in-out infinite; }
+.bull-dust circle { transform-origin: 58px 182px; animation: bull-dust 1.6s ease-out infinite; }
+.bull-dust circle:nth-child(2) { animation-delay: .25s; }
+.bull-dust circle:nth-child(3) { animation-delay: .5s; }
+.bull-steam circle { transform-origin: 236px 150px; animation: bull-steam 1.6s ease-out infinite; }
+.bull-steam circle:nth-child(2) { animation-delay: .2s; }
+.bull-sweat { animation: bull-sweat 3.2s ease-in infinite; }
+@keyframes bull-lean { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(6px); } }
+@keyframes bull-shove { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(5deg) translateX(1px); } }
+@keyframes bull-dig { from { transform: rotate(-9deg); } to { transform: rotate(7deg); } }
+@keyframes bull-tail { from { transform: rotate(-12deg); } to { transform: rotate(16deg); } }
+@keyframes ticket-budge { 0%, 100% { transform: translateX(0) rotate(0); } 50% { transform: translateX(4px) rotate(1.4deg); } }
+@keyframes bull-dust { 0% { opacity: 0; transform: translate(0, 0) scale(.3); } 25% { opacity: .9; } 100% { opacity: 0; transform: translate(-26px, -10px) scale(1.5); } }
+@keyframes bull-steam { 0%, 40% { opacity: 0; transform: translate(0, 0) scale(.4); } 60% { opacity: .9; } 100% { opacity: 0; transform: translate(14px, 6px) scale(1.6); } }
+@keyframes bull-sweat { 0%, 45% { opacity: 0; transform: translate(0, -2px); } 55% { opacity: 1; transform: translate(0, 0); } 95%, 100% { opacity: 0; transform: translate(4px, 16px); } }
+@media (prefers-reduced-motion: reduce) {
+  .bull, .bull-head, .bull-leg, .bull-tail, .bull-tail-tuft, .bull-ticket, .bull-dust circle, .bull-steam circle, .bull-sweat, .event-countdown-live-dot { animation: none; }
+  .bull { transform: translateX(4px); }
+}
 .event-detail-price { display: flex; align-items: baseline; flex-wrap: wrap; gap: 14px; margin-top: 18px; }
 .event-detail-price strong { color: #1c1c1c; font: 900 clamp(26px, 4vw, 38px)/1 Manrope, sans-serif; }
 .event-detail-ticket-list { display: grid; gap: 8px; margin: 16px 0 22px; padding: 0; list-style: none; }
