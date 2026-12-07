@@ -1,0 +1,136 @@
+{
+  "items": [
+    {
+      "id": "sponsored-valor-africa-ticket-buyers-ad",
+      "type": "video",
+      "title": "Valor Africa for ticket buyers",
+      "cta": "Find events",
+      "link": "events.html",
+      "width": 1080,
+      "height": 1920,
+      "video": "videos/sponsored/valor-africa-ticket-buyers-ad.mp4?v=63661fd5",
+      "image": "images/sponsored/valor-africa-ticket-buyers-ad-cover-strip.webp?v=8dd9d8d3",
+      "large": "images/sponsored/valor-africa-ticket-buyers-ad-cover-large.webp?v=8dd9d8d3"
+    },
+    {
+      "id": "sponsored-01-hero-poster-ticket-buyers",
+      "type": "image",
+      "title": "Your next great experience starts here",
+      "cta": "Get tickets",
+      "link": "events.html",
+      "width": 2160,
+      "height": 2700,
+      "image": "images/sponsored/01-hero-poster-ticket-buyers-strip.webp?v=d5cb6a91",
+      "large": "images/sponsored/01-hero-poster-ticket-buyers-large.webp?v=d5cb6a91"
+    },
+    {
+      "id": "sponsored-ad2-host",
+      "type": "image",
+      "title": "Your event deserves more than a flyer",
+      "cta": "List your event free",
+      "link": "host.html",
+      "width": 1080,
+      "height": 1350,
+      "image": "images/sponsored/ad2-host-strip.webp?v=bf106931",
+      "large": "images/sponsored/ad2-host-large.webp?v=bf106931"
+    },
+    {
+      "id": "sponsored-03-pay-your-way",
+      "type": "image",
+      "title": "Pay your way: M-Pesa, Airtel Money, cards and more",
+      "cta": "Find events",
+      "link": "events.html",
+      "width": 2160,
+      "height": 2160,
+      "image": "images/sponsored/03-pay-your-way-strip.webp?v=301087f4",
+      "large": "images/sponsored/03-pay-your-way-large.webp?v=301087f4"
+    },
+    {
+      "id": "sponsored-ad4-gift",
+      "type": "image",
+      "title": "Gift a night out this season",
+      "cta": "Send a gift card",
+      "link": "gifts.html",
+      "width": 2160,
+      "height": 2700,
+      "image": "images/sponsored/ad4-gift-strip.webp?v=a4cf20f3",
+      "large": "images/sponsored/ad4-gift-large.webp?v=a4cf20f3"
+    },
+    {
+      "id": "sponsored-valor-africa-sell-out-launch-female-voiceover",
+      "type": "video",
+      "title": "Sell out your next event with Valor Africa",
+      "cta": "Host with Valor",
+      "link": "host.html",
+      "width": 1080,
+      "height": 1920,
+      "video": "videos/sponsored/valor-africa-sell-out-launch-female-voiceover.mp4?v=0e97c876"
+    },
+    {
+      "id": "sponsored-ad5-weekend",
+      "type": "image",
+      "title": "What's on this weekend in Nairobi?",
+      "cta": "Find events near me",
+      "link": "nairobi-events-this-weekend/",
+      "width": 2160,
+      "height": 2700,
+      "image": "images/sponsored/ad5-weekend-strip.webp?v=8fbc5b02",
+      "large": "images/sponsored/ad5-weekend-large.webp?v=8fbc5b02"
+    },
+    {
+      "id": "sponsored-02-report-card-organisers",
+      "type": "image",
+      "title": "How you sell tickets: the report card",
+      "cta": "Create your event",
+      "link": "host.html",
+      "width": 2160,
+      "height": 2700,
+      "image": "images/sponsored/02-report-card-organisers-strip.webp?v=2fb4e0d8",
+      "large": "images/sponsored/02-report-card-organisers-large.webp?v=2fb4e0d8"
+    },
+    {
+      "id": "sponsored-ad1-m-pesa",
+      "type": "image",
+      "title": "Tickets in seconds. Pay with M-Pesa",
+      "cta": "Get tickets now",
+      "link": "events.html",
+      "width": 2160,
+      "height": 2700,
+      "image": "images/sponsored/ad1-m-pesa-strip.webp?v=56baab1d",
+      "large": "images/sponsored/ad1-m-pesa-large.webp?v=56baab1d"
+    },
+    {
+      "id": "sponsored-04-put-your-brand-here-sponsors",
+      "type": "image",
+      "title": "Put your brand here",
+      "cta": "Partner with Valor",
+      "link": "partner-dashboard.html?program=sponsor#sponsorship",
+      "width": 2160,
+      "height": 2160,
+      "image": "images/sponsored/04-put-your-brand-here-sponsors-strip.webp?v=65fad621",
+      "large": "images/sponsored/04-put-your-brand-here-sponsors-large.webp?v=65fad621"
+    },
+    {
+      "id": "sponsored-05-every-city-sponsored-story",
+      "type": "image",
+      "title": "One app. Every city",
+      "cta": "Tap for tickets",
+      "link": "events.html",
+      "width": 2160,
+      "height": 3840,
+      "image": "images/sponsored/05-every-city-sponsored-story-strip.webp?v=ed10e5ab",
+      "large": "images/sponsored/05-every-city-sponsored-story-large.webp?v=ed10e5ab"
+    },
+    {
+      "id": "sponsored-ad3-retarget",
+      "type": "image",
+      "title": "You left your ticket behind",
+      "cta": "Finish my ticket",
+      "link": "events.html",
+      "width": 2160,
+      "height": 2700,
+      "image": "images/sponsored/ad3-retarget-strip.webp?v=8568923e",
+      "large": "images/sponsored/ad3-retarget-large.webp?v=8568923e"
+    }
+  ]
+}

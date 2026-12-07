@@ -1,0 +1,21 @@
+{
+  "_note": "Ads shown on the homepage promotions billboard, in this order. Source files live in 'images/Sponsored posters and videos/' (kept out of git). Run: node tools/build-sponsored-media.js. Files in the folder that are not listed here are added at the end with default text; set \"skip\": true to leave one out.",
+  "items": [
+    { "file": "Valor Africa Ticket Buyers Ad.mp4", "poster": "Valor Africa Buyers Cover.jpg", "title": "Valor Africa for ticket buyers", "cta": "Find events", "link": "events.html" },
+    { "file": "01 Hero poster ticket buyers (4 5 feed)@2x (1).png", "title": "Your next great experience starts here", "cta": "Get tickets", "link": "events.html" },
+    { "file": "Ad2-Host@1x.png", "title": "Your event deserves more than a flyer", "cta": "List your event free", "link": "host.html" },
+    { "file": "03 Pay your way (1 1 feed)@2x (1).png", "title": "Pay your way: M-Pesa, Airtel Money, cards and more", "cta": "Find events", "link": "events.html" },
+    { "file": "Ad4-Gift@2x.png", "title": "Gift a night out this season", "cta": "Send a gift card", "link": "gifts.html" },
+    { "file": "Valor Africa Sell Out Launch (female voiceover).mp4", "title": "Sell out your next event with Valor Africa", "cta": "Host with Valor", "link": "host.html" },
+    { "file": "Ad5-Weekend@2x.png", "title": "What's on this weekend in Nairobi?", "cta": "Find events near me", "link": "nairobi-events-this-weekend/" },
+    { "file": "02 Report card organisers (4 5 feed)@2x (1).png", "title": "How you sell tickets: the report card", "cta": "Create your event", "link": "host.html" },
+    { "file": "Ad1-M-Pesa.png", "title": "Tickets in seconds. Pay with M-Pesa", "cta": "Get tickets now", "link": "events.html" },
+    { "file": "04 Put your brand here sponsors (1 1)@2x (1).png", "title": "Put your brand here", "cta": "Partner with Valor", "link": "partner-dashboard.html?program=sponsor#sponsorship" },
+    { "file": "05 Every city sponsored story (9 16)@2x (1).png", "title": "One app. Every city", "cta": "Tap for tickets", "link": "events.html" },
+    { "file": "Ad3-Retarget@2x.png", "title": "You left your ticket behind", "cta": "Finish my ticket", "link": "events.html" },
+
+    { "file": "03 Pay your way (1 1 feed)@2x.png", "skip": true, "_why": "older copy with an [EVENT NAME] placeholder" },
+    { "file": "04 Put your brand here sponsors (1 1)@2x.png", "skip": true, "_why": "older copy without the Valor logo" },
+    { "file": "Valor Africa Buyers Cover.jpg", "skip": true, "_why": "used as the ticket buyers video cover" }
+  ]
+}

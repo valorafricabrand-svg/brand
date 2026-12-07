@@ -14,3 +14,6 @@ backend/.env.*
 
 # Full-size branding originals stay local; the site uses images/optimized/ (scripts/optimize-branding-images.js).
 images/Branding images/
+
+# Full-size sponsored ad originals stay local; the site uses images/sponsored/ and videos/sponsored/ (tools/build-sponsored-media.js).
+images/Sponsored posters and videos/

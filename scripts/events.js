@@ -108,6 +108,22 @@
     }
   ];
   let adEvents = [...featuredVideoPromos, ...billboardPromos];
+  // Valor's own poster and video ads (data/sponsored-media.json, built by tools/build-sponsored-media.js).
+  let sponsoredMediaPromos = [];
+
+  // Spreads the poster ads evenly between the larger slides, so the billboard alternates between them.
+  function weaveMediaAds(slides, media) {
+    if (!media.length) return slides;
+    if (!slides.length) return media;
+    const woven = [];
+    slides.forEach((slide, index) => {
+      woven.push(slide);
+      const from = Math.round((index * media.length) / slides.length);
+      const to = Math.round(((index + 1) * media.length) / slides.length);
+      woven.push(...media.slice(from, to));
+    });
+    return woven;
+  }
   let checkoutEnabled = false;
   let mpesaCheckoutEnabled = false;
   let stripeCheckoutEnabled = false;
@@ -835,6 +851,52 @@
     slide.setAttribute('aria-roledescription', 'slide');
     slide.setAttribute('aria-label', `${index + 1} of ${adEvents.length}: ${event.title}`);
 
+    // Poster and video ads keep their own shape: the tile takes the artwork's aspect ratio,
+    // so nothing is cropped or stretched. Opening one shows it full size.
+    if (event.isMediaAd) {
+      slide.classList.add('is-media-ad', `is-media-${event.type}`);
+      slide.style.setProperty('--media-ratio', `${event.width} / ${event.height}`);
+      const open = document.createElement('button');
+      open.type = 'button';
+      open.className = 'ad-media-open';
+      open.dataset.mediaAdId = event.id;
+      open.setAttribute('aria-label', `${event.type === 'video' ? 'Play video' : 'View ad'}: ${event.title}`);
+      if (event.image) {
+        const image = document.createElement('img');
+        image.className = 'ad-media-image';
+        image.src = event.image;
+        image.alt = '';
+        image.width = event.width;
+        image.height = event.height;
+        image.loading = 'lazy';
+        image.decoding = 'async';
+        open.appendChild(image);
+      } else {
+        const fallback = document.createElement('span');
+        fallback.className = 'ad-media-fallback';
+        fallback.innerHTML = '<span class="ad-media-fallback-mark" aria-hidden="true">V</span>';
+        const label = document.createElement('span');
+        label.className = 'ad-media-fallback-title';
+        label.textContent = event.title;
+        fallback.appendChild(label);
+        open.appendChild(fallback);
+      }
+      if (event.type === 'video') {
+        const play = document.createElement('span');
+        play.className = 'ad-media-play';
+        play.setAttribute('aria-hidden', 'true');
+        play.innerHTML = '<svg viewBox="0 0 20 20"><path d="m7 4.5 9 5.5-9 5.5z"/></svg>';
+        open.appendChild(play);
+      }
+      const hint = document.createElement('span');
+      hint.className = 'ad-media-hint';
+      hint.setAttribute('aria-hidden', 'true');
+      hint.textContent = event.type === 'video' ? 'Watch' : 'View';
+      open.appendChild(hint);
+      slide.appendChild(open);
+      return slide;
+    }
+
     const visual = document.createElement('div');
     visual.className = 'ad-visual';
     const adPoster = event.adPoster || event.poster || 'images/events/valor-event-default.jpg';
@@ -1066,6 +1128,14 @@
     // Same speed as measuring scrollWidth, but computed from the CSS slide width
     // (clamp(280px, 38vw, 560px) + 10px gap), read before the DOM changes so it forces no layout.
     const slideWidth = Math.min(560, Math.max(280, window.innerWidth * 0.38)) + 10;
+    // Poster tiles are as wide as their artwork at the billboard's height (CSS: .ad-stage height
+    // minus the 8px padding above and below), so the scroll speed stays the same with them added.
+    const stageHeight = window.innerWidth <= 640
+      ? Math.min(175, Math.max(135, window.innerWidth * 0.4))
+      : Math.min(210, Math.max(155, window.innerWidth * 0.16));
+    const billboardWidth = adEvents.reduce((total, event) => total + (event.isMediaAd
+      ? ((stageHeight - 16) * event.width) / event.height + 10
+      : slideWidth), 0);
     if (adObserver) adObserver.disconnect();
     adSlides.replaceChildren();
     const group = document.createElement('div');
@@ -1092,7 +1162,7 @@
       video.preload = 'none';
     });
     adSlides.replaceChildren(group, duplicate);
-    adSlides.style.setProperty('--ad-billboard-duration', `${Math.max(30, (adEvents.length * slideWidth) / 44)}s`);
+    adSlides.style.setProperty('--ad-billboard-duration', `${Math.max(30, billboardWidth / 44)}s`);
     if ('IntersectionObserver' in window) {
       adObserver = new IntersectionObserver((entries) => {
         entries.forEach(({ target: video, isIntersecting, intersectionRatio }) => {
@@ -1137,6 +1207,134 @@
       updateBillboardPlayback();
     });
     reducedMotionQuery.addEventListener('change', (event) => setBillboardMotion(event.matches));
+
+    // Full-size viewer for the poster and video ads. Clicks are delegated, so the billboard's
+    // looping duplicate tiles open it too.
+    let mediaDialog = null;
+    let mediaDialogIndex = 0;
+    let pausedBeforeDialog = false;
+    const mediaAdList = () => adEvents.filter((event) => event.isMediaAd);
+
+    function stopDialogVideo() {
+      mediaDialog?.querySelectorAll('video').forEach((video) => {
+        video.pause();
+        video.removeAttribute('src');
+        video.load();
+      });
+    }
+
+    function showMediaAd(index) {
+      const list = mediaAdList();
+      if (!list.length || !mediaDialog) return;
+      mediaDialogIndex = (index + list.length) % list.length;
+      const ad = list[mediaDialogIndex];
+      stopDialogVideo();
+      const holder = mediaDialog.querySelector('.ad-lightbox-media');
+      let media;
+      if (ad.type === 'video') {
+        media = document.createElement('video');
+        media.controls = true;
+        media.autoplay = true;
+        media.playsInline = true;
+        media.preload = 'auto';
+        if (ad.large) media.poster = ad.large;
+        media.src = ad.video;
+        media.setAttribute('aria-label', ad.title);
+      } else {
+        media = document.createElement('img');
+        media.src = ad.large || ad.image;
+        media.alt = ad.title;
+        media.decoding = 'async';
+      }
+      media.width = ad.width;
+      media.height = ad.height;
+      holder.style.setProperty('--ratio', String(ad.width / ad.height));
+      holder.replaceChildren(media);
+      mediaDialog.querySelector('.ad-lightbox-title').textContent = ad.title;
+      mediaDialog.querySelector('.ad-lightbox-count').textContent = `${mediaDialogIndex + 1} / ${list.length}`;
+      const cta = mediaDialog.querySelector('.ad-lightbox-cta');
+      cta.href = safeUrl(ad.link, 'events.html');
+      cta.firstElementChild.textContent = ad.cta;
+      mediaDialog.querySelectorAll('.ad-lightbox-nav').forEach((button) => { button.hidden = list.length < 2; });
+      // Warm the next poster so browsing feels instant.
+      const next = list[(mediaDialogIndex + 1) % list.length];
+      if (next?.large && next.type === 'image') new Image().src = next.large;
+    }
+
+    function buildMediaDialog() {
+      mediaDialog = document.createElement('dialog');
+      mediaDialog.className = 'ad-lightbox';
+      mediaDialog.setAttribute('aria-labelledby', 'adLightboxTitle');
+      mediaDialog.innerHTML = `
+        <div class="ad-lightbox-frame">
+          <button type="button" class="ad-lightbox-close" aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button>
+          <div class="ad-lightbox-stage">
+            <button type="button" class="ad-lightbox-nav is-prev" aria-label="Previous ad"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12 4-6 6 6 6"/></svg></button>
+            <div class="ad-lightbox-media"></div>
+            <button type="button" class="ad-lightbox-nav is-next" aria-label="Next ad"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 4 6 6-6 6"/></svg></button>
+          </div>
+          <div class="ad-lightbox-bar">
+            <div class="ad-lightbox-text">
+              <p class="ad-lightbox-count"></p>
+              <h2 class="ad-lightbox-title" id="adLightboxTitle"></h2>
+            </div>
+            <a class="ad-lightbox-cta" href="events.html"><span></span><span aria-hidden="true">→</span></a>
+          </div>
+        </div>`;
+      mediaDialog.querySelector('.ad-lightbox-close').addEventListener('click', () => mediaDialog.close());
+      mediaDialog.querySelector('.is-prev').addEventListener('click', () => showMediaAd(mediaDialogIndex - 1));
+      mediaDialog.querySelector('.is-next').addEventListener('click', () => showMediaAd(mediaDialogIndex + 1));
+      // A click on the dimmed backdrop (the dialog itself, outside the frame) closes it.
+      mediaDialog.addEventListener('click', (event) => { if (event.target === mediaDialog) mediaDialog.close(); });
+      mediaDialog.addEventListener('keydown', (event) => {
+        if (event.target.closest?.('video')) return;
+        if (event.key === 'ArrowLeft') showMediaAd(mediaDialogIndex - 1);
+        if (event.key === 'ArrowRight') showMediaAd(mediaDialogIndex + 1);
+      });
+      let touchStartX = null;
+      mediaDialog.addEventListener('touchstart', (event) => { touchStartX = event.touches[0].clientX; }, { passive: true });
+      mediaDialog.addEventListener('touchend', (event) => {
+        if (touchStartX === null) return;
+        const distance = event.changedTouches[0].clientX - touchStartX;
+        touchStartX = null;
+        if (Math.abs(distance) > 50) showMediaAd(mediaDialogIndex + (distance < 0 ? 1 : -1));
+      });
+      mediaDialog.addEventListener('close', () => {
+        stopDialogVideo();
+        document.documentElement.classList.remove('ad-lightbox-open');
+        setBillboardMotion(pausedBeforeDialog);
+      });
+      document.body.appendChild(mediaDialog);
+    }
+
+    adSlides.addEventListener('click', (event) => {
+      const opener = event.target.closest('.ad-media-open');
+      if (!opener) return;
+      const list = mediaAdList();
+      const index = list.findIndex((ad) => ad.id === opener.dataset.mediaAdId);
+      if (index < 0) return;
+      if (typeof HTMLDialogElement !== 'function') {
+        window.location.href = safeUrl(list[index].link, 'events.html');
+        return;
+      }
+      if (!mediaDialog) buildMediaDialog();
+      pausedBeforeDialog = adPaused;
+      setBillboardMotion(true);
+      showMediaAd(index);
+      document.documentElement.classList.add('ad-lightbox-open');
+      mediaDialog.showModal();
+    });
+
+    fetch(new URL('data/sponsored-media.json', document.baseURI), { cache: 'no-cache' })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => {
+        const items = Array.isArray(data?.items) ? data.items : [];
+        sponsoredMediaPromos = items
+          .filter((item) => item && item.id && item.title && item.width > 0 && item.height > 0 && (item.image || item.video))
+          .map((item) => ({ ...item, isMediaAd: true }));
+        if (sponsoredMediaPromos.length) refreshPromotionalCarousel();
+      })
+      .catch(() => {});
   }
 
   const nextCountdown = document.getElementById('nextEventCountdown');
@@ -1358,10 +1556,11 @@
   }
 
   function refreshPromotionalCarousel() {
+    const half = Math.ceil(sponsoredMediaPromos.length / 2);
     adEvents = [
-      ...featuredVideoPromos,
+      ...weaveMediaAds(featuredVideoPromos, sponsoredMediaPromos.slice(0, half)),
       ...billboardSponsors,
-      ...billboardPromos,
+      ...weaveMediaAds(billboardPromos, sponsoredMediaPromos.slice(half)),
       ...homepagePromotedEvents
     ];
     // The billboard only depends on promotions: rebuilding identical slides costs a full layout.
