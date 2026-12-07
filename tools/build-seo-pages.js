@@ -343,6 +343,21 @@ function city(event) { return cityOf(event) ? `${cityOf(event)}, ` : ''; }
 function shortDateForTitle(event) { return fmt(event.startsAt, { day: 'numeric', month: 'short', year: 'numeric' }); }
 
 // ---------- landing pages ----------
+function landingAnswer(page) {
+  const [next] = page.events;
+  if (!next) return '';
+
+  const price = priceSummary(next);
+  const ticketText = price === 'Free entry'
+    ? 'Free entry is available.'
+    : price === 'Free entry available'
+      ? 'Free entry is one of the ticket options.'
+      : price
+        ? `Tickets start at ${esc(price.replace(/^From /, ''))}.`
+        : '';
+  return `<section class="seo-landing-answer" aria-label="Events at a glance"><p>The next listed event is <a href="${eventPath(next)}">${esc(next.title)}</a> on <time datetime="${esc(next.startsAt)}">${esc(longDate(next.startsAt))}</time> at ${esc(placeLine(next))}.${ticketText ? ` ${ticketText}` : ''}</p></section>`;
+}
+
 function landingPage(page, pages, upcoming) {
   const url = `${SITE}/${page.slug}/`;
   const list = page.events;
@@ -408,6 +423,7 @@ ${HEADER}
     <h1>${esc(page.heading)}</h1>
     <p class="seo-landing-intro">${esc(page.intro)}</p>
     <p class="seo-landing-count">${list.length ? `${list.length} upcoming ${list.length === 1 ? 'event' : 'events'} listed` : esc(page.emptyText)}</p>
+    ${landingAnswer(page)}
     ${list.length ? `<div class="event-grid">
         ${list.map(eventCard).join('\n        ')}
     </div>` : fallback.length ? `<h2>Coming up next in Kenya</h2>
@@ -1041,7 +1057,7 @@ async function main() {
 }
 
 // Shared page chrome for tools/build-video-pages.js.
-module.exports = { SITE, ASSET_VERSION, HEAD_COMMON, HEADER, FOOTER, esc, jsonLd };
+module.exports = { SITE, ASSET_VERSION, HEAD_COMMON, HEADER, FOOTER, esc, jsonLd, landingAnswer };
 
 if (require.main === module) {
   main().catch((error) => { console.error(error); process.exit(1); });
