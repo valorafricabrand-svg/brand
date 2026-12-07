@@ -672,7 +672,11 @@ html.ad-lightbox-open { overflow: hidden; }
 .sponsored-ticket-card strong { display: -webkit-box; overflow: hidden; font: 800 16px/1.15 Manrope, sans-serif; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .sponsored-ticket-card p { margin: 0; color: #fff; font-size: 11px; font-weight: 800; }
 .sponsored-ticket-label { position: absolute; z-index: 3; top: 8px; left: 8px; padding: 4px 7px; border-radius: 999px; color: #fff; background: rgba(12,31,26,.72); font-size: 7px; font-weight: 800; letter-spacing: .07em; backdrop-filter: blur(5px); }
-.sponsored-merch-card div { background: linear-gradient(135deg, #273f70, #744c78); }
+/* Products and branding: Valor navy (sampled #102c4c to #174271). */
+.sponsored-merch-card div { background: linear-gradient(120deg, #102c4c, #13365e 55%, #174271); }
+.sponsored-merch-card::after { background: linear-gradient(90deg, transparent, rgba(16, 44, 76, .45)); }
+.sponsored-merch-card small { color: #a8d1ff; }
+.sponsored-ticket-card.sponsored-merch-card:hover .sponsored-ticket-button { background: #102c4c; }
 .sponsored-ticket-button { display: inline-flex; width: max-content; min-height: 31px; align-items: center; gap: 8px; margin-top: 3px; padding: 6px 9px; border-radius: 7px; color: var(--green-dark); background: #fff; font-size: 10px; font-weight: 800; }
 .sponsored-ticket-card:hover .sponsored-ticket-button { color: #fff; background: #133f33; }
 @keyframes sponsored-ticker { 0% { transform: translateX(0); } 100% { transform: translateX(calc(-50% - 5px)); } }
