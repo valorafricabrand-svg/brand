@@ -424,12 +424,6 @@
     </image:image>
   </url>
   <url>
-    <loc>https://valorafrica.co.ke/event/jrni-villa-party-chaka/</loc>
-    <image:image>
-      <image:loc>https://valor-events-api-odp2.onrender.com/uploads/events/59989656-0284-44d0-889a-ad4271efb6ed.jpg</image:loc>
-    </image:image>
-  </url>
-  <url>
     <loc>https://valorafrica.co.ke/event/the-nairobi-festival-2026/</loc>
     <image:image>
       <image:loc>https://valor-events-api-odp2.onrender.com/uploads/events/e9c9c911-7cf9-4c10-84b7-f447d8792b12.jpg</image:loc>
@@ -445,6 +439,12 @@
     <loc>https://valorafrica.co.ke/event/starehe-entertainment/</loc>
     <image:image>
       <image:loc>https://valor-events-api-odp2.onrender.com/uploads/events/6bbded2f-2dc6-4ff4-8efc-ef5100486a78.jpg</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://valorafrica.co.ke/event/jrni-villa-party-chaka/</loc>
+    <image:image>
+      <image:loc>https://valor-events-api-odp2.onrender.com/uploads/events/59989656-0284-44d0-889a-ad4271efb6ed.jpg</image:loc>
     </image:image>
   </url>
   <url>
@@ -487,6 +487,12 @@
     <loc>https://valorafrica.co.ke/event/konshens-high-school-reunion-tour-mombasa-edition/</loc>
     <image:image>
       <image:loc>https://valor-events-api-odp2.onrender.com/uploads/events/e715f228-83eb-4fc8-b840-6f60544b6ead.jpg</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://valorafrica.co.ke/event/soundafrique-kilifi/</loc>
+    <image:image>
+      <image:loc>https://valor-events-api-odp2.onrender.com/uploads/events/34783255-d8bd-452b-8965-ccf6356b5632.jpg</image:loc>
     </image:image>
   </url>
   <url>
