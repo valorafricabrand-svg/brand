@@ -15,6 +15,21 @@
       "large": "images/sponsored/01-hero-poster-ticket-buyers-large.webp?v=d5cb6a91"
     },
     {
+      "id": "sponsored-valor-africa-ad-1-wheres-the-crowd",
+      "type": "video",
+      "category": "For event organizers",
+      "title": "From zero guests to a full house",
+      "description": "Post your event in seconds with Regular, Early bird and VIP tickets. Listing is free.",
+      "cta": "List your event free",
+      "link": "host.html",
+      "accent": "gold",
+      "width": 1080,
+      "height": 1920,
+      "video": "videos/sponsored/valor-africa-ad-1-wheres-the-crowd.mp4?v=52c402a5",
+      "image": "images/sponsored/valor-africa-ad-1-wheres-the-crowd-cover-strip.webp?v=9ae95757",
+      "large": "images/sponsored/valor-africa-ad-1-wheres-the-crowd-cover-large.webp?v=9ae95757"
+    },
+    {
       "id": "sponsored-ad2-host",
       "type": "image",
       "category": "Hosts · Free listing",
@@ -84,6 +99,21 @@
       "height": 2700,
       "image": "images/sponsored/ad5-weekend-strip.webp?v=8fbc5b02",
       "large": "images/sponsored/ad5-weekend-large.webp?v=8fbc5b02"
+    },
+    {
+      "id": "sponsored-valor-africa-ad-2-track-every-guest",
+      "type": "video",
+      "category": "For event organizers",
+      "title": "Track every guest, free",
+      "description": "Reach crowds in Nairobi, Mombasa, Kisumu and Eldoret, then watch your guests check in live at the door.",
+      "cta": "Start for free",
+      "link": "host.html",
+      "accent": "blue",
+      "width": 1080,
+      "height": 1920,
+      "video": "videos/sponsored/valor-africa-ad-2-track-every-guest.mp4?v=9a15d33f",
+      "image": "images/sponsored/valor-africa-ad-2-track-every-guest-cover-strip.webp?v=f0aff4de",
+      "large": "images/sponsored/valor-africa-ad-2-track-every-guest-cover-large.webp?v=f0aff4de"
     },
     {
       "id": "sponsored-02-report-card-organisers",
