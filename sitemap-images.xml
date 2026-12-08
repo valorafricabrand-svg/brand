@@ -424,6 +424,12 @@
     </image:image>
   </url>
   <url>
+    <loc>https://valorafrica.co.ke/event/jrni-villa-party-chaka/</loc>
+    <image:image>
+      <image:loc>https://valor-events-api-odp2.onrender.com/uploads/events/59989656-0284-44d0-889a-ad4271efb6ed.jpg</image:loc>
+    </image:image>
+  </url>
+  <url>
     <loc>https://valorafrica.co.ke/event/the-nairobi-festival-2026/</loc>
     <image:image>
       <image:loc>https://valor-events-api-odp2.onrender.com/uploads/events/e9c9c911-7cf9-4c10-84b7-f447d8792b12.jpg</image:loc>
