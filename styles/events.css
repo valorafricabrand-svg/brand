@@ -450,6 +450,17 @@ img { display: block; max-width: 100%; }
 .hero-promo-copy.accent-2 { background: linear-gradient(135deg, #0f2a4a, #1b4f86); }
 .hero-promo-copy.accent-3 { background: linear-gradient(135deg, #5c0f24, #9d1f42); }
 .hero-promo-copy.accent-4 { background: linear-gradient(135deg, #0d3a3f, #146b72); }
+/* First homepage slide: emerald and champagne, matching the shop slider. */
+.hero-promo-slide:first-child .hero-promo-copy { gap: 16px; background: radial-gradient(80% 90% at 100% 0%, rgba(201, 169, 110, .14), transparent 60%), linear-gradient(120deg, #0b211a 0%, #0f2a22 48%, #123a2e 100%); box-shadow: inset 1px 0 0 rgba(201, 169, 110, .35); }
+.hero-promo-slide:first-child .hero-promo-badge { display: inline-flex; align-items: center; gap: 12px; padding: 0; border-radius: 0; color: #c9a96e; background: none; font-size: 11px; font-weight: 600; letter-spacing: .26em; }
+.hero-promo-slide:first-child .hero-promo-badge::before { content: ""; width: 28px; height: 1px; background: #c9a96e; }
+.hero-promo-slide:first-child .hero-promo-copy h2 { color: #f5f0e6; font: 500 clamp(30px, 3.8vw, 48px)/1.08 "Playfair Display", Georgia, serif; letter-spacing: -.01em; }
+.hero-promo-slide:first-child .hero-promo-copy p { color: #c5cfc6; line-height: 1.65; }
+.hero-promo-slide:first-child .hero-promo-actions { gap: 12px 22px; align-items: center; margin-top: 8px; }
+.hero-promo-slide:first-child .hero-promo-cta-primary { min-height: 46px; padding: 0 24px; border: 1px solid #f5f0e6; color: #0f2a22; background: #f5f0e6; font-size: 12.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; transition: background .2s ease, border-color .2s ease; }
+.hero-promo-slide:first-child .hero-promo-cta-primary:hover { border-color: #c9a96e; background: #e2cfa4; }
+.hero-promo-slide:first-child .hero-promo-cta-secondary { min-height: 46px; padding: 0 22px; border: 1px solid rgba(201, 169, 110, .6); color: #f5f0e6; font-size: 12.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.hero-promo-slide:first-child .hero-promo-cta-secondary:hover { border-color: #c9a96e; background: rgba(201, 169, 110, .14); }
 .hero-promo-dots { display: flex; justify-content: center; gap: 7px; margin-top: 14px; }
 .hero-promo-dot { width: 9px; height: 9px; padding: 0; border: 0; border-radius: 999px; background: #cbd5e1; transition: width .2s ease, background .2s ease; }
 .hero-promo-dot.is-active { width: 26px; background: var(--green); }
