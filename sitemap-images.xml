@@ -484,6 +484,12 @@
     </image:image>
   </url>
   <url>
+    <loc>https://valorafrica.co.ke/event/coca-cola-christmas-carnival/</loc>
+    <image:image>
+      <image:loc>https://valor-events-api-odp2.onrender.com/uploads/events/6b983b43-f43a-418f-b184-fc568d23b3ce.jpg</image:loc>
+    </image:image>
+  </url>
+  <url>
     <loc>https://valorafrica.co.ke/event/konshens-high-school-reunion-tour-mombasa-edition/</loc>
     <image:image>
       <image:loc>https://valor-events-api-odp2.onrender.com/uploads/events/e715f228-83eb-4fc8-b840-6f60544b6ead.jpg</image:loc>
