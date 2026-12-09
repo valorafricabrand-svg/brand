@@ -75,3 +75,6 @@
 @media (prefers-reduced-motion: reduce) {
   .shop-hero-slider { scroll-behavior: auto; }
 }
+
+/* Homepage copy of the shop slider. */
+.shop-hero-wrap.is-home { padding-top: clamp(34px, 5vw, 56px); padding-bottom: clamp(10px, 2vw, 18px); }
