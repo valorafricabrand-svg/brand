@@ -64,7 +64,10 @@
     eventLink.className = 'review-event';
     eventLink.href = `event/${encodeURIComponent(item.eventSlug)}/`;
     eventLink.textContent = item.eventTitle;
-    caption.append(avatar, who, eventLink);
+    const person = document.createElement('span');
+    person.className = 'review-person';
+    person.append(avatar, who);
+    caption.append(person, eventLink);
 
     slide.append(shine, mark, stars, quote, caption);
     return slide;
