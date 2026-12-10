@@ -2099,3 +2099,32 @@ html.ad-lightbox-open { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .event-buy-bar, .service-form .ticket-tier { transition: none; }
 }
+
+/* Homepage partner brands: emerald band, champagne accents, open slots for new partners. */
+.brand-partners { padding: clamp(34px, 5vw, 56px) 0; background: radial-gradient(60% 120% at 85% 0%, rgba(201, 169, 110, .16), transparent 60%), linear-gradient(120deg, #0b211a 0%, #0f2a22 50%, #123a2e 100%); color: #f5f0e6; }
+.brand-partners-head { display: flex; align-items: end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: clamp(20px, 3vw, 30px); }
+.brand-partners-kicker { display: inline-flex; align-items: center; gap: 12px; margin: 0 0 10px; color: #c9a96e; font: 600 11px/1.4 "DM Sans", sans-serif; letter-spacing: .26em; text-transform: uppercase; }
+.brand-partners-kicker::before { content: ""; width: 28px; height: 1px; background: #c9a96e; }
+.brand-partners h2 { margin: 0; color: #f5f0e6; font: 500 clamp(30px, 4vw, 46px)/1.08 "Playfair Display", Georgia, serif; letter-spacing: -.01em; }
+.brand-partners-cta { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 22px; border: 1px solid rgba(201, 169, 110, .6); border-radius: 999px; color: #f5f0e6; font-size: 12.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; transition: background .2s ease, color .2s ease, border-color .2s ease; }
+.brand-partners-cta:hover { border-color: #f5f0e6; color: #0f2a22; background: #f5f0e6; }
+.brand-partners-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(12px, 1.6vw, 18px); }
+.brand-partner-card { display: grid; min-height: 210px; place-items: center; align-content: center; gap: 8px; padding: 24px 18px; border: 1px solid rgba(201, 169, 110, .35); border-radius: 16px; color: #f5f0e6; background: rgba(245, 240, 230, .04); text-align: center; transition: transform .2s ease, border-color .2s ease, background .2s ease; }
+.brand-partner-card:hover { border-color: #c9a96e; background: rgba(245, 240, 230, .08); transform: translateY(-3px); }
+.brand-partner-card strong { font: 600 18px/1.2 "Playfair Display", Georgia, serif; }
+.brand-partner-card small { color: #c9a96e; font-size: 11.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.brand-partner-card.is-featured { border-color: rgba(201, 169, 110, .7); background: radial-gradient(90% 80% at 50% 30%, rgba(201, 169, 110, .16), transparent 70%), rgba(245, 240, 230, .05); box-shadow: 0 24px 50px -28px rgba(0, 0, 0, .7); }
+.brand-partner-logo { display: grid; width: 100%; place-items: center; margin-bottom: 4px; }
+.brand-partner-logo img { display: block; width: auto; max-width: 100%; height: 118px; object-fit: contain; }
+.brand-partner-card.is-open { border-style: dashed; border-color: rgba(201, 169, 110, .35); background: transparent; }
+.brand-partner-card.is-open strong { color: rgba(245, 240, 230, .82); font-weight: 500; }
+.brand-partner-plus { display: grid; width: 56px; height: 56px; place-items: center; margin-bottom: 8px; border: 1px solid rgba(201, 169, 110, .5); border-radius: 50%; color: #c9a96e; font: 300 30px/1 "DM Sans", sans-serif; transition: background .2s ease, color .2s ease; }
+.brand-partner-card.is-open:hover .brand-partner-plus { color: #0f2a22; background: #c9a96e; }
+@media (max-width: 860px) {
+  .brand-partners-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .brand-partner-card { min-height: 170px; padding: 20px 12px; }
+  .brand-partner-logo img { height: 88px; }
+  .brand-partner-plus { width: 46px; height: 46px; font-size: 26px; }
+  .brand-partner-card strong { font-size: 16px; }
+  .brand-partner-card small { font-size: 10.5px; letter-spacing: .08em; }
+}
