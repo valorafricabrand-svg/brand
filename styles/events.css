@@ -452,6 +452,7 @@ img { display: block; max-width: 100%; }
 .hero-promo-copy.accent-4 { background: linear-gradient(135deg, #0d3a3f, #146b72); }
 /* First homepage slide: emerald and champagne, matching the shop slider. */
 .hero-promo-slide:first-child .hero-promo-copy { gap: 16px; background: radial-gradient(80% 90% at 100% 0%, rgba(201, 169, 110, .14), transparent 60%), linear-gradient(120deg, #0b211a 0%, #0f2a22 48%, #123a2e 100%); box-shadow: inset 1px 0 0 rgba(201, 169, 110, .35); }
+.hero-promo-slide:first-child .hero-promo-visual img { object-position: left center; }
 .hero-promo-slide:first-child .hero-promo-badge { display: inline-flex; align-items: center; gap: 12px; padding: 0; border-radius: 0; color: #c9a96e; background: none; font-size: 11px; font-weight: 600; letter-spacing: .26em; }
 .hero-promo-slide:first-child .hero-promo-badge::before { content: ""; width: 28px; height: 1px; background: #c9a96e; }
 .hero-promo-slide:first-child .hero-promo-copy h2 { color: #f5f0e6; font: 500 clamp(30px, 3.8vw, 48px)/1.08 "Playfair Display", Georgia, serif; letter-spacing: -.01em; }

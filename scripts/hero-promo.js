@@ -9,7 +9,20 @@
   const ACCENTS = ['accent-0', 'accent-1', 'accent-2', 'accent-3', 'accent-4'];
   // Bump when the files in videos/ are re-encoded so browsers fetch the new copies.
   const VIDEO_VERSION = 'small-1';
+  // Shown in the first slide (in the page HTML too) until its video starts playing.
+  const FIRST_SLIDE_POSTER = 'images/events/valor-ticket-options-poster.webp';
   const LOCAL_VIDEO_SLIDES = [
+    {
+      id: 'valor-featured-clip-001',
+      title: 'Events & Tickets Kenya',
+      category: 'Featured on Valor Africa',
+      description: 'Explore events and experiences across Africa, Tickets, Concerts, Gift Cards and Sponsored Partnership',
+      mediaType: 'video',
+      mediaUrl: 'videos/valor-featured-clip-001.mp4?v=small-1',
+      posterUrl: FIRST_SLIDE_POSTER,
+      linkUrl: 'events.html',
+      ctaLabel: 'Explore events'
+    },
     {
       id: 'valor-ticket-buyer-promo',
       title: 'Your next great experience starts here.',
@@ -43,17 +56,6 @@
       linkUrl: 'events.html',
       ctaLabel: 'Explore events'
     },
-    {
-      id: 'valor-featured-clip-001',
-      title: 'Discover Valor Africa',
-      category: 'Featured on Valor Africa',
-      description: 'Explore events and experiences across Africa.',
-      mediaType: 'video',
-      mediaUrl: 'videos/valor-featured-clip-001.mp4?v=small-1',
-      posterUrl: 'images/events/video-ad-poster.svg',
-      linkUrl: 'events.html',
-      ctaLabel: 'Explore events'
-    }
   ];
   let slides = [];
   let active = 0;
@@ -118,8 +120,9 @@
     visual.className = 'hero-promo-visual';
     if (slideData.mediaType === 'video' && slideData.mediaUrl) {
       const video = document.createElement('video');
-      if (slideData.posterUrl) {
-        const poster = posterImage(slideData.posterUrl, index);
+      const posterUrl = slideData.posterUrl || (index === 0 ? FIRST_SLIDE_POSTER : '');
+      if (posterUrl) {
+        const poster = posterImage(posterUrl, index);
         poster.classList.add('hero-promo-poster');
         visual.appendChild(poster);
         video.classList.add('hero-promo-video-layer');
