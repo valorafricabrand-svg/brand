@@ -54,17 +54,26 @@
     const description = document.createElement('p');
     description.textContent = product.description;
 
+    // Optional "priceKes" in shop-products.json shows a price on the card.
+    const price = document.createElement('p');
+    if (Number(product.priceKes) > 0) {
+      price.className = 'shop-product-price';
+      price.textContent = `KSh ${Number(product.priceKes).toLocaleString('en-KE')}`;
+    }
+
     const inquiry = document.createElement('a');
     inquiry.className = 'shop-product-inquiry';
     inquiry.href = `mailto:hello@valorafrica.co.ke?subject=${encodeURIComponent(`Merchandise enquiry: ${product.name}`)}`;
     inquiry.textContent = 'Ask about this item';
 
-    details.append(brand, name, description, inquiry);
+    details.append(brand, name, description);
+    if (price.textContent) details.appendChild(price);
+    details.appendChild(inquiry);
     card.append(image, details);
     productGrid.appendChild(card);
   }
 
-  fetch('scripts/shop-products.json?v=shop-photos-3')
+  fetch('scripts/shop-products.json?v=hoodie-price-1')
     .then((response) => {
       if (!response.ok) throw new Error(`The product list returned ${response.status}.`);
       return response.json();
