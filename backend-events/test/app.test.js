@@ -735,10 +735,13 @@ test('Stripe ticket checkout issues QR tickets only after a verified matching we
   const originalApiKey = process.env.RESEND_API_KEY;
   const originalFrom = process.env.RESEND_FROM_EMAIL;
   let resendRequest;
+  let trustpilotRequest;
   process.env.RESEND_API_KEY = 'test-resend-key';
   process.env.RESEND_FROM_EMAIL = 'Valor Africa <tickets@example.test>';
   global.fetch = async (url, options) => {
-    resendRequest = { url, options, body: JSON.parse(options.body) };
+    const sent = { url, options, body: JSON.parse(options.body) };
+    if (/@invite\.trustpilot\.com$/.test(sent.body.to[0])) trustpilotRequest = sent;
+    else resendRequest = sent;
     return { ok: true, status: 200, async json() { return { id: 'email_test_123' }; } };
   };
   try {
@@ -757,6 +760,13 @@ test('Stripe ticket checkout issues QR tickets only after a verified matching we
   assert.ok(Buffer.from(resendRequest.body.attachments[0].content, 'base64')
     .subarray(0, 8).equals(Buffer.from([137,80,78,71,13,10,26,10])));
   assert.equal(resendRequest.options.headers['Idempotency-Key'], `valor-ticket-confirmation-${pending.id}`);
+  // Trustpilot gets its own minimal message: no ticket passes or links, just who to invite.
+  assert.equal(trustpilotRequest.body.to[0], 'valorafrica.co.ke+6e95124d3e@invite.trustpilot.com');
+  assert.equal(trustpilotRequest.body.attachments, undefined);
+  assert.doesNotMatch(trustpilotRequest.body.html, /ticket\.html/);
+  const invite = JSON.parse(trustpilotRequest.body.html.match(/<script type="application\/json\+trustpilot">(.*)<\/script>/)[1]);
+  assert.equal(invite.recipientEmail, 'google@example.com');
+  assert.equal(invite.referenceId, pending.id);
   const paid = await request(app).get(`/api/orders/${checkout.body.orderId}`)
     .set(accountAuth).set('X-Order-Access', checkout.body.accessToken);
   assert.equal(paid.body.status, 'paid');

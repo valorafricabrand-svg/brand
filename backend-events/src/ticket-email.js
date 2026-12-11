@@ -2,6 +2,15 @@ const db = require('./db');
 const { emailBrandHeader, emailSender } = require('./email-brand');
 const { renderTicketImage } = require('./ticket-image');
 
+// Trustpilot's invitation address for valorafrica.co.ke. Set TRUSTPILOT_INVITE_EMAIL to change it,
+// or to an empty value to stop review invitations.
+const DEFAULT_TRUSTPILOT_INVITE_EMAIL = 'valorafrica.co.ke+6e95124d3e@invite.trustpilot.com';
+
+function trustpilotInviteAddress() {
+  const configured = process.env.TRUSTPILOT_INVITE_EMAIL;
+  return (configured === undefined ? DEFAULT_TRUSTPILOT_INVITE_EMAIL : configured).trim();
+}
+
 function isConfigured() {
   return Boolean(process.env.RESEND_API_KEY && process.env.RESEND_FROM_EMAIL);
 }
@@ -27,7 +36,7 @@ async function sendConfirmation(orderId, publicSiteUrl) {
   if (!isConfigured()) throw new Error('Ticket email delivery is not configured.');
   const order = db.prepare(`
     SELECT o.id,o.quantity,o.ticket_type AS ticketType,o.amount_kes AS amountKes,
-      o.mpesa_receipt AS receipt,a.email,
+      o.mpesa_receipt AS receipt,o.buyer_name AS buyerName,a.email,
       e.title AS eventTitle,e.starts_at AS startsAt,e.timezone,e.venue_name AS venueName,e.city
     FROM orders o
     JOIN accounts a ON a.id=o.account_id
@@ -110,6 +119,39 @@ async function sendConfirmation(orderId, publicSiteUrl) {
   if (!response.ok || !responseBody.id) {
     throw new Error(responseBody.message || `Resend returned HTTP ${response.status}.`);
   }
+  await requestTrustpilotReview(order).catch((error) => {
+    console.warn(`Trustpilot review invitation for order ${order.id} was not sent: ${error.message}`);
+  });
+}
+
+// Asks Trustpilot to invite the buyer to review Valor Africa. Trustpilot gets a separate, minimal
+// message (buyer name, email and order reference only), never the ticket email with its QR passes.
+// Trustpilot sends the invitation itself, after the delay set in the Trustpilot business account.
+async function requestTrustpilotReview(order) {
+  const inviteAddress = trustpilotInviteAddress();
+  if (!inviteAddress) return;
+  const details = JSON.stringify({
+    recipientEmail: order.email,
+    recipientName: String(order.buyerName || '').trim() || order.email.split('@')[0],
+    referenceId: order.id
+  }).replace(/</g, '\\u003c');
+  const response = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+      'Content-Type': 'application/json',
+      'Idempotency-Key': `valor-trustpilot-invite-${order.id}`
+    },
+    body: JSON.stringify({
+      from: emailSender(),
+      to: [inviteAddress],
+      subject: `Valor Africa order ${order.id}`,
+      html: `<p>Review invitation for Valor Africa order ${escapeHtml(order.id)}.</p><script type="application/json+trustpilot">${details}</script>`,
+      text: `Review invitation for Valor Africa order ${order.id}.`
+    }),
+    signal: AbortSignal.timeout(12000)
+  });
+  if (!response.ok) throw new Error(`Resend returned HTTP ${response.status}.`);
 }
 
 module.exports = { isConfigured, sendConfirmation };
