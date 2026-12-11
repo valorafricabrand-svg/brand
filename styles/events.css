@@ -2144,6 +2144,9 @@ html.ad-lightbox-open { overflow: hidden; }
 .brand-partner-card.is-featured { border-color: rgba(201, 169, 110, .7); background: radial-gradient(90% 80% at 50% 30%, rgba(201, 169, 110, .16), transparent 70%), rgba(245, 240, 230, .05); box-shadow: 0 24px 50px -28px rgba(0, 0, 0, .7); }
 .brand-partner-logo { display: grid; width: 100%; place-items: center; margin-bottom: 4px; }
 .brand-partner-logo img { display: block; width: auto; max-width: 100%; height: 118px; object-fit: contain; }
+/* Logos with dark text sit on an ivory plate so they stay readable on the emerald. */
+.brand-partner-logo.is-plate { height: 118px; padding: 0 18px; border-radius: 12px; background: #fff; box-shadow: inset 0 0 0 1px rgba(201, 169, 110, .4); }
+.brand-partner-logo.is-plate img { height: auto; max-height: 64px; }
 .brand-partner-card.is-open { border-style: dashed; border-color: rgba(201, 169, 110, .35); background: transparent; }
 .brand-partner-card.is-open strong { color: rgba(245, 240, 230, .82); font-weight: 500; }
 .brand-partner-plus { display: grid; width: 56px; height: 56px; place-items: center; margin-bottom: 8px; border: 1px solid rgba(201, 169, 110, .5); border-radius: 50%; color: #c9a96e; font: 300 30px/1 "DM Sans", sans-serif; transition: background .2s ease, color .2s ease; }
@@ -2152,6 +2155,8 @@ html.ad-lightbox-open { overflow: hidden; }
   .brand-partners-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .brand-partner-card { min-height: 170px; padding: 20px 12px; }
   .brand-partner-logo img { height: 88px; }
+  .brand-partner-logo.is-plate { height: 88px; padding: 0 10px; }
+  .brand-partner-logo.is-plate img { max-height: 44px; }
   .brand-partner-plus { width: 46px; height: 46px; font-size: 26px; }
   .brand-partner-card strong { font-size: 16px; }
   .brand-partner-card small { font-size: 10.5px; letter-spacing: .08em; }
