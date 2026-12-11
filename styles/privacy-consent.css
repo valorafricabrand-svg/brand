@@ -126,3 +126,8 @@
   .privacy-consent { gap: 12px; padding: 14px; font-size: 13px; line-height: 1.45; }
   .privacy-consent-copy strong { font-size: 15px; }
 }
+
+/* Phones: after a cookie choice the floating button hides; the footer's "Cookie settings" link reopens the panel. */
+@media (max-width: 640px) {
+  .has-footer-cookie-link .privacy-consent-settings.is-chosen[aria-expanded="false"] { display: none; }
+}

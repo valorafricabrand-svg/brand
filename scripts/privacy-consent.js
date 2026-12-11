@@ -200,6 +200,7 @@
       } else if (typeof window.fbq === 'function') {
         window.fbq('consent', 'revoke');
       }
+      settings.classList.add('is-chosen');
       closePanel();
       document.dispatchEvent(new CustomEvent('valor:consent-change', {
         detail: { choice, granted: choice === 'accepted', previouslyGranted: alreadyAccepted }
@@ -225,6 +226,20 @@
     });
 
     document.body.append(panel, settings);
+    if (storedConsent) settings.classList.add('is-chosen');
+
+    // Phones: once a choice is made, the round cookie button would sit on top of page buttons,
+    // so the page footer carries a "Cookie settings" link instead (see privacy-consent.css).
+    const footerBottom = document.querySelector('.footer-bottom');
+    if (footerBottom) {
+      const footerLink = document.createElement('button');
+      footerLink.type = 'button';
+      footerLink.className = 'footer-cookie-link';
+      footerLink.textContent = 'Cookie settings';
+      footerLink.addEventListener('click', openPanel);
+      footerBottom.appendChild(footerLink);
+      document.documentElement.classList.add('has-footer-cookie-link');
+    }
     if (!storedConsent) {
       panel.hidden = false;
       settings.setAttribute('aria-expanded', 'true');

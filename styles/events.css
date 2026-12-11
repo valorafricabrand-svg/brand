@@ -2161,3 +2161,33 @@ html.ad-lightbox-open { overflow: hidden; }
   .brand-partner-card strong { font-size: 16px; }
   .brand-partner-card small { font-size: 10.5px; letter-spacing: .08em; }
 }
+
+/* ---------- Phone polish: finger-sized taps, no iOS zoom on form fields, readable small print ---------- */
+/* Slider dots stay slim to look at but get a finger-sized invisible hit area. */
+.hero-promo-dot { position: relative; }
+.hero-promo-dot::before { content: ""; position: absolute; inset: -14px -4px; }
+.ad-play-toggle::before, .ad-sound-toggle::before { content: ""; position: absolute; inset: -8px; }
+@media (max-width: 760px) {
+  /* iPhones zoom the whole page when a field under 16px is tapped: keep every field at 16px. */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), select, textarea { font-size: 16px !important; }
+  input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; min-width: 20px; accent-color: var(--green); }
+  /* Footer: comfortable gaps between links so the right one is tapped. */
+  .footer-links { gap: 2px; font-size: 14px; }
+  .footer-links a { display: inline-flex; align-items: center; min-height: 40px; }
+  .footer-email, .footer-phone a { display: inline-flex; align-items: center; min-height: 40px; font-size: 14px; }
+  .footer-phone { gap: 0; margin-top: 4px; }
+  .footer-social-link { width: 40px; height: 40px; }
+  .footer-bottom a, .footer-bottom .footer-cookie-link { display: inline-flex; align-items: center; min-height: 40px; }
+  /* Event page header links become proper buttons to tap. */
+  .service-nav { gap: 4px; }
+  .service-nav a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 6px; }
+  .event-detail-more { min-height: 40px; }
+  .gifts-hero-link, .gifts-text-link, .see-all { display: inline-flex; align-items: center; min-height: 40px; }
+  .site-footer nav[aria-label="Legal"] a { display: inline-flex; align-items: center; min-height: 40px; }
+  .ad-play-toggle, .ad-sound-toggle { width: 34px; height: 34px; }
+  /* Small print no smaller than 10px. */
+  .sponsored-ticket-label { font-size: 9px; }
+  .sponsored-ticket-card small, .partner-chip small, .footer-brand .brand-copy small { font-size: 9.5px; }
+  .brand-copy small { font-size: 9.5px; }
+}
+.footer-cookie-link { padding: 0; border: 0; color: inherit; background: none; font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }

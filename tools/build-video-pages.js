@@ -70,7 +70,7 @@ ${HEAD_COMMON}
 ${jsonLd(structured)}
   </script>
   <script src="scripts/nav-toggle.js?v=1" defer></script>
-  <script src="scripts/privacy-consent.js?v=activity-tracking-1" defer></script>
+  <script src="scripts/privacy-consent.js?v=mobile-1" defer></script>
   <script src="scripts/activity-tracker.js?v=activity-tracking-1" defer></script>
 </head>
 <body>
