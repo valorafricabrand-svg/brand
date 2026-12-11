@@ -446,6 +446,7 @@ function createApp(options = {}) {
   // Rebuilds the pre-rendered event pages on GitHub after public event changes (no-op without a token).
   const seoRebuild = options.seoRebuild || createSeoRebuild();
   const reminderEmailGateway = options.reminderEmail || require('./reminder-email');
+  const shopOrderEmailGateway = options.shopOrderEmail || require('./shop-order-email');
   const googleClientId = process.env.GOOGLE_CLIENT_ID || '';
   const googleClient = new OAuth2Client(googleClientId || undefined);
   const verifyGoogleToken = options.verifyGoogleToken || (async (idToken) => {
@@ -1702,6 +1703,19 @@ function createApp(options = {}) {
     `).all(orderId);
   }
 
+  // Emails info@ about a newly paid shop order. Never blocks or fails the order itself.
+  function alertNewShopOrder(orderId) {
+    const order = db.prepare(`
+      SELECT id,customer_name AS customerName,phone,delivery_address AS deliveryAddress,amount_kes AS amountKes,
+        payment_method AS paymentMethod,mpesa_receipt AS receipt
+      FROM shop_orders WHERE id=? AND status='paid'
+    `).get(orderId);
+    if (!order) return;
+    Promise.resolve()
+      .then(() => shopOrderEmailGateway.sendNewOrderAlert({ ...order, items: shopOrderItems(order.id) }, 'https://admin.valorafrica.co.ke/admin'))
+      .catch((error) => console.error(`New shop order alert for ${order.id} was not sent: ${error.message}`));
+  }
+
   app.get('/api/shop/catalog', (req, res) => {
     res.json({ sizes: SHOP_SIZES, products: [...shopCatalog.values()] });
   });
@@ -1770,6 +1784,7 @@ function createApp(options = {}) {
       return next(error);
     }
     if (order.duplicate || order.status === 'paid') {
+      if (!order.duplicate) alertNewShopOrder(order.id);
       return res.status(order.duplicate ? 200 : 201).json({
         orderId: order.id,
         status: order.status,
@@ -1815,8 +1830,9 @@ function createApp(options = {}) {
       db.prepare("UPDATE shop_orders SET status='review' WHERE id=? AND status='pending'").run(order.id);
       return;
     }
-    db.prepare("UPDATE shop_orders SET status='paid',mpesa_receipt=?,paid_at=datetime('now') WHERE id=? AND status='pending'")
+    const paid = db.prepare("UPDATE shop_orders SET status='paid',mpesa_receipt=?,paid_at=datetime('now') WHERE id=? AND status='pending'")
       .run(values.MpesaReceiptNumber, order.id);
+    if (paid.changes === 1) alertNewShopOrder(order.id);
   }
 
   app.get('/api/gift-cards/catalog', (req, res) => {

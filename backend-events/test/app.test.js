@@ -239,6 +239,12 @@ const artistBookingEmailGateway = {
     }
   }
 };
+const shopOrderAlerts = [];
+const shopOrderEmailGateway = {
+  async sendNewOrderAlert(order, adminUrl) {
+    shopOrderAlerts.push({ order, adminUrl });
+  }
+};
 const seoRebuildRequests = { count: 0 };
 const app = createApp({
   seoRebuild: { request: () => { seoRebuildRequests.count += 1; return true; }, isConfigured: () => true, flush: async () => {}, cancel: () => {} },
@@ -252,6 +258,7 @@ const app = createApp({
   ticketEmail: ticketEmailGateway,
   reminderEmail: reminderEmailGateway,
   artistBookingEmail: artistBookingEmailGateway,
+  shopOrderEmail: shopOrderEmailGateway,
   artistBookingsPaymentsEnabled: true,
   verifyGoogleToken: async (idToken) => {
     const profiles = {
@@ -3762,6 +3769,7 @@ test('shop cart checkout: catalogue prices, sizes, M-Pesa confirmation, wallet p
   const retried = await request(app).post('/api/shop/orders').set(buyerAuth).send({ ...base, clientRequestId, items });
   assert.equal(retried.status, 200);
   assert.equal(retried.body.orderId, placed.body.orderId);
+  assert.ok(!shopOrderAlerts.some((alert) => alert.order.id === placed.body.orderId), 'no alert before payment is confirmed');
 
   const stored = db.prepare('SELECT checkout_request_id AS checkoutRequestId,merchant_request_id AS merchantRequestId FROM shop_orders WHERE id=?')
     .get(placed.body.orderId);
@@ -3769,6 +3777,16 @@ test('shop cart checkout: catalogue prices, sizes, M-Pesa confirmation, wallet p
   assert.equal(confirmed.status, 200);
   const status = await request(app).get(`/api/shop/orders/${placed.body.orderId}`).set(buyerAuth);
   assert.equal(status.body.status, 'paid');
+  await new Promise((resolve) => setImmediate(resolve));
+  const alert = shopOrderAlerts.filter((entry) => entry.order.id === placed.body.orderId);
+  assert.equal(alert.length, 1);
+  assert.equal(alert[0].order.amountKes, 9200);
+  assert.equal(alert[0].order.deliveryAddress, 'Kilimani, Nairobi');
+  assert.equal(alert[0].order.items[0].size, 'XL');
+  assert.equal(alert[0].adminUrl, 'https://admin.valorafrica.co.ke/admin');
+  await completePayment(stored.checkoutRequestId, stored.merchantRequestId, 9200, `SHOPREPEAT${Date.now()}`);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(shopOrderAlerts.filter((entry) => entry.order.id === placed.body.orderId).length, 1, 'a repeated callback sends no second alert');
   assert.deepEqual(status.body.items.map((item) => [item.productId, item.size, item.quantity]), [[hoodie.id, 'XL', 2], [giftBag.id, '', 1]]);
   const otherAuth = createTestAccountAuth(`shop-other-${crypto.randomUUID()}@example.com`);
   assert.equal((await request(app).get(`/api/shop/orders/${placed.body.orderId}`).set(otherAuth)).status, 404);
@@ -3779,6 +3797,8 @@ test('shop cart checkout: catalogue prices, sizes, M-Pesa confirmation, wallet p
     .send({ ...base, paymentMethod: 'wallet', clientRequestId: crypto.randomUUID(), items: [{ productId: hoodie.id, size: 'M', quantity: 1 }] });
   assert.equal(walletOrder.status, 201);
   assert.equal(walletOrder.body.status, 'paid');
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(shopOrderAlerts.filter((entry) => entry.order.id === walletOrder.body.orderId).length, 1);
   assert.equal((await request(app).get('/api/wallet').set(buyerAuth)).body.balanceKes, 500);
   const tooMuch = await request(app).post('/api/shop/orders').set(buyerAuth)
     .send({ ...base, paymentMethod: 'wallet', clientRequestId: crypto.randomUUID(), items: [{ productId: hoodie.id, size: 'M', quantity: 1 }] });
