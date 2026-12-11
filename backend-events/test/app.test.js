@@ -3729,3 +3729,64 @@ test('admins can make an event premium for free and remove it again', async () =
   const removeAgain = await request(app).delete(`/api/events/admin/${event.id}/premium`).set(admin);
   assert.equal(removeAgain.status, 404);
 });
+
+test('shop cart checkout: catalogue prices, sizes, M-Pesa confirmation, wallet payment and admin view', async () => {
+  // The server's catalogue must match what the storefront shows.
+  const storefront = JSON.parse(require('node:fs').readFileSync(require('node:path').join(__dirname, '..', '..', 'scripts', 'shop-products.json'), 'utf8'));
+  const catalog = require('../src/shop-catalog.json');
+  assert.deepEqual(catalog.map((product) => [product.id, product.name, product.priceKes]),
+    storefront.map((product) => [product.image, product.name, product.priceKes]));
+
+  const buyerAuth = createTestAccountAuth(`shop-buyer-${crypto.randomUUID()}@example.com`);
+  const base = { customerName: 'Shop Buyer', phone: '0712345678', deliveryAddress: 'Kilimani, Nairobi', paymentMethod: 'mpesa' };
+  const hoodie = catalog.find((product) => product.sized && product.priceKes === 4500);
+  const giftBag = catalog.find((product) => !product.sized && product.priceKes === 200);
+
+  const signedOut = await request(app).post('/api/shop/orders').send({ ...base, clientRequestId: crypto.randomUUID(), items: [] });
+  assert.equal(signedOut.status, 401);
+  const noSize = await request(app).post('/api/shop/orders').set(buyerAuth)
+    .send({ ...base, clientRequestId: crypto.randomUUID(), items: [{ productId: hoodie.id, quantity: 1 }] });
+  assert.equal(noSize.status, 400);
+  const unknown = await request(app).post('/api/shop/orders').set(buyerAuth)
+    .send({ ...base, clientRequestId: crypto.randomUUID(), items: [{ productId: 'not-a-product', quantity: 1 }] });
+  assert.equal(unknown.status, 409);
+
+  // M-Pesa: the browser cannot set the price; the order stays pending until the callback confirms it.
+  const clientRequestId = crypto.randomUUID();
+  const items = [{ productId: hoodie.id, size: 'XL', quantity: 2, priceKes: 1 }, { productId: giftBag.id, quantity: 1 }];
+  const placed = await request(app).post('/api/shop/orders').set(buyerAuth).send({ ...base, clientRequestId, items });
+  assert.equal(placed.status, 201);
+  assert.equal(placed.body.status, 'pending');
+  assert.equal(placed.body.amountKes, 2 * 4500 + 200);
+  assert.equal(paymentGateway.lastOrder.orderType, 'shop');
+  const retried = await request(app).post('/api/shop/orders').set(buyerAuth).send({ ...base, clientRequestId, items });
+  assert.equal(retried.status, 200);
+  assert.equal(retried.body.orderId, placed.body.orderId);
+
+  const stored = db.prepare('SELECT checkout_request_id AS checkoutRequestId,merchant_request_id AS merchantRequestId FROM shop_orders WHERE id=?')
+    .get(placed.body.orderId);
+  const confirmed = await completePayment(stored.checkoutRequestId, stored.merchantRequestId, 9200, `SHOP${Date.now()}`);
+  assert.equal(confirmed.status, 200);
+  const status = await request(app).get(`/api/shop/orders/${placed.body.orderId}`).set(buyerAuth);
+  assert.equal(status.body.status, 'paid');
+  assert.deepEqual(status.body.items.map((item) => [item.productId, item.size, item.quantity]), [[hoodie.id, 'XL', 2], [giftBag.id, '', 1]]);
+  const otherAuth = createTestAccountAuth(`shop-other-${crypto.randomUUID()}@example.com`);
+  assert.equal((await request(app).get(`/api/shop/orders/${placed.body.orderId}`).set(otherAuth)).status, 404);
+
+  // Valor Wallet pays immediately when the balance covers the order.
+  createTestWallet(buyerAuth, 5000);
+  const walletOrder = await request(app).post('/api/shop/orders').set(buyerAuth)
+    .send({ ...base, paymentMethod: 'wallet', clientRequestId: crypto.randomUUID(), items: [{ productId: hoodie.id, size: 'M', quantity: 1 }] });
+  assert.equal(walletOrder.status, 201);
+  assert.equal(walletOrder.body.status, 'paid');
+  assert.equal((await request(app).get('/api/wallet').set(buyerAuth)).body.balanceKes, 500);
+  const tooMuch = await request(app).post('/api/shop/orders').set(buyerAuth)
+    .send({ ...base, paymentMethod: 'wallet', clientRequestId: crypto.randomUUID(), items: [{ productId: hoodie.id, size: 'M', quantity: 1 }] });
+  assert.equal(tooMuch.status, 402);
+
+  const adminOrders = await request(app).get('/api/orders/admin').set(admin);
+  const listed = adminOrders.body.orders.find((order) => order.id === placed.body.orderId);
+  assert.equal(listed.status, 'paid');
+  assert.match(listed.items[0].name, /\(size XL\)$/);
+  assert.equal(listed.deliveryAddress, 'Kilimani, Nairobi');
+});

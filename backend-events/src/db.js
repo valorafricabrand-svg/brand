@@ -513,6 +513,38 @@ db.exec(`
     unit_price_kes INTEGER NOT NULL CHECK (unit_price_kes > 0)
   );
 
+  -- Shop checkout (shop.html cart): paid by M-Pesa or Valor Wallet. Products and prices come
+  -- from src/shop-catalog.json, kept in step with the storefront's scripts/shop-products.json.
+  CREATE TABLE IF NOT EXISTS shop_orders (
+    id TEXT PRIMARY KEY,
+    account_id TEXT NOT NULL REFERENCES accounts(id),
+    client_request_id TEXT NOT NULL,
+    customer_name TEXT NOT NULL,
+    phone TEXT NOT NULL,
+    delivery_address TEXT NOT NULL,
+    amount_kes INTEGER NOT NULL CHECK (amount_kes > 0),
+    payment_method TEXT NOT NULL CHECK (payment_method IN ('mpesa','wallet')),
+    status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','paid','failed','review')),
+    checkout_request_id TEXT UNIQUE,
+    merchant_request_id TEXT,
+    mpesa_receipt TEXT UNIQUE,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    paid_at TEXT,
+    UNIQUE (account_id, client_request_id)
+  );
+
+  CREATE INDEX IF NOT EXISTS shop_orders_created ON shop_orders(created_at DESC);
+
+  CREATE TABLE IF NOT EXISTS shop_order_items (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    order_id TEXT NOT NULL REFERENCES shop_orders(id),
+    product_id TEXT NOT NULL,
+    product_name TEXT NOT NULL,
+    size TEXT NOT NULL DEFAULT '',
+    quantity INTEGER NOT NULL CHECK (quantity BETWEEN 1 AND 10),
+    unit_price_kes INTEGER NOT NULL CHECK (unit_price_kes > 0)
+  );
+
   CREATE TABLE IF NOT EXISTS gift_card_purchases (
     id TEXT PRIMARY KEY,
     account_id TEXT NOT NULL REFERENCES accounts(id),

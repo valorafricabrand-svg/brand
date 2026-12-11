@@ -1689,6 +1689,136 @@ function createApp(options = {}) {
     }
   });
 
+  // ---- Shop cart checkout (shop.html) ----
+  // Prices and sizes come from src/shop-catalog.json, never from the browser.
+  const shopCatalog = new Map(require('./shop-catalog.json').map((product) => [product.id, product]));
+  const SHOP_SIZES = ['S', 'M', 'L', 'XL', 'XXL'];
+  const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+  function shopOrderItems(orderId) {
+    return db.prepare(`
+      SELECT product_id AS productId,product_name AS name,size,quantity,unit_price_kes AS unitPriceKes
+      FROM shop_order_items WHERE order_id=? ORDER BY id
+    `).all(orderId);
+  }
+
+  app.get('/api/shop/catalog', (req, res) => {
+    res.json({ sizes: SHOP_SIZES, products: [...shopCatalog.values()] });
+  });
+
+  app.post('/api/shop/orders', requireAccount, async (req, res, next) => {
+    const body = req.body || {};
+    const paymentMethod = body.paymentMethod || 'mpesa';
+    const customerName = typeof body.customerName === 'string' ? body.customerName.trim() : '';
+    const deliveryAddress = typeof body.deliveryAddress === 'string' ? body.deliveryAddress.trim() : '';
+    if (!['mpesa', 'wallet'].includes(paymentMethod)) return res.status(400).json({ error: 'Choose M-Pesa or Valor Wallet.' });
+    if (!UUID_V4.test(body.clientRequestId || '')) return res.status(400).json({ error: 'Refresh the shop and try your order again.' });
+    if (!customerName || customerName.length > 120) return res.status(400).json({ error: 'Enter your name (120 characters maximum).' });
+    if (!deliveryAddress || deliveryAddress.length > 500) return res.status(400).json({ error: 'Enter where we should deliver your order (500 characters maximum).' });
+    const phone = normalizePhone(body.phone);
+    if (!phone) return res.status(400).json({ error: 'Enter a Kenyan Safaricom number: 0712345678, 0112345678, or +254712345678.' });
+    if (!Array.isArray(body.items) || body.items.length < 1 || body.items.length > 20) {
+      return res.status(400).json({ error: 'Your cart must have between 1 and 20 items.' });
+    }
+    const lines = [];
+    const seen = new Set();
+    let amountKes = 0;
+    for (const item of body.items) {
+      const product = item && shopCatalog.get(item.productId);
+      if (!product) return res.status(409).json({ error: 'An item in your cart is no longer available. Refresh the shop and try again.' });
+      const size = product.sized ? item.size : '';
+      if (product.sized && !SHOP_SIZES.includes(size)) return res.status(400).json({ error: `Choose a size for ${product.name}.` });
+      if (!Number.isSafeInteger(item.quantity) || item.quantity < 1 || item.quantity > 10) {
+        return res.status(400).json({ error: 'Choose a quantity from 1 to 10 for each item.' });
+      }
+      const key = `${product.id}|${size}`;
+      if (seen.has(key)) return res.status(400).json({ error: 'Your cart lists the same item twice. Refresh the shop and try again.' });
+      seen.add(key);
+      lines.push({ product, size, quantity: item.quantity });
+      amountKes += product.priceKes * item.quantity;
+    }
+    const wallet = paymentMethod === 'wallet' ? walletForAccount(req.account.id) : null;
+    if (paymentMethod === 'wallet' && !wallet) return res.status(409).json({ error: 'Link and verify your Valor Wallet before paying with it.' });
+    if (paymentMethod === 'mpesa' && paymentsUnavailable(res)) return;
+
+    let order;
+    try {
+      order = db.transaction(() => {
+        const duplicate = db.prepare('SELECT id,status,amount_kes AS amountKes FROM shop_orders WHERE account_id=? AND client_request_id=?')
+          .get(req.account.id, body.clientRequestId);
+        if (duplicate) return { ...duplicate, duplicate: true };
+        if (wallet) {
+          const balanceKes = db.prepare("SELECT COALESCE(SUM(amount_kes),0) AS balance FROM wallet_transactions WHERE wallet_id=? AND status='completed'")
+            .get(wallet.id).balance;
+          if (balanceKes < amountKes) throw Object.assign(new Error('Your wallet balance is too low. Add funds or pay with M-Pesa.'), { statusCode: 402 });
+        }
+        const id = crypto.randomUUID();
+        const status = wallet ? 'paid' : 'pending';
+        db.prepare(`
+          INSERT INTO shop_orders (id,account_id,client_request_id,customer_name,phone,delivery_address,amount_kes,payment_method,status,paid_at)
+          VALUES (?,?,?,?,?,?,?,?,?,CASE WHEN ?='paid' THEN datetime('now') END)
+        `).run(id, req.account.id, body.clientRequestId, customerName, phone, deliveryAddress, amountKes, paymentMethod, status, status);
+        const insertItem = db.prepare(`
+          INSERT INTO shop_order_items (order_id,product_id,product_name,size,quantity,unit_price_kes) VALUES (?,?,?,?,?,?)
+        `);
+        for (const line of lines) insertItem.run(id, line.product.id, line.product.name, line.size, line.quantity, line.product.priceKes);
+        if (wallet) recordWalletTransaction(wallet.id, -amountKes, 'merchandise_purchase', 'shop_order', id, `Valor shop order ${id}`);
+        return { id, status, amountKes, duplicate: false };
+      })();
+    } catch (error) {
+      if (error.statusCode) return res.status(error.statusCode).json({ error: error.message });
+      return next(error);
+    }
+    if (order.duplicate || order.status === 'paid') {
+      return res.status(order.duplicate ? 200 : 201).json({
+        orderId: order.id,
+        status: order.status,
+        amountKes: order.amountKes,
+        message: order.status === 'paid'
+          ? 'Your order is paid. We will call you to arrange free delivery.'
+          : 'Your M-Pesa payment is still processing.'
+      });
+    }
+    try {
+      const checkout = await paymentGateway.initiateStkPush({ id: order.id, amountKes: order.amountKes, phone, orderType: 'shop' });
+      db.prepare("UPDATE shop_orders SET checkout_request_id=?,merchant_request_id=? WHERE id=? AND status='pending'")
+        .run(checkout.checkoutRequestId, checkout.merchantRequestId, order.id);
+      return res.status(201).json({ orderId: order.id, status: 'pending', amountKes: order.amountKes, message: checkout.customerMessage });
+    } catch (error) {
+      db.prepare("UPDATE shop_orders SET status='failed' WHERE id=? AND status='pending'").run(order.id);
+      console.error('M-Pesa shop checkout could not be started:', error.message);
+      return res.status(502).json({ error: 'M-Pesa could not start the payment. Please try again shortly.' });
+    }
+  });
+
+  app.get('/api/shop/orders/:id', requireAccount, (req, res) => {
+    const order = db.prepare(`
+      SELECT id,status,amount_kes AS amountKes,payment_method AS paymentMethod,mpesa_receipt AS receipt,
+        created_at AS createdAt,paid_at AS paidAt
+      FROM shop_orders WHERE id=? AND account_id=?
+    `).get(req.params.id, req.account.id);
+    if (!order) return res.status(404).json({ error: 'Shop order not found.' });
+    res.json({ ...order, items: shopOrderItems(order.id) });
+  });
+
+  async function completeShopOrderMpesaPayment(callback, order) {
+    if (order.status !== 'pending') return;
+    if (Number(callback.ResultCode) !== 0) {
+      db.prepare("UPDATE shop_orders SET status='failed' WHERE id=? AND status='pending'").run(order.id);
+      return;
+    }
+    const query = await paymentGateway.queryStkPush(order.checkout_request_id, order.merchant_request_id);
+    if (String(query.CheckoutRequestID) !== order.checkout_request_id || String(query.ResultCode) !== '0') return;
+    const metadata = callback.CallbackMetadata && callback.CallbackMetadata.Item;
+    const values = Array.isArray(metadata) ? Object.fromEntries(metadata.map((item) => [item.Name, item.Value])) : {};
+    if (Number(values.Amount) !== order.amount_kes || typeof values.MpesaReceiptNumber !== 'string' || !values.MpesaReceiptNumber) {
+      db.prepare("UPDATE shop_orders SET status='review' WHERE id=? AND status='pending'").run(order.id);
+      return;
+    }
+    db.prepare("UPDATE shop_orders SET status='paid',mpesa_receipt=?,paid_at=datetime('now') WHERE id=? AND status='pending'")
+      .run(values.MpesaReceiptNumber, order.id);
+  }
+
   app.get('/api/gift-cards/catalog', (req, res) => {
     res.json({
       issuer: 'Valor Africa',
@@ -4341,7 +4471,19 @@ function createApp(options = {}) {
         FROM merchandise_order_items WHERE order_id=?
       `).all(order.id)
     }));
-    const orders = [...eventOrders, ...merchandiseOrders]
+    const shopOrders = db.prepare(`
+      SELECT id,'merchandise' AS orderType,status,customer_name AS buyerName,phone,'' AS ticketType,
+        (SELECT COALESCE(SUM(quantity),0) FROM shop_order_items WHERE order_id=shop_orders.id) AS quantity,
+        amount_kes AS amountKes,COALESCE(mpesa_receipt,'') AS receipt,
+        CASE payment_method WHEN 'wallet' THEN 'Shop order paid with Valor Wallet. Free delivery.'
+          ELSE 'Shop order by M-Pesa. Free delivery.' END AS resultDescription,
+        created_at AS createdAt,'Shop order' AS eventTitle,'' AS adPackage,delivery_address AS deliveryAddress
+      FROM shop_orders ORDER BY created_at DESC LIMIT 200
+    `).all().map((order) => ({
+      ...order,
+      items: shopOrderItems(order.id).map((item) => ({ ...item, name: item.size ? `${item.name} (size ${item.size})` : item.name }))
+    }));
+    const orders = [...eventOrders, ...merchandiseOrders, ...shopOrders]
       .sort((left, right) => right.createdAt.localeCompare(left.createdAt))
       .slice(0, 200);
     res.json({ orders });
@@ -6400,6 +6542,15 @@ function createApp(options = {}) {
         await completeGiftCardMpesaPayment(callback, giftCardPurchase);
       } catch (error) {
         console.error('M-Pesa gift-card payment verification failed; gift code remains unavailable:', error.message);
+      }
+      return res.json({ ResultCode: 0, ResultDesc: 'Callback accepted.' });
+    }
+    const shopOrder = db.prepare('SELECT * FROM shop_orders WHERE checkout_request_id=?').get(callback.CheckoutRequestID);
+    if (shopOrder) {
+      try {
+        await completeShopOrderMpesaPayment(callback, shopOrder);
+      } catch (error) {
+        console.error('M-Pesa shop order verification failed; the order stays unpaid:', error.message);
       }
       return res.json({ ResultCode: 0, ResultDesc: 'Callback accepted.' });
     }

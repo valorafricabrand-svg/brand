@@ -94,6 +94,7 @@ async function initiateStkPush(order) {
         : order.orderType === 'wallet' ? 'Valor wallet deposit'
           : order.orderType === 'gift_card' ? 'Valor gift card'
             : order.orderType === 'merchant_voucher' ? 'Valor merchant voucher'
+              : order.orderType === 'shop' ? 'Valor merchandise'
               : 'Valor event promotion'
     })
   });

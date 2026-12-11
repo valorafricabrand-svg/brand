@@ -1,0 +1,146 @@
+[
+  {
+    "id": "shop-black-hoodie",
+    "name": "Valor Africa Black Hoodie",
+    "priceKes": 4500,
+    "sized": true
+  },
+  {
+    "id": "shop-black-hoodie-white-emblem",
+    "name": "Valor Africa Black Hoodie, White Emblem",
+    "priceKes": 4500,
+    "sized": true
+  },
+  {
+    "id": "shop-sky-blue-hoodie",
+    "name": "Valor Africa Sky Blue Hoodie",
+    "priceKes": 4500,
+    "sized": true
+  },
+  {
+    "id": "shop-yellow-hoodie",
+    "name": "Valor Africa Yellow Hoodie",
+    "priceKes": 4500,
+    "sized": true
+  },
+  {
+    "id": "shop-yellow-hoodie-styled",
+    "name": "Valor Africa Yellow Hoodie, Styled",
+    "priceKes": 4500,
+    "sized": true
+  },
+  {
+    "id": "shop-sand-hoodie",
+    "name": "Valor Africa Sand Hoodie",
+    "priceKes": 4500,
+    "sized": true
+  },
+  {
+    "id": "shop-lilac-sweatshirt",
+    "name": "Valor Africa Lilac Sweatshirt",
+    "priceKes": 3000,
+    "sized": true
+  },
+  {
+    "id": "shop-navy-tracksuit",
+    "name": "Valor Africa Sweatshirt and Joggers",
+    "priceKes": 5500,
+    "sized": true
+  },
+  {
+    "id": "shop-all-over-print-tee",
+    "name": "Valor Africa All-Over Print T-Shirt",
+    "priceKes": 2500,
+    "sized": true
+  },
+  {
+    "id": "shop-bad-mind-tee",
+    "name": "Valor Africa \"Bad Mind\" T-Shirt",
+    "priceKes": 2500,
+    "sized": true
+  },
+  {
+    "id": "shop-universe-tee",
+    "name": "Valor Africa \"Universe\" T-Shirt",
+    "priceKes": 2500,
+    "sized": true
+  },
+  {
+    "id": "shop-pink-tee",
+    "name": "Valor Africa Pink T-Shirt",
+    "priceKes": 2500,
+    "sized": true
+  },
+  {
+    "id": "shop-royal-blue-tee",
+    "name": "Valor Africa Royal Blue T-Shirt",
+    "priceKes": 2500,
+    "sized": true
+  },
+  {
+    "id": "shop-white-joggers",
+    "name": "Valor Africa White Joggers",
+    "priceKes": 3000,
+    "sized": true
+  },
+  {
+    "id": "shop-teal-shorts",
+    "name": "Valor Africa Printed Shorts",
+    "priceKes": 2000,
+    "sized": true
+  },
+  {
+    "id": "shop-black-snapback",
+    "name": "Valor Africa Black Snapback Cap",
+    "priceKes": 1500,
+    "sized": false
+  },
+  {
+    "id": "shop-embroidered-caps",
+    "name": "Valor Africa Embroidered Caps",
+    "priceKes": 1500,
+    "sized": false
+  },
+  {
+    "id": "shop-phone-case",
+    "name": "Valor Africa Phone Case",
+    "priceKes": 1000,
+    "sized": false
+  },
+  {
+    "id": "shop-friday-nights-cup",
+    "name": "Valor Africa \"Friday Nights\" Cup",
+    "priceKes": 800,
+    "sized": false
+  },
+  {
+    "id": "shop-green-water-bottle",
+    "name": "Valor Africa Water Bottle",
+    "priceKes": 1500,
+    "sized": false
+  },
+  {
+    "id": "shop-blue-tote-bag",
+    "name": "Valor Africa Blue Gift Bag",
+    "priceKes": 200,
+    "sized": false
+  },
+  {
+    "id": "shop-black-print-tote",
+    "name": "Valor Africa All-Over Print Tote",
+    "priceKes": 1000,
+    "sized": false
+  },
+  {
+    "id": "shop-paper-gift-bag",
+    "name": "Valor Africa Paper Gift Bag",
+    "priceKes": 200,
+    "sized": false
+  },
+  {
+    "id": "shop-black-gold-gift-bag",
+    "name": "Valor Africa Black and Gold Gift Bag",
+    "priceKes": 200,
+    "sized": false
+  }
+]

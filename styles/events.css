@@ -2199,3 +2199,59 @@ html.ad-lightbox-open { overflow: hidden; }
 .trustpilot-button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 20px; border: 1px solid #0f2a22; border-radius: 999px; color: #0f2a22; background: #fff; font-size: 14px; font-weight: 800; text-decoration: none; transition: background .18s ease, color .18s ease; }
 .trustpilot-button svg { width: 18px; height: 18px; fill: #00b67a; }
 .trustpilot-button:hover, .trustpilot-button:focus-visible { color: #fff; background: #0f2a22; }
+
+/* ---------- Shop: size, Add to cart / Buy now, cart drawer and checkout ---------- */
+.shop-size { display: inline-flex; align-items: center; gap: 8px; margin-top: 2px; color: #4d5a53; font-size: 13px; font-weight: 800; }
+.shop-size select { min-height: 40px; padding: 0 30px 0 12px; border: 1px solid #cfd8d3; border-radius: 10px; color: var(--ink); background: #fff; font: inherit; font-weight: 700; }
+.shop-product-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; max-width: 320px; margin-top: 4px; }
+.shop-add-button, .shop-buy-button { min-height: 44px; padding: 0 12px; border-radius: 999px; font: 800 14px Manrope, sans-serif; cursor: pointer; transition: background .18s ease, color .18s ease, border-color .18s ease; }
+.shop-add-button { border: 1px solid #0f2a22; color: #0f2a22; background: #fff; }
+.shop-add-button:hover, .shop-add-button:focus-visible { background: #f1f5f2; }
+.shop-buy-button { border: 1px solid #0f2a22; color: #f5f0e6; background: #0f2a22; }
+.shop-buy-button:hover, .shop-buy-button:focus-visible { border-color: #123a2e; background: #123a2e; }
+.shop-product-details > p.shop-product-note { min-height: 0; margin: 0; color: var(--green-dark); font-size: 13px; font-weight: 700; }
+.shop-product-details > p.shop-product-note:empty { display: none; }
+.shop-product-details > p.shop-product-note.is-error { color: #b42318; }
+
+.shop-cart-button { position: fixed; z-index: 900; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); display: inline-flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 20px; border: 1px solid rgba(201, 169, 110, .6); border-radius: 999px; color: #f5f0e6; background: #0f2a22; box-shadow: 0 12px 30px rgba(15, 42, 34, .35); font: 800 15px Manrope, sans-serif; white-space: nowrap; cursor: pointer; transform: translateX(-50%); }
+.shop-cart-button[hidden] { display: none; }
+.shop-cart-button svg { width: 22px; height: 22px; }
+.shop-cart-count { display: inline-grid; min-width: 24px; height: 24px; place-items: center; padding: 0 6px; border-radius: 999px; color: #0f2a22; background: #c9a96e; font-size: 13px; }
+
+.shop-cart { width: min(460px, 100vw); max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0 0 0 auto; padding: 0; border: 0; color: var(--ink); background: #fff; box-shadow: -18px 0 50px rgba(0, 0, 0, .2); }
+.shop-cart::backdrop { background: rgba(8, 20, 16, .55); }
+.shop-cart[open] { display: flex; flex-direction: column; }
+.shop-cart-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid #e6ebe8; }
+.shop-cart-head h2 { margin: 0; font: 500 24px "Playfair Display", Georgia, serif; }
+.shop-cart-close { width: 44px; height: 44px; border: 0; border-radius: 50%; color: var(--ink); background: #f1f4f2; font-size: 26px; line-height: 1; cursor: pointer; }
+.shop-cart-body { flex: 1; overflow-y: auto; padding: 16px 20px max(24px, env(safe-area-inset-bottom)); }
+.shop-cart-lines { display: grid; gap: 12px; margin: 0 0 16px; padding: 0; list-style: none; }
+.shop-cart-lines li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid #eef2ef; }
+.shop-cart-lines strong { display: block; font-size: 15px; }
+.shop-cart-lines span { color: #5d6b64; font-size: 13px; }
+.shop-qty { display: inline-flex; flex: 0 0 auto; align-items: center; border: 1px solid #d5ddd8; border-radius: 999px; }
+.shop-qty button { width: 40px; height: 40px; border: 0; color: var(--ink); background: none; font-size: 20px; cursor: pointer; }
+.shop-qty button:disabled { opacity: .35; cursor: default; }
+.shop-qty span { min-width: 22px; color: var(--ink); font-weight: 800; text-align: center; }
+.shop-cart-empty { color: #5d6b64; }
+.shop-cart-summary { display: grid; gap: 6px; margin-bottom: 18px; padding: 14px; border-radius: 12px; background: #f6f3ec; }
+.shop-cart-summary p { display: flex; justify-content: space-between; margin: 0; font-size: 14px; }
+.shop-cart-summary .shop-cart-total { font-size: 17px; }
+.shop-checkout { display: grid; gap: 12px; }
+.shop-checkout label { display: grid; gap: 6px; font-size: 13px; font-weight: 800; }
+.shop-checkout input:not([type="radio"]), .shop-checkout textarea { width: 100%; min-height: 46px; padding: 10px 12px; border: 1px solid #cfd8d3; border-radius: 10px; font: inherit; font-size: 16px; font-weight: 500; }
+.shop-checkout fieldset { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0; padding: 0; border: 0; }
+.shop-checkout legend { margin-bottom: 6px; font-size: 13px; font-weight: 800; }
+.shop-checkout .shop-pay-option { display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 12px; border: 1px solid #cfd8d3; border-radius: 10px; font-size: 14px; cursor: pointer; }
+.shop-checkout .shop-pay-option:has(input:checked) { border-color: var(--green); background: #effaf4; }
+.shop-pay-hint { margin: -4px 0 0; color: #5d6b64; font-size: 13px; }
+.shop-pay-button { display: inline-flex; align-items: center; justify-content: center; width: 100%; min-height: 52px; border: 0; border-radius: 12px; color: #fff; background: var(--green); font: 800 16px Manrope, sans-serif; text-decoration: none; cursor: pointer; }
+.shop-pay-button:disabled { opacity: .6; cursor: progress; }
+.shop-checkout-message { margin: 0; color: var(--green-dark); font-size: 14px; font-weight: 700; }
+.shop-checkout-message:empty { display: none; }
+.shop-checkout-message.is-error { color: #b42318; }
+.shop-cart-signin p { margin: 0 0 12px; color: #4d5a53; font-size: 14px; }
+.shop-cart-done { display: grid; gap: 10px; padding: 18px; border-radius: 14px; background: #effaf4; }
+.shop-cart-done p { margin: 0; }
+.shop-cart-done-title { color: var(--green-dark); font: 500 22px "Playfair Display", Georgia, serif; }
+.shop-cart-done[hidden], .shop-cart-signin[hidden], .shop-checkout[hidden], .shop-cart-summary[hidden], .shop-cart-empty[hidden] { display: none; }
