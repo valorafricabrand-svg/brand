@@ -331,7 +331,21 @@
 
     const prices = document.createElement('div');
     prices.className = 'event-prices';
-    event.tickets.forEach((ticket) => prices.appendChild(makePriceRow(ticket, event)));
+    // Cards show only the cheapest ticket ("From KSH 50"); every option is on the event page.
+    const tickets = Array.isArray(event.tickets) ? event.tickets : [];
+    const currentPrice = (ticket) => {
+      const saleActive = ticket.regularPrice && ticket.saleEnds && new Date(ticket.saleEnds).getTime() > Date.now();
+      return Number(saleActive ? ticket.price : ticket.regularPrice || ticket.price) || 0;
+    };
+    const cheapest = tickets.reduce((low, ticket) => (!low || currentPrice(ticket) < currentPrice(low) ? ticket : low), null);
+    if (cheapest) {
+      const row = makePriceRow(cheapest, event);
+      if (tickets.length > 1) {
+        row.querySelector('.price-label').textContent = 'From';
+        row.classList.add('price-line-from');
+      }
+      prices.appendChild(row);
+    }
     body.appendChild(prices);
 
     if (event.earlyBirdEnds && new Date(event.earlyBirdEnds).getTime() > Date.now()) {
