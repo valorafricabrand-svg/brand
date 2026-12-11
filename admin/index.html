@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Valor Africa · Event admin</title>
+  <style>
+    body { display: grid; min-height: 100vh; margin: 0; place-items: center; color: #edf5f0; background: #0f2a22; font: 600 15px/1.5 system-ui, sans-serif; }
+    a { color: #e2cfa4; }
+  </style>
+</head>
+<body>
+  <p>Opening the event admin… <a id="adminLink" href="https://admin.valorafrica.co.ke/admin">Continue</a></p>
+  <script>
+    // Sends staff to the admin on admin.valorafrica.co.ke. Until that address answers,
+    // it falls back to the admin on the API server, so the link never leads nowhere.
+    (function () {
+      var primary = 'https://admin.valorafrica.co.ke/admin';
+      var fallback = 'https://valor-events-api-odp2.onrender.com/admin';
+      var done = false;
+      function go(url) { if (done) return; done = true; document.getElementById('adminLink').href = url; window.location.replace(url); }
+      var timer = setTimeout(function () { go(fallback); }, 12000);
+      fetch('https://admin.valorafrica.co.ke/api/health', { mode: 'no-cors', cache: 'no-store' })
+        .then(function () { clearTimeout(timer); go(primary); })
+        .catch(function () { clearTimeout(timer); go(fallback); });
+    }());
+  </script>
+</body>
+</html>
