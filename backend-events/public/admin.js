@@ -111,6 +111,7 @@
         card.appendChild(poster);
       }
       if (event.reviewNote) addText(card, 'p', 'record-contact', `Review note: ${event.reviewNote}`);
+      if (event.premiumUntil) addText(card, 'p', 'record-contact', `★ Premium until ${new Date(event.premiumUntil).toLocaleString()}`);
       if (event.status === 'pending' || event.status === 'approved') {
         const actions = document.createElement('div');
         actions.className = 'record-actions';
@@ -131,6 +132,16 @@
         reject.dataset.currentStatus = event.status;
         reject.textContent = event.status === 'approved' ? 'Unpublish' : 'Reject';
         actions.appendChild(reject);
+        if (event.status === 'approved' && Date.parse(event.endsAt || event.startsAt) > Date.now()) {
+          const premium = document.createElement('button');
+          premium.type = 'button';
+          premium.className = 'button';
+          premium.dataset.premiumEvent = event.id;
+          premium.dataset.premiumAction = event.premiumUntil ? 'remove' : 'add';
+          premium.dataset.eventEnds = event.endsAt || event.startsAt;
+          premium.textContent = event.premiumUntil ? 'Remove premium' : '★ Make premium';
+          actions.appendChild(premium);
+        }
         card.appendChild(actions);
       }
       list.appendChild(card);
@@ -1428,6 +1439,34 @@
       });
       setFeedback(feedback, result.message);
       await loadPartnershipApplications();
+    } catch (error) {
+      button.disabled = false;
+      setFeedback(feedback, error.message, true);
+    }
+  });
+
+  // ★ Make premium: free Premium placement (PREMIUM badge + first in the featured carousel).
+  document.getElementById('submissionsList').addEventListener('click', async (event) => {
+    const button = event.target.closest('[data-premium-event]');
+    if (!button) return;
+    const id = encodeURIComponent(button.dataset.premiumEvent);
+    let request;
+    if (button.dataset.premiumAction === 'remove') {
+      if (!window.confirm('Remove the Premium badge and featured placement from this event?')) return;
+      request = { method: 'DELETE' };
+    } else {
+      const daysToEnd = Math.max(1, Math.min(90, Math.ceil((Date.parse(button.dataset.eventEnds) - Date.now()) / 86400000)));
+      const answer = window.prompt('Make this event premium for how many days? (It stops when the event ends.)', String(daysToEnd));
+      if (answer === null) return;
+      request = { method: 'POST', body: JSON.stringify({ days: Number(answer) }) };
+    }
+    button.disabled = true;
+    try {
+      await api(`/api/events/admin/${id}/premium`, request);
+      setFeedback(feedback, request.method === 'POST'
+        ? 'Event is now premium: PREMIUM badge and first place in the featured carousel.'
+        : 'Premium placement removed.');
+      await loadSubmissions();
     } catch (error) {
       button.disabled = false;
       setFeedback(feedback, error.message, true);

@@ -4264,9 +4264,53 @@ function createApp(options = {}) {
       events: rows.map((row) => ({
         ...publicEvent(row),
         organizer: { name: row.organizer_name, email: row.organizer_email, phone: row.organizer_phone },
-        reviewNote: row.review_note
+        reviewNote: row.review_note,
+        premiumUntil: activePremiumUntil(row.id)
       }))
     });
+  });
+
+  // When the event's Premium placement (paid or granted by an admin) runs until, or '' if none.
+  function activePremiumUntil(eventId) {
+    const row = db.prepare(`
+      SELECT MAX(ends_at) AS endsAt FROM ad_bookings
+      WHERE event_id=? AND placement='premium' AND status='active'
+        AND julianday(starts_at) <= julianday('now') AND julianday(ends_at) > julianday('now')
+    `).get(eventId);
+    return (row && row.endsAt) || '';
+  }
+
+  // Admin grants an event free Premium placement: the PREMIUM badge, first place in the homepage
+  // featured carousel and the sponsored rail, exactly as the paid Premium Placement package does.
+  // It runs for the given number of days, never past the end of the event.
+  app.post('/api/events/admin/:id/premium', requireAdmin, (req, res) => {
+    const days = Number(req.body && req.body.days);
+    if (!Number.isSafeInteger(days) || days < 1 || days > 90) return res.status(400).json({ error: 'Choose between 1 and 90 days.' });
+    const event = db.prepare(`
+      SELECT id,ends_at FROM events
+      WHERE id=? AND status='approved' AND deleted_at IS NULL AND julianday(ends_at) > julianday('now')
+    `).get(req.params.id);
+    if (!event) return res.status(404).json({ error: 'Only published events that have not ended can be made premium.' });
+    const packageRow = db.prepare("SELECT id FROM ad_packages WHERE placement='premium' ORDER BY active DESC, created_at ASC LIMIT 1").get();
+    if (!packageRow) return res.status(409).json({ error: 'Create a Premium advertising package first.' });
+    const startsAt = new Date(Math.floor(Date.now() / 1000) * 1000);
+    const endsAt = new Date(Math.min(startsAt.getTime() + days * 86400000, Date.parse(event.ends_at)));
+    db.prepare(`
+      INSERT INTO ad_bookings (id,event_id,package_id,status,starts_at,ends_at,days,placement,total_price_kes)
+      VALUES (?,?,?,'active',?,?,?,'premium',0)
+    `).run(crypto.randomUUID(), event.id, packageRow.id, startsAt.toISOString(), endsAt.toISOString(), days);
+    res.status(201).json({ id: event.id, premiumUntil: activePremiumUntil(event.id) });
+  });
+
+  // Ends admin-granted Premium placement now. Paid promotions are left untouched.
+  app.delete('/api/events/admin/:id/premium', requireAdmin, (req, res) => {
+    const result = db.prepare(`
+      UPDATE ad_bookings SET status='cancelled', ends_at=?
+      WHERE event_id=? AND placement='premium' AND status='active' AND total_price_kes=0
+        AND NOT EXISTS (SELECT 1 FROM orders o WHERE o.ad_booking_id=ad_bookings.id)
+    `).run(new Date().toISOString(), req.params.id);
+    if (!result.changes) return res.status(404).json({ error: 'This event has no admin-granted Premium placement to remove.' });
+    res.json({ id: req.params.id, premiumUntil: activePremiumUntil(req.params.id) });
   });
 
   app.get('/api/orders/admin', requireAdmin, (req, res) => {

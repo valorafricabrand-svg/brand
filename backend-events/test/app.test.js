@@ -3683,3 +3683,39 @@ after(() => {
   db.close();
   fs.rmSync(path.join(__dirname, '..', '.test-uploads'), { recursive: true, force: true });
 });
+
+test('admins can make an event premium for free and remove it again', async () => {
+  const organizerAuth = createTestAccountAuth(`premium-grant-${crypto.randomUUID()}@example.com`);
+  const event = createStoredTestEvent(`Premium Grant Fest ${crypto.randomUUID().slice(0, 8)}`, organizerAuth);
+  if (!db.prepare("SELECT 1 FROM ad_packages WHERE placement='premium'").get()) {
+    const created = await request(app).post('/api/admin/packages').set(admin).send({
+      name: 'Premium Placement', description: 'Premium', placement: 'premium', pricePerDayKes: 1000, minDays: 1, maxDays: 30
+    });
+    assert.equal(created.status, 201);
+  }
+
+  const unauthorised = await request(app).post(`/api/events/admin/${event.id}/premium`).send({ days: 3 });
+  assert.equal(unauthorised.status, 401);
+  const badDays = await request(app).post(`/api/events/admin/${event.id}/premium`).set(admin).send({ days: 0 });
+  assert.equal(badDays.status, 400);
+
+  const granted = await request(app).post(`/api/events/admin/${event.id}/premium`).set(admin).send({ days: 30 });
+  assert.equal(granted.status, 201);
+  // Never runs past the end of the event (8 days away in the test event).
+  assert.ok(Date.parse(granted.body.premiumUntil) <= Date.parse(db.prepare('SELECT ends_at FROM events WHERE id=?').get(event.id).ends_at));
+
+  const featured = await request(app).get('/api/promotions/featured?placement=homepage');
+  const listed = featured.body.events.find((item) => item.id === event.id);
+  assert.equal(listed && listed.adPlacement, 'premium');
+
+  const submissions = await request(app).get('/api/events/admin/submissions?status=approved').set(admin);
+  assert.ok(submissions.body.events.find((item) => item.id === event.id).premiumUntil);
+
+  const removed = await request(app).delete(`/api/events/admin/${event.id}/premium`).set(admin);
+  assert.equal(removed.status, 200);
+  assert.equal(removed.body.premiumUntil, '');
+  const afterRemoval = await request(app).get('/api/promotions/featured?placement=homepage');
+  assert.ok(!afterRemoval.body.events.some((item) => item.id === event.id));
+  const removeAgain = await request(app).delete(`/api/events/admin/${event.id}/premium`).set(admin);
+  assert.equal(removeAgain.status, 404);
+});
