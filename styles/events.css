@@ -2255,3 +2255,30 @@ html.ad-lightbox-open { overflow: hidden; }
 .shop-cart-done p { margin: 0; }
 .shop-cart-done-title { color: var(--green-dark); font: 500 22px "Playfair Display", Georgia, serif; }
 .shop-cart-done[hidden], .shop-cart-signin[hidden], .shop-checkout[hidden], .shop-cart-summary[hidden], .shop-cart-empty[hidden] { display: none; }
+
+/* ---------- "TICKETS LIVE" band (scripts/tickets-live.js) ---------- */
+.tickets-live { position: relative; overflow: hidden; height: 40px; border-block: 1px solid rgba(201, 169, 110, .35); color: #e2cfa4; background: #0f2a22; font: 800 12px/40px Manrope, "DM Sans", sans-serif; letter-spacing: .18em; white-space: nowrap; }
+.tickets-live.is-home { margin: 18px 0 6px; }
+.tickets-live-track { display: flex; width: max-content; animation: tickets-live-scroll var(--tickets-live-duration, 40s) linear infinite; }
+.tickets-live:not(.is-ready) .tickets-live-track { animation-play-state: paused; }
+.tickets-live:hover .tickets-live-track, .tickets-live:focus-within .tickets-live-track, .tickets-live.is-paused .tickets-live-track { animation-play-state: paused; }
+.tickets-live-group { display: flex; flex: 0 0 auto; align-items: center; }
+.tickets-live-item { display: inline-flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; }
+.tickets-live-item::after { content: "•"; margin: 0 22px; color: #c9a96e; }
+a.tickets-live-item:hover, a.tickets-live-item:focus-visible { color: #fff; }
+.tickets-live-item.is-live { color: #fff; }
+.tickets-live-item.is-live::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #3ddc84; box-shadow: 0 0 0 0 rgba(61, 220, 132, .6); animation: tickets-live-pulse 1.8s ease-out infinite; }
+.tickets-live-tag { padding: 3px 8px; border-radius: 999px; color: #0f2a22; background: #c9a96e; font-size: 9.5px; line-height: 1.3; letter-spacing: .12em; }
+@keyframes tickets-live-scroll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@keyframes tickets-live-pulse { 70% { box-shadow: 0 0 0 7px rgba(61, 220, 132, 0); } 100% { box-shadow: 0 0 0 0 rgba(61, 220, 132, 0); } }
+@media (max-width: 760px) {
+  .tickets-live { height: 36px; font-size: 11px; line-height: 36px; letter-spacing: .14em; }
+  .tickets-live-item::after { margin: 0 16px; }
+}
+/* People who turn off motion get a still band they can swipe through. */
+@media (prefers-reduced-motion: reduce) {
+  .tickets-live { overflow-x: auto; scrollbar-width: none; }
+  .tickets-live-track { animation: none; }
+  .tickets-live-group[aria-hidden="true"] { display: none; }
+  .tickets-live-item.is-live::before { animation: none; }
+}

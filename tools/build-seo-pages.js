@@ -22,7 +22,7 @@ const SITE = 'https://valorafrica.co.ke';
 const API = (process.env.EVENTS_API_BASE || 'https://valor-events-api-odp2.onrender.com').replace(/\/$/, '');
 const TZ = 'Africa/Nairobi';
 const DEFAULT_IMAGE = `${SITE}/images/events/valor-event-default.jpg`;
-const ASSET_VERSION = 'mobile-1';
+const ASSET_VERSION = 'tickets-live-1';
 
 const CITIES = ['Nairobi', 'Mombasa', 'Kisumu', 'Nakuru', 'Eldoret', 'Naivasha', 'Nyeri', 'Kitale', 'Malindi'];
 const CATEGORIES = [
@@ -151,7 +151,8 @@ const HEADER = `  <a class="skip-link" href="#main">Skip to content</a>
         <a class="nav-host" href="host.html">Sell your events <span aria-hidden="true">↗</span></a>
       </div>
     </nav>
-  </header>`;
+  </header>
+  <div class="tickets-live" data-tickets-live></div>`;
 
 // A page goes in the sitemap and gets "index" only when it lists events, or when it should rank
 // before events appear (weekend/free pages, Nairobi, and holidays coming up soon).
@@ -427,6 +428,7 @@ ${jsonLd(structured)}
   </script>
   <script src="scripts/nav-toggle.js?v=1" defer></script>
   <script src="scripts/privacy-consent.js?v=mobile-1" defer></script>
+  <script src="scripts/tickets-live.js?v=1" defer></script>
   <script src="scripts/activity-tracker.js?v=activity-tracking-1" defer></script>
 </head>
 <body>
@@ -861,6 +863,7 @@ ${jsonLd(structured)}
   </script>
   <script src="scripts/nav-toggle.js?v=1" defer></script>
   <script src="scripts/privacy-consent.js?v=mobile-1" defer></script>
+  <script src="scripts/tickets-live.js?v=1" defer></script>
   <script src="scripts/activity-tracker.js?v=activity-tracking-1" defer></script>
 </head>
 <body>
