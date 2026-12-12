@@ -88,9 +88,49 @@ async function sendTicketCountdown({
   await sendEmail({ idempotencyKey, to: email, subject, html, text });
 }
 
+function shortEventDate(value, timezone) {
+  return new Intl.DateTimeFormat('en-KE', {
+    weekday: 'short', day: 'numeric', month: 'short', timeZone: timezone || 'Africa/Nairobi'
+  }).format(new Date(value));
+}
+
+// Only https images are put in emails (mail clients block or warn about anything else).
+const safeImage = (url) => (typeof url === 'string' && /^https:\/\//i.test(url) ? url : '');
+
+// "More top events" rows: small poster on the left, name, date, city and starting price on the right.
+function moreEventsHtml(events) {
+  if (!events.length) return '';
+  const rows = events.map((event) => {
+    const image = safeImage(event.posterUrl);
+    const price = event.fromPriceKes === null || event.fromPriceKes === undefined
+      ? ''
+      : Number(event.fromPriceKes) === 0 ? 'Free entry' : `From KSh ${Number(event.fromPriceKes).toLocaleString('en-KE')}`;
+    const details = [shortEventDate(event.startsAt, event.timezone), event.city].filter(Boolean).map(escapeHtml).join(' · ');
+    return `
+        <tr>
+          <td style="padding:10px 12px 10px 0;width:96px;vertical-align:top">
+            <a href="${escapeHtml(event.url)}">${image
+              ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(event.title)}" width="96" style="display:block;width:96px;height:auto;border-radius:8px;border:0">`
+              : '<div style="width:96px;height:96px;border-radius:8px;background:#10251f"></div>'}</a>
+          </td>
+          <td style="padding:10px 0;vertical-align:top;font-size:14px">
+            <a href="${escapeHtml(event.url)}" style="color:#17221e;font-weight:bold;font-size:15px;text-decoration:none">${escapeHtml(event.title)}</a><br>
+            <span style="color:#596a60">${details}</span><br>
+            ${price ? `<span style="color:#087f5b;font-weight:bold">${escapeHtml(price)}</span><br>` : ''}
+            <a href="${escapeHtml(event.url)}" style="display:inline-block;margin-top:6px;color:#087f5b;font-weight:bold;text-decoration:none">Get tickets →</a>
+          </td>
+        </tr>`;
+  }).join('');
+  return `
+      <h2 style="margin:32px 0 4px;font-size:18px;color:#17221e">Top events on Valor Africa</h2>
+      <p style="margin:0 0 8px;font-size:13px;color:#596a60">What people are booking right now.</p>
+      <table role="presentation" style="width:100%;border-collapse:collapse">${rows}
+      </table>`;
+}
+
 async function sendViewReminder({
   idempotencyKey, email, displayName, eventTitle, eventSlug, startsAt, timezone,
-  venueName, city, daysRemaining, publicSiteUrl, unsubscribeUrl
+  venueName, city, daysRemaining, publicSiteUrl, unsubscribeUrl, posterUrl = '', moreEvents = []
 }) {
   if (!isConfigured()) throw new Error('Reminder email delivery is not configured.');
   const baseUrl = publicSiteUrl.replace(/\/+$/, '');
@@ -105,6 +145,7 @@ async function sendViewReminder({
     <div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#17221e">
       ${emailBrandHeader()}
       <h1 style="color:#087f5b;font-size:24px">Still thinking about it?</h1>
+      ${safeImage(posterUrl) ? `<a href="${eventUrl}"><img src="${escapeHtml(safeImage(posterUrl))}" alt="${name}" width="560" style="display:block;width:100%;max-width:560px;height:auto;margin:0 0 16px;border-radius:12px;border:0"></a>` : ''}
       <p>${greeting} you checked out <strong>${name}</strong> on Valor Africa. It's happening ${label} — tickets are still available.</p>
       <table style="width:100%;border-collapse:collapse;font-size:14px">
         <tr><td style="padding:8px;color:#596a60">Event</td><td><strong>${name}</strong></td></tr>
@@ -113,7 +154,7 @@ async function sendViewReminder({
       </table>
       <p style="margin:24px 0">
         <a href="${eventUrl}" style="background:#087f5b;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:bold">Get tickets</a>
-      </p>
+      </p>${moreEventsHtml(moreEvents)}
       <p style="font-size:12px;color:#88938d;margin-top:32px;border-top:1px solid #e7ece9;padding-top:12px">
         You're receiving this because you viewed this event while signed in to Valor Africa.
         <a href="${unsubscribeUrl}" style="color:#596a60">Unsubscribe from these emails</a>.
@@ -125,6 +166,7 @@ async function sendViewReminder({
     `When: ${formatEventDate(startsAt, timezone)}`,
     `Where: ${[venueName, city].filter(Boolean).join(', ')}`,
     `Get tickets: ${eventUrl}`,
+    ...(moreEvents.length ? ['', 'Top events on Valor Africa:', ...moreEvents.map((event) => `- ${event.title} (${shortEventDate(event.startsAt, event.timezone)}): ${event.url}`), ''] : []),
     `Unsubscribe from these emails: ${unsubscribeUrl}`
   ].join('\n');
   await sendEmail({ idempotencyKey, to: email, subject, html, text });

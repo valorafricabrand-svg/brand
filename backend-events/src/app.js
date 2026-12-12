@@ -455,6 +455,9 @@ function createApp(options = {}) {
     return ticket.getPayload();
   });
   const publicSiteUrl = (options.publicSiteUrl || process.env.PUBLIC_SITE_URL || 'http://localhost:8765').replace(/\/+$/, '');
+  // Where this API is reachable from outside, for links to uploaded posters in emails.
+  const publicApiUrl = (options.publicApiUrl || process.env.PUBLIC_API_URL || 'https://valor-events-api-odp2.onrender.com').replace(/\/+$/, '');
+  const absolutePosterUrl = (value) => (!value ? '' : /^https:\/\//i.test(value) ? value : value.startsWith('/') ? `${publicApiUrl}${value}` : '');
   const app = express();
   app.locals.seoRebuild = seoRebuild;
   app.disable('x-powered-by');
@@ -604,12 +607,12 @@ function createApp(options = {}) {
     const viewCandidates = db.prepare(`
       SELECT a.id AS accountId, a.email, a.display_name AS displayName,
         e.id AS eventId, e.title, e.slug, e.starts_at AS startsAt, e.timezone,
-        e.venue_name AS venueName, e.city
+        e.venue_name AS venueName, e.city, e.poster_url AS posterUrl
       FROM event_views ev
       JOIN accounts a ON a.id = ev.account_id
       JOIN events e ON e.id = ev.event_id
       WHERE a.marketing_emails_opt_out = 0
-        AND e.deleted_at IS NULL
+        AND e.deleted_at IS NULL AND e.status = 'approved'
         AND julianday(e.starts_at) > julianday('now')
         AND ev.last_viewed_at <= datetime('now','-24 hours')
         AND ev.view_reminder_status != 'sent'
@@ -619,6 +622,27 @@ function createApp(options = {}) {
         )
       LIMIT 200
     `).all();
+
+    // "Top events" shown under the reminder: upcoming published events with the most tickets sold.
+    const topEvents = viewCandidates.length ? db.prepare(`
+      SELECT e.*, (SELECT COUNT(*) FROM tickets t WHERE t.event_id=e.id) AS sold
+      FROM events e
+      WHERE e.status='approved' AND e.deleted_at IS NULL AND julianday(e.starts_at) > julianday('now')
+      ORDER BY sold DESC, e.starts_at ASC LIMIT 4
+    `).all().map((row) => {
+      const event = publicEvent(row);
+      const prices = event.tickets.map((ticket) => Number(ticket.price)).filter((price) => Number.isFinite(price));
+      return {
+        id: event.id,
+        title: event.title,
+        url: `${publicSiteUrl}/event.html?slug=${encodeURIComponent(event.slug)}`,
+        posterUrl: absolutePosterUrl(event.poster),
+        startsAt: event.startsAt,
+        timezone: event.timezone,
+        city: event.city,
+        fromPriceKes: prices.length ? Math.min(...prices) : null
+      };
+    }) : [];
 
     for (const row of viewCandidates) {
       const daysRemaining = Math.max(0, Math.round((Date.parse(row.startsAt) - Date.now()) / 86400000));
@@ -635,6 +659,8 @@ function createApp(options = {}) {
           city: row.city,
           daysRemaining,
           publicSiteUrl,
+          posterUrl: absolutePosterUrl(row.posterUrl),
+          moreEvents: topEvents.filter((event) => event.id !== row.eventId).slice(0, 3),
           unsubscribeUrl: `${publicSiteUrl}/unsubscribe.html?token=${encodeURIComponent(unsubscribeToken(row.accountId))}`
         });
         db.prepare(`

@@ -2531,6 +2531,15 @@ test('event view reminders respect opt-out, exclude ticket holders, and support 
     attempt.type === 'view' && attempt.email === 'reminder-viewer@example.com');
   assert.ok(viewAttempt);
   assert.match(viewAttempt.unsubscribeUrl, /\/unsubscribe\.html\?token=/);
+  // Top events suggested under the reminder: published and upcoming, never the event itself.
+  assert.ok(Array.isArray(viewAttempt.moreEvents) && viewAttempt.moreEvents.length <= 3);
+  assert.ok(!viewAttempt.moreEvents.some((event) => event.id === browsedEvent.id));
+  for (const event of viewAttempt.moreEvents) {
+    assert.match(event.url, /^https:\/\/valorafrica\.co\.ke\/event\.html\?slug=/);
+    assert.ok(Date.parse(event.startsAt) > Date.now());
+    assert.ok(event.posterUrl === '' || /^https:\/\//.test(event.posterUrl));
+  }
+  assert.equal(typeof viewAttempt.posterUrl, 'string');
 
   const attemptsBeforeRerun = reminderEmailAttempts.length;
   await request(app).post('/api/reminders/admin/send').set(admin);
