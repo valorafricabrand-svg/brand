@@ -1252,6 +1252,8 @@ test('organizers can pay for an admin-priced package and publish its event ad', 
     .set('X-Order-Access', checkout.body.accessToken);
   assert.equal(paidOrder.body.status, 'paid');
   assert.equal(paidOrder.body.campaign.campaignStatus, 'active');
+  assert.equal(paidOrder.body.campaign.analytics.clicks, 0);
+  assert.equal(paidOrder.body.campaign.analytics.paidOrders, 0);
   const afterPayment = await request(app).get('/api/ads/featured');
   assert.equal(afterPayment.body.events.length, 1);
   assert.equal(afterPayment.body.events[0].title, 'Test Live Festival');
@@ -1395,6 +1397,56 @@ test('organizers can see daily page-view and ticket-sale analytics for their eve
   assert.equal(bookingMetrics.ticketsSold, 1);
   assert.equal(bookingMetrics.grossKes, 1200);
   assert.equal(bookingMetrics.purchaseRate, 1);
+});
+
+test('paid Valor Ads buyers can access only their own campaign report by account or order token', async () => {
+  const organizerAuth = createTestAccountAuth('valor-ad-report-organizer@example.com');
+  const event = createStoredTestEvent('Buyer Report Festival', organizerAuth);
+  const packageResponse = await request(app).post('/api/ads/admin/packages')
+    .set(admin)
+    .send({ name: 'Buyer report package', description: 'Report access test.', placement: 'homepage', pricePerDayKes: 250, minDays: 1, maxDays: 30 });
+  assert.equal(packageResponse.status, 201);
+
+  const buyerAuth = createTestAccountAuth('valor-ad-report-buyer@example.com');
+  createTestWallet(buyerAuth, 1000);
+  const checkout = await request(app).post('/api/orders/ads').set(buyerAuth).send({
+    eventId: event.id,
+    packageId: packageResponse.body.id,
+    days: 2,
+    buyerName: 'Paid Ad Buyer',
+    phone: '0712345678',
+    paymentMethod: 'wallet'
+  });
+  assert.equal(checkout.status, 201);
+  assert.equal(checkout.body.status, 'paid');
+  const order = db.prepare('SELECT ad_booking_id,account_id FROM orders WHERE id=?').get(checkout.body.orderId);
+  assert.ok(order.account_id);
+
+  const unsigned = await request(app).get('/api/promotions/bookings/mine');
+  assert.equal(unsigned.status, 401);
+  const accountReport = await request(app).get('/api/promotions/bookings/mine').set(buyerAuth);
+  assert.equal(accountReport.status, 200);
+  assert.equal(accountReport.body.adBookings.length, 1);
+  assert.equal(accountReport.body.adBookings[0].eventId, event.id);
+  const unrelatedReport = await request(app).get('/api/promotions/bookings/mine')
+    .set(createTestAccountAuth('valor-ad-report-unrelated@example.com'));
+  assert.deepEqual(unrelatedReport.body.adBookings, []);
+
+  const click = await request(app).get(`/api/promotions/bookings/${order.ad_booking_id}/click`);
+  assert.equal(click.status, 302);
+  const clickId = new URL(click.headers.location).searchParams.get('valor_ad_click');
+  assert.ok(clickId);
+  assert.equal((await request(app).post(`/api/events/${event.id}/views`)
+    .send({ valorAdClickId: clickId })).status, 204);
+
+  const privateReport = await request(app).get(`/api/orders/${checkout.body.orderId}`)
+    .set('X-Order-Access', checkout.body.accessToken);
+  assert.equal(privateReport.status, 200);
+  assert.equal(privateReport.body.campaign.analytics.clicks, 1);
+  assert.equal(privateReport.body.campaign.analytics.views, 1);
+  const invalidOrderToken = await request(app).get(`/api/orders/${checkout.body.orderId}`)
+    .set('X-Order-Access', 'not-the-access-token');
+  assert.equal(invalidOrderToken.status, 404);
 });
 
 test('organizers can edit and archive their events but cannot manage another account event', async () => {

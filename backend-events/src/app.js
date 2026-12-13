@@ -4114,6 +4114,35 @@ function createApp(options = {}) {
     });
   });
 
+  function getAdBookingAnalytics(bookingId) {
+    const metrics = db.prepare(`
+      SELECT COUNT(DISTINCT c.id) AS clicks,
+        COUNT(DISTINCT CASE WHEN c.viewed_at IS NOT NULL THEN c.id END) AS views,
+        COUNT(DISTINCT CASE WHEN o.amount_kes > 0 THEN o.id END) AS checkouts,
+        COUNT(DISTINCT CASE WHEN o.amount_kes > 0 THEN c.id END) AS checkoutClicks,
+        COUNT(DISTINCT CASE WHEN o.status='paid' AND o.amount_kes > 0 THEN o.id END) AS paidOrders,
+        COUNT(DISTINCT CASE WHEN o.status='paid' AND o.amount_kes > 0 THEN c.id END) AS convertedClicks,
+        COALESCE(SUM(CASE WHEN o.status='paid' AND o.amount_kes > 0
+          THEN o.quantity*COALESCE(o.admits,1) ELSE 0 END),0) AS ticketsSold,
+        COALESCE(SUM(CASE WHEN o.status='paid' AND o.amount_kes > 0
+          THEN o.amount_kes ELSE 0 END),0) AS grossKes
+      FROM ad_booking_clicks c
+      LEFT JOIN orders o ON o.valor_ad_click_id=c.id AND o.order_type='ticket'
+      WHERE c.ad_booking_id=?
+    `).get(bookingId);
+    return {
+      clicks: metrics.clicks,
+      views: metrics.views,
+      checkouts: metrics.checkouts,
+      paidOrders: metrics.paidOrders,
+      ticketsSold: metrics.ticketsSold,
+      grossKes: metrics.grossKes,
+      clickToViewRate: metrics.clicks ? metrics.views / metrics.clicks : 0,
+      checkoutRate: metrics.clicks ? metrics.checkoutClicks / metrics.clicks : 0,
+      purchaseRate: metrics.clicks ? metrics.convertedClicks / metrics.clicks : 0
+    };
+  }
+
   app.get('/api/events/mine/:id/ad-analytics', requireAccount, (req, res) => {
     const event = db.prepare(`
       SELECT id,title FROM events WHERE id=? AND organizer_account_id=? AND deleted_at IS NULL
@@ -4173,22 +4202,6 @@ function createApp(options = {}) {
       grossKes: acc.grossKes + day.grossKes
     }), { views: 0, ticketsSold: 0, grossKes: 0 });
 
-    const adBookingMetrics = db.prepare(`
-      SELECT COUNT(DISTINCT c.id) AS clicks,
-        COUNT(DISTINCT CASE WHEN c.viewed_at IS NOT NULL THEN c.id END) AS views,
-        COUNT(DISTINCT CASE WHEN o.amount_kes > 0 THEN o.id END) AS checkouts,
-        COUNT(DISTINCT CASE WHEN o.amount_kes > 0 THEN c.id END) AS checkoutClicks,
-        COUNT(DISTINCT CASE WHEN o.status='paid' AND o.amount_kes > 0 THEN o.id END) AS paidOrders,
-        COUNT(DISTINCT CASE WHEN o.status='paid' AND o.amount_kes > 0 THEN c.id END) AS convertedClicks,
-        COALESCE(SUM(CASE WHEN o.status='paid' AND o.amount_kes > 0
-          THEN o.quantity*COALESCE(o.admits,1) ELSE 0 END),0) AS ticketsSold,
-        COALESCE(SUM(CASE WHEN o.status='paid' AND o.amount_kes > 0
-          THEN o.amount_kes ELSE 0 END),0) AS grossKes
-      FROM ad_booking_clicks c
-      LEFT JOIN orders o ON o.valor_ad_click_id=c.id AND o.order_type='ticket'
-      WHERE c.ad_booking_id=?
-    `);
-
     res.json({
       event: { id: event.id, title: event.title },
       adBookings: adBookings.map((booking) => ({
@@ -4200,25 +4213,32 @@ function createApp(options = {}) {
         placement: booking.placement,
         days: booking.days,
         priceKes: booking.priceKes,
-        ...(() => {
-          const metrics = adBookingMetrics.get(booking.id);
-          return {
-            clicks: metrics.clicks,
-            views: metrics.views,
-            checkouts: metrics.checkouts,
-            paidOrders: metrics.paidOrders,
-            ticketsSold: metrics.ticketsSold,
-            grossKes: metrics.grossKes,
-            clickToViewRate: metrics.clicks ? metrics.views / metrics.clicks : 0,
-            checkoutRate: metrics.clicks ? metrics.checkoutClicks / metrics.clicks : 0,
-            purchaseRate: metrics.clicks ? metrics.convertedClicks / metrics.clicks : 0
-          };
-        })()
+        ...getAdBookingAnalytics(booking.id)
       })),
       rangeStart: startDate,
       rangeEnd: todayStr,
       daily,
       totals
+    });
+  });
+
+  app.get('/api/promotions/bookings/mine', requireAccount, (req, res) => {
+    const bookings = db.prepare(`
+      SELECT b.id,b.status,b.starts_at AS startsAt,b.ends_at AS endsAt,
+        b.created_at AS createdAt,b.days,b.placement,b.total_price_kes AS priceKes,
+        p.name AS packageName,e.id AS eventId,e.title AS eventTitle
+      FROM ad_bookings b
+      JOIN orders o ON o.ad_booking_id=b.id AND o.order_type='ad'
+        AND o.status='paid' AND o.account_id=?
+      JOIN ad_packages p ON p.id=b.package_id
+      JOIN events e ON e.id=b.event_id
+      ORDER BY COALESCE(o.paid_at,o.created_at) DESC
+    `).all(req.account.id);
+    res.json({
+      adBookings: bookings.map((booking) => ({
+        ...booking,
+        ...getAdBookingAnalytics(booking.id)
+      }))
     });
   });
 
@@ -5910,7 +5930,7 @@ function createApp(options = {}) {
 
   app.post('/api/orders/ads', (req, res, next) => {
     if (req.body && req.body.paymentMethod === 'wallet') return requireAccount(req, res, next);
-    next();
+    return optionalAccount(req, res, next);
   }, async (req, res, next) => {
     try {
       const paymentMethod = req.body && req.body.paymentMethod || 'mpesa';
@@ -5951,7 +5971,7 @@ function createApp(options = {}) {
             VALUES (?,?,?,?,?,?)
           `).run(bookingId, eventId, packageId, days, packageRow.placement, totalPriceKes);
           const created = createPendingOrder({
-            orderType: 'ad', eventId, adBookingId: bookingId, buyerName, phone,
+            orderType: 'ad', eventId, adBookingId: bookingId, accountId: req.account?.id || null, buyerName, phone,
             amountKes: totalPriceKes, paymentMethod
           });
           if (paymentMethod === 'wallet') {
@@ -6489,12 +6509,16 @@ function createApp(options = {}) {
       }
       if (order.order_type === 'ad' && order.ad_booking_id) {
         const booking = db.prepare(`
-          SELECT b.status AS campaignStatus,b.starts_at AS startsAt,b.ends_at AS endsAt,
-            b.days,b.placement,e.title AS eventTitle,p.name AS packageName
+          SELECT b.id AS bookingId,b.event_id AS eventId,b.status AS campaignStatus,
+            b.starts_at AS startsAt,b.ends_at AS endsAt,b.days,b.placement,
+            e.title AS eventTitle,p.name AS packageName
           FROM ad_bookings b JOIN events e ON e.id=b.event_id JOIN ad_packages p ON p.id=b.package_id
           WHERE b.id=?
         `).get(order.ad_booking_id);
-        result.campaign = booking;
+        result.campaign = booking ? {
+          ...booking,
+          analytics: order.status === 'paid' ? getAdBookingAnalytics(order.ad_booking_id) : null
+        } : null;
       }
       res.json(result);
     } catch (error) {

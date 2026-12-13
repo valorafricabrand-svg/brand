@@ -7,6 +7,7 @@
   const termsFeedback = document.getElementById('partnerTermsFeedback');
   const dashboardFeedback = document.getElementById('partnerDashboardFeedback');
   const sponsorshipList = document.getElementById('mySponsorships');
+  const valorAdBookingsList = document.getElementById('myValorAdBookings');
   const token = window.valorAccountToken();
   const headers = token ? { Authorization: `Bearer ${token}` } : {};
   const returnTo = `${window.location.pathname}${window.location.search}${window.location.hash}`;
@@ -200,6 +201,49 @@
     const note = document.createElement('p');
     note.textContent = 'Sales are attributed to recorded sponsor event-link clicks within 30 days. This is attribution, not proof the campaign caused a purchase. Offline figures are organizer-reported and remain unverified until Valor review.';
     mount.appendChild(note);
+  }
+
+  function renderValorAdBookings(bookings) {
+    valorAdBookingsList.replaceChildren();
+    if (!bookings.length) {
+      const empty = document.createElement('p');
+      empty.textContent = 'No paid Valor Ads are linked to this account yet. Signed-in purchases appear here; anonymous purchases can view their report from the secure order page.';
+      valorAdBookingsList.appendChild(empty);
+      return;
+    }
+
+    const list = document.createElement('ul');
+    list.className = 'ad-analytics-bookings';
+    bookings.forEach((booking) => {
+      const item = document.createElement('li');
+      const heading = document.createElement('strong');
+      heading.textContent = `${booking.eventTitle} · ${booking.packageName}`;
+      const period = document.createElement('p');
+      period.textContent = `${booking.status} · ${formatDate(booking.startsAt)} – ${formatDate(booking.endsAt)} · KES ${Number(booking.priceKes).toLocaleString('en-KE')}`;
+      const metrics = document.createElement('p');
+      metrics.textContent = `${Number(booking.clicks).toLocaleString('en-KE')} clicks · `
+        + `${Number(booking.views).toLocaleString('en-KE')} event views · `
+        + `${Number(booking.checkouts).toLocaleString('en-KE')} checkouts · `
+        + `${Number(booking.paidOrders).toLocaleString('en-KE')} paid orders · `
+        + `${Number(booking.ticketsSold).toLocaleString('en-KE')} tickets · `
+        + `KES ${Number(booking.grossKes).toLocaleString('en-KE')} sales · `
+        + `${Math.round(Number(booking.purchaseRate) * 100)}% click-to-purchase`;
+      item.append(heading, period, metrics);
+      list.appendChild(item);
+    });
+    valorAdBookingsList.appendChild(list);
+  }
+
+  async function loadValorAdBookings() {
+    valorAdBookingsList.textContent = 'Loading your paid Valor Ads…';
+    valorAdBookingsList.classList.remove('error');
+    try {
+      const result = await window.valorEventsApi('/api/promotions/bookings/mine', { headers });
+      renderValorAdBookings(result.adBookings || []);
+    } catch (error) {
+      valorAdBookingsList.textContent = error.message;
+      valorAdBookingsList.classList.add('error');
+    }
   }
 
   function renderSponsorships(purchases, availableEvents) {
@@ -436,6 +480,7 @@
       scrollToRequestedSection();
       if (selectedProgram === 'artist') window.dispatchEvent(new Event('valor-artist-dashboard-ready'));
       await loadSponsorships();
+      if (selectedProgram === 'sponsor') await loadValorAdBookings();
     } catch (error) {
       if (/sign in to your valor africa account|session has expired/i.test(error.message)) {
         requireSignIn();
@@ -482,6 +527,13 @@
     } finally {
       button.disabled = false;
     }
+  });
+
+  document.getElementById('refreshValorAds').addEventListener('click', async (event) => {
+    const button = event.currentTarget;
+    button.disabled = true;
+    await loadValorAdBookings();
+    button.disabled = false;
   });
 
   initialize();

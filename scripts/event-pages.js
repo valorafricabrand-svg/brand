@@ -2087,6 +2087,25 @@
         const campaign = document.createElement('p');
         campaign.textContent = `${order.campaign.eventTitle} promotion is active until ${new Date(order.campaign.endsAt).toLocaleString('en-KE')}.`;
         root.appendChild(campaign);
+        if (order.campaign.analytics) {
+          const report = document.createElement('section');
+          report.className = 'ad-analytics-bookings';
+          const title = document.createElement('h2');
+          title.textContent = 'Your campaign results';
+          const metrics = order.campaign.analytics;
+          const summary = document.createElement('p');
+          summary.textContent = `${Number(metrics.clicks).toLocaleString('en-KE')} clicks · `
+            + `${Number(metrics.views).toLocaleString('en-KE')} event views · `
+            + `${Number(metrics.checkouts).toLocaleString('en-KE')} checkouts · `
+            + `${Number(metrics.paidOrders).toLocaleString('en-KE')} paid orders · `
+            + `${Number(metrics.ticketsSold).toLocaleString('en-KE')} tickets · `
+            + `KES ${Number(metrics.grossKes).toLocaleString('en-KE')} sales · `
+            + `${Math.round(Number(metrics.purchaseRate) * 100)}% click-to-purchase`;
+          const note = document.createElement('p');
+          note.textContent = 'Checkout attribution requires optional-cookie consent and uses a 30-day referral window. Only backend-confirmed paid orders count as purchases.';
+          report.append(title, summary, note);
+          root.appendChild(report);
+        }
       }
       if (order.resultDescription) {
         const message = document.createElement('p');
