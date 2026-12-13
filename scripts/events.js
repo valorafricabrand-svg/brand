@@ -2592,6 +2592,300 @@
     const resetDraftButton = hostForm.querySelector('button[type="reset"]');
     const existingPoster = document.getElementById('existingEventPoster');
     const publishButton = document.getElementById('publishEventButton');
+    const editCurrentPosterButton = document.getElementById('editCurrentPosterButton');
+    const posterEditor = document.getElementById('posterEditor');
+    const posterCanvas = document.getElementById('posterPreviewCanvas');
+    const posterContext = posterCanvas.getContext('2d');
+    const posterAspectRatio = document.getElementById('posterAspectRatio');
+    const posterFilter = document.getElementById('posterFilter');
+    const posterZoom = document.getElementById('posterZoom');
+    const posterZoomValue = document.getElementById('posterZoomValue');
+    const posterEditorStatus = document.getElementById('posterEditorStatus');
+    const resetPosterAdjustments = document.getElementById('resetPosterAdjustments');
+    const downloadPosterButton = document.getElementById('downloadPoster');
+    const posterFilters = {
+      original: 'none',
+      vibrant: 'saturate(1.2) contrast(1.08)',
+      warm: 'sepia(.16) saturate(1.12)',
+      monochrome: 'grayscale(1) contrast(1.06)',
+      moody: 'brightness(.9) contrast(1.13) saturate(1.08)'
+    };
+    let posterImage = null;
+    let posterObjectUrl = '';
+    let posterFilename = 'event-poster.jpg';
+    let posterLoadSequence = 0;
+    let posterLoadPromise = Promise.resolve();
+    let posterNeedsUpload = false;
+    let posterIsCurrentEvent = false;
+    let currentPosterUrl = '';
+    let posterPositionX = 0.5;
+    let posterPositionY = 0.5;
+    let posterDragStart = null;
+
+    function setPosterEditorStatus(message, isError = false) {
+      posterEditorStatus.textContent = message;
+      posterEditorStatus.classList.toggle('error', isError);
+    }
+
+    function markPosterEdited() {
+      if (posterIsCurrentEvent) posterNeedsUpload = true;
+    }
+
+    function resetPosterControlValues() {
+      posterAspectRatio.value = '4:5';
+      posterFilter.value = 'original';
+      posterZoom.value = '1';
+      posterZoomValue.value = '100%';
+      posterZoomValue.textContent = '100%';
+      posterPositionX = 0.5;
+      posterPositionY = 0.5;
+    }
+
+    function posterCropGeometry() {
+      const [ratioWidth, ratioHeight] = posterAspectRatio.value.split(':').map(Number);
+      const ratio = ratioWidth / ratioHeight;
+      const imageWidth = posterImage.naturalWidth;
+      const imageHeight = posterImage.naturalHeight;
+      let width;
+      let height;
+      if (imageWidth / imageHeight > ratio) {
+        height = imageHeight;
+        width = height * ratio;
+      } else {
+        width = imageWidth;
+        height = width / ratio;
+      }
+      const zoom = Math.max(1, Number(posterZoom.value) || 1);
+      width /= zoom;
+      height /= zoom;
+      return {
+        width,
+        height,
+        maxX: Math.max(0, imageWidth - width),
+        maxY: Math.max(0, imageHeight - height)
+      };
+    }
+
+    function renderPosterPreview() {
+      if (!posterImage || !posterContext) return;
+      const [ratioWidth, ratioHeight] = posterAspectRatio.value.split(':').map(Number);
+      const width = 1200;
+      const height = Math.round(width * ratioHeight / ratioWidth);
+      const crop = posterCropGeometry();
+      posterCanvas.width = width;
+      posterCanvas.height = height;
+      posterContext.clearRect(0, 0, width, height);
+      posterContext.fillStyle = '#fff';
+      posterContext.fillRect(0, 0, width, height);
+      posterContext.filter = posterFilters[posterFilter.value] || 'none';
+      posterContext.drawImage(
+        posterImage,
+        crop.maxX * posterPositionX,
+        crop.maxY * posterPositionY,
+        crop.width,
+        crop.height,
+        0,
+        0,
+        width,
+        height
+      );
+      posterContext.filter = 'none';
+    }
+
+    function releasePosterObjectUrl() {
+      if (!posterObjectUrl) return;
+      URL.revokeObjectURL(posterObjectUrl);
+      posterObjectUrl = '';
+    }
+
+    function loadPosterImage(source, filename, crossOrigin = false) {
+      const loadSequence = ++posterLoadSequence;
+      const image = new Image();
+      if (crossOrigin) image.crossOrigin = 'anonymous';
+      posterImage = null;
+      posterEditor.hidden = true;
+      setPosterEditorStatus('Loading poster preview…');
+      posterLoadPromise = new Promise((resolve, reject) => {
+        image.onload = () => {
+          if (loadSequence !== posterLoadSequence) {
+            resolve();
+            return;
+          }
+          posterImage = image;
+          posterFilename = filename;
+          resetPosterControlValues();
+          posterEditor.hidden = false;
+          renderPosterPreview();
+          setPosterEditorStatus(posterIsCurrentEvent
+            ? 'Adjustments replace the current poster when you save. If you leave it unchanged, the current poster stays.'
+            : 'Drag to position the crop. Your edits are used when you publish or update this event.');
+          resolve();
+        };
+        image.onerror = () => {
+          if (loadSequence !== posterLoadSequence) {
+            resolve();
+            return;
+          }
+          const error = new Error('Could not load this poster. Choose a JPEG, PNG, GIF, or WebP image and try again.');
+          setPosterEditorStatus(error.message, true);
+          reject(error);
+        };
+        image.src = source;
+      }).catch((error) => {
+        if (loadSequence === posterLoadSequence) setPosterEditorStatus(error.message, true);
+      });
+      return posterLoadPromise;
+    }
+
+    function handlePosterFileSelection() {
+      const file = imageInput.files && imageInput.files[0];
+      if (!file) return;
+      const supportedTypes = new Set(['image/jpeg', 'image/png', 'image/gif', 'image/webp']);
+      const extensionIsSupported = /\.(jpe?g|png|gif|webp)$/i.test(file.name);
+      if (file.size > 10 * 1024 * 1024) {
+        imageInput.value = '';
+        imageNames.textContent = 'Choose an image smaller than 10 MB.';
+        setPosterEditorStatus('This image is larger than 10 MB. Choose a smaller poster.', true);
+        imageInput.focus();
+        return;
+      }
+      if ((file.type && !supportedTypes.has(file.type.toLowerCase())) || (!file.type && !extensionIsSupported)) {
+        imageInput.value = '';
+        imageNames.textContent = 'Choose a JPEG, PNG, GIF, or WebP image.';
+        setPosterEditorStatus('This image format is not supported. Choose a JPEG, PNG, GIF, or WebP poster.', true);
+        imageInput.focus();
+        return;
+      }
+      releasePosterObjectUrl();
+      posterObjectUrl = URL.createObjectURL(file);
+      posterIsCurrentEvent = false;
+      posterNeedsUpload = true;
+      imageNames.textContent = file.name;
+      loadPosterImage(posterObjectUrl, file.name);
+    }
+
+    function resetPosterEditor() {
+      posterLoadSequence += 1;
+      releasePosterObjectUrl();
+      posterImage = null;
+      posterNeedsUpload = false;
+      posterIsCurrentEvent = false;
+      currentPosterUrl = '';
+      posterEditor.hidden = true;
+      posterCanvas.width = 0;
+      posterCanvas.height = 0;
+      posterDragStart = null;
+      resetPosterControlValues();
+      setPosterEditorStatus('');
+      imageNames.textContent = 'No image selected.';
+      existingPoster.hidden = true;
+      editCurrentPosterButton.hidden = true;
+    }
+
+    async function createEditedPosterFile() {
+      await posterLoadPromise;
+      if (!posterImage) {
+        throw new Error('The poster preview is not ready. Choose or load a valid image before saving.');
+      }
+      renderPosterPreview();
+      const blob = await new Promise((resolve, reject) => {
+        posterCanvas.toBlob((result) => {
+          if (result) resolve(result);
+          else reject(new Error('Could not prepare this poster. Try another image or reset the crop.'));
+        }, 'image/jpeg', 0.9);
+      });
+      const baseName = posterFilename.replace(/\.[^.]+$/, '').replace(/[^\w-]+/g, '-').replace(/^-+|-+$/g, '') || 'event-poster';
+      return new File([blob], `${baseName}-poster.jpg`, { type: 'image/jpeg', lastModified: Date.now() });
+    }
+
+    [posterAspectRatio, posterFilter].forEach((control) => {
+      control.addEventListener('change', () => {
+        markPosterEdited();
+        renderPosterPreview();
+      });
+    });
+    posterZoom.addEventListener('input', () => {
+      markPosterEdited();
+      posterZoomValue.value = `${Math.round(Number(posterZoom.value) * 100)}%`;
+      posterZoomValue.textContent = posterZoomValue.value;
+      renderPosterPreview();
+    });
+    resetPosterAdjustments.addEventListener('click', () => {
+      markPosterEdited();
+      resetPosterControlValues();
+      renderPosterPreview();
+      setPosterEditorStatus('Crop and filter reset. Drag the image or choose a new filter.');
+    });
+    downloadPosterButton.addEventListener('click', async () => {
+      downloadPosterButton.disabled = true;
+      try {
+        const file = await createEditedPosterFile();
+        const downloadUrl = URL.createObjectURL(file);
+        const link = document.createElement('a');
+        link.href = downloadUrl;
+        link.download = file.name;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+        setPosterEditorStatus(posterNeedsUpload
+          ? 'Poster download started. This version will also be used when you publish or update the event.'
+          : 'Poster download started. Adjust the current poster before saving if you want to replace it.');
+      } catch (error) {
+        setPosterEditorStatus(error.message, true);
+      } finally {
+        downloadPosterButton.disabled = false;
+      }
+    });
+    posterCanvas.addEventListener('keydown', (event) => {
+      const directions = {
+        ArrowLeft: [-1, 0],
+        ArrowRight: [1, 0],
+        ArrowUp: [0, -1],
+        ArrowDown: [0, 1]
+      };
+      const direction = directions[event.key];
+      if (!posterImage || !direction) return;
+      event.preventDefault();
+      markPosterEdited();
+      const step = event.shiftKey ? 0.1 : 0.025;
+      posterPositionX = Math.max(0, Math.min(1, posterPositionX + direction[0] * step));
+      posterPositionY = Math.max(0, Math.min(1, posterPositionY + direction[1] * step));
+      renderPosterPreview();
+      setPosterEditorStatus('Crop updated. Download the poster or publish or update the event to use this version.');
+    });
+    posterCanvas.addEventListener('pointerdown', (event) => {
+      if (!posterImage || event.button !== 0) return;
+      posterDragStart = {
+        pointerId: event.pointerId,
+        x: event.clientX,
+        y: event.clientY,
+        positionX: posterPositionX,
+        positionY: posterPositionY,
+        crop: posterCropGeometry()
+      };
+      posterCanvas.setPointerCapture(event.pointerId);
+    });
+    posterCanvas.addEventListener('pointermove', (event) => {
+      if (!posterDragStart || event.pointerId !== posterDragStart.pointerId) return;
+      const bounds = posterCanvas.getBoundingClientRect();
+      if (posterDragStart.crop.maxX > 0) {
+        posterPositionX = Math.max(0, Math.min(1, posterDragStart.positionX
+          - ((event.clientX - posterDragStart.x) / bounds.width) * (posterDragStart.crop.width / posterDragStart.crop.maxX)));
+      }
+      if (posterDragStart.crop.maxY > 0) {
+        posterPositionY = Math.max(0, Math.min(1, posterDragStart.positionY
+          - ((event.clientY - posterDragStart.y) / bounds.height) * (posterDragStart.crop.height / posterDragStart.crop.maxY)));
+      }
+      markPosterEdited();
+      renderPosterPreview();
+    });
+    posterCanvas.addEventListener('pointerup', (event) => {
+      if (!posterDragStart || event.pointerId !== posterDragStart.pointerId) return;
+      posterDragStart = null;
+      setPosterEditorStatus('Crop updated. Download the poster or publish or update the event to use this version.');
+    });
+    posterCanvas.addEventListener('pointercancel', () => { posterDragStart = null; });
 
     function localDateTime(value) {
       const date = new Date(value);
@@ -2737,6 +3031,8 @@
           link.rel = 'noopener';
           link.textContent = 'View current poster';
           existingPoster.appendChild(link);
+          currentPosterUrl = link.href;
+          editCurrentPosterButton.hidden = false;
         }
         feedback.textContent = 'Update the event details below, then save your changes.';
         publishButton.disabled = false;
@@ -2785,6 +3081,19 @@
     };
     imageInput.addEventListener('input', updateImageNames);
     imageInput.addEventListener('change', updateImageNames);
+    imageInput.addEventListener('change', handlePosterFileSelection);
+    editCurrentPosterButton.addEventListener('click', () => {
+      if (!currentPosterUrl) {
+        setPosterEditorStatus('The current poster is unavailable. Choose a replacement image instead.', true);
+        return;
+      }
+      imageInput.value = '';
+      releasePosterObjectUrl();
+      posterIsCurrentEvent = true;
+      posterNeedsUpload = false;
+      imageNames.textContent = 'Current poster loaded for editing';
+      loadPosterImage(currentPosterUrl, 'current-event-poster.jpg', true);
+    });
     updateImageNames();
 
     if (serviceNotice) {
@@ -2863,7 +3172,9 @@
         else drafts[currentIndex] = draft;
         window.localStorage.setItem(storageKey, JSON.stringify(drafts));
         editingId = draft.id;
-        feedback.textContent = 'Event draft saved on this device. Publish it when you are ready.';
+        feedback.textContent = posterNeedsUpload
+          ? 'Event draft saved on this device. Local drafts do not store poster files; download this edit or choose the image again before publishing.'
+          : 'Event draft saved on this device. Publish it when you are ready.';
         feedback.classList.remove('error');
         renderDrafts();
       } catch (error) {
@@ -3018,11 +3329,10 @@
         return;
       }
       Object.entries(fields).forEach(([key, value]) => submission.append(key, value == null ? '' : String(value)));
-      const poster = data.get('eventImages');
-      if (poster && poster.size > 0) submission.append('eventImage', poster);
       button.disabled = true;
       feedback.textContent = editingEventId ? 'Saving your event changes…' : 'Submitting your event…';
       try {
+        if (posterNeedsUpload) submission.append('eventImage', await createEditedPosterFile());
         const headers = {};
         const accountToken = window.valorAccountToken();
         if (accountToken) headers.Authorization = `Bearer ${accountToken}`;
@@ -3086,8 +3396,8 @@
       window.setTimeout(() => setExtraTicketTypes([]), 0);
       editingId = null;
       slugWasEdited = false;
-      imageNames.textContent = 'No images selected.';
       window.setTimeout(() => {
+        resetPosterEditor();
         lastPaidTicketPrice = '';
         updateRegularTicketPriceMode();
         updateMovieListingFields();

@@ -19,11 +19,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap"><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet"></noscript>
-  <link rel="stylesheet" href="styles/events.css?v=tickets-live-1">
+  <link rel="stylesheet" href="styles/events.css?v=poster-editor-4">
   <link rel="stylesheet" href="styles/privacy-consent.css?v=mobile-1">
   <link rel="preconnect" href="https://valor-events-api-odp2.onrender.com">
   <script src="scripts/events-api.js?v=account-persistence-2" defer></script>
-  <script src="scripts/events.js?v=price-from-1" defer></script>
+  <script src="scripts/events.js?v=poster-editor-4" defer></script>
   <script src="scripts/nav-toggle.js?v=1" defer></script>
   <script src="scripts/privacy-consent.js?v=mobile-1" defer></script>
   <script src="scripts/tickets-live.js?v=1" defer></script>
@@ -60,6 +60,56 @@
     </div>
     <div class="host-layout">
       <form class="host-form" id="hostEventForm">
+        <section class="form-section poster-editor-section" aria-labelledby="eventPosterHeading">
+          <div class="poster-editor-step">
+            <span class="poster-editor-step-number" aria-hidden="true">01</span>
+            <div>
+              <h2 id="eventPosterHeading">Start with your event poster</h2>
+              <p>Make the image stand out first. Your event details follow below.</p>
+            </div>
+          </div>
+          <div class="form-field">
+            <label for="eventImages">Event poster <span style="font-weight:500;color:#8995a5;">(optional, up to 10 MB)</span></label>
+            <input class="file-picker" id="eventImages" name="eventImages" type="file" accept="image/jpeg,image/png,image/gif,image/webp" aria-describedby="eventPosterHint">
+            <p class="field-hint" id="eventPosterHint">Choose a JPEG, PNG, GIF, or WebP image. Drag to crop, zoom, and apply a filter. Edited GIFs are saved as a still poster.</p>
+            <p class="file-list" id="imageNames">No image selected.</p>
+            <p class="field-hint" id="existingEventPoster" hidden></p>
+            <button class="button secondary" id="editCurrentPosterButton" type="button" hidden>Adjust current poster</button>
+          </div>
+          <div class="poster-editor" id="posterEditor" hidden>
+            <div class="poster-editor-layout">
+              <div class="poster-editor-preview">
+                <canvas id="posterPreviewCanvas" tabindex="0" role="img" aria-label="Poster crop preview. Drag to reposition, or use arrow keys when focused."></canvas>
+                <span>Drag to reposition · arrow keys for fine adjustments</span>
+              </div>
+              <div class="poster-editor-tools">
+                <label for="posterAspectRatio">Poster format</label>
+                <select id="posterAspectRatio">
+                  <option value="4:5">Portrait · social feed (4:5)</option>
+                  <option value="2:3">Classic event poster (2:3)</option>
+                  <option value="1:1">Square (1:1)</option>
+                  <option value="16:9">Landscape (16:9)</option>
+                </select>
+                <label for="posterFilter">Filter</label>
+                <select id="posterFilter">
+                  <option value="original">Original</option>
+                  <option value="vibrant">Vibrant</option>
+                  <option value="warm">Warm</option>
+                  <option value="monochrome">Monochrome</option>
+                  <option value="moody">Moody</option>
+                </select>
+                <label class="poster-zoom-label" for="posterZoom">
+                  <span>Zoom</span><output id="posterZoomValue" for="posterZoom">100%</output>
+                </label>
+                <input id="posterZoom" type="range" min="1" max="3" step="0.05" value="1">
+                <button class="button button-primary" id="downloadPoster" type="button">Download edited poster</button>
+                <button class="button secondary" id="resetPosterAdjustments" type="button">Reset crop &amp; filter</button>
+                <p class="poster-editor-status" id="posterEditorStatus" role="status" aria-live="polite"></p>
+              </div>
+            </div>
+          </div>
+        </section>
+
         <div class="form-field">
           <label for="eventTitle">Event title</label>
           <input id="eventTitle" name="eventTitle" type="text" maxlength="120" required>
@@ -214,16 +264,6 @@
               <input id="eventPerformers" name="eventPerformers" type="text" maxlength="600" placeholder="DJ Lisney, Sauti Sol, Jane Wanjiku">
               <p class="field-hint">Artists, DJs, bands or speakers on the line-up. Shown on your event page and to Google, so fans searching their names can find your event.</p>
             </div>
-          </div>
-        </section>
-
-        <section class="form-section">
-          <div class="form-field">
-            <label for="eventImages">Event poster <span style="font-weight:500;color:#8995a5;">(optional, up to 10 MB)</span></label>
-            <input class="file-picker" id="eventImages" name="eventImages" type="file" accept="image/jpeg,image/png,image/gif,image/webp">
-            <p class="field-hint">Choose a JPEG, PNG, GIF, or WebP image up to 10 MB. During event editing, the current poster remains unless you choose a replacement.</p>
-            <p class="file-list" id="imageNames">No images selected.</p>
-            <p class="field-hint" id="existingEventPoster" hidden></p>
           </div>
         </section>
 

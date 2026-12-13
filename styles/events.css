@@ -1064,6 +1064,11 @@ html.ad-lightbox-open { overflow: hidden; }
 .organizer-fee-disclosure strong { color: var(--ink); }
 .host-layout { display: grid; grid-template-columns: minmax(0, 900px); justify-content: center; gap: 22px; align-items: start; }
 .host-form { padding: clamp(19px, 3vw, 34px); border: 1px solid #dfe6ee; border-radius: 16px; background: #fff; box-shadow: 0 10px 32px rgba(20,39,58,.05); }
+.form-section.poster-editor-section { margin-top: 0; padding-top: 0; border-top: 0; }
+.poster-editor-step { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 20px; }
+.poster-editor-step-number { display: grid; width: 38px; height: 38px; flex: 0 0 38px; place-items: center; border-radius: 11px; color: #fff; background: linear-gradient(135deg, #087f5b, #0da977); font: 800 13px Manrope, sans-serif; }
+.poster-editor-section .poster-editor-step h2 { margin: 0 0 4px; color: #183b30; font: 800 19px/1.25 Manrope, sans-serif; letter-spacing: normal; text-transform: none; }
+.poster-editor-step p { margin: 0; color: #65756d; font-size: 13px; line-height: 1.5; }
 .host-form label { margin: 0 0 6px; }
 .host-form .free-ticket-toggle { display: flex; align-items: center; gap: 9px; margin: 0 0 10px; cursor: pointer; }
 .host-form .free-ticket-toggle input { width: auto; min-height: 0; margin: 0; flex: 0 0 auto; }
@@ -1099,6 +1104,23 @@ html.ad-lightbox-open { overflow: hidden; }
 .form-section h2 { margin-bottom: 13px; color: var(--green); font: 800 14px Manrope, sans-serif; letter-spacing: .05em; text-transform: uppercase; }
 .file-picker { padding: 10px !important; background: #fff !important; }
 .file-list { margin-top: 7px; color: #69788c; font-size: 12px; }
+.poster-editor { margin-top: 17px; padding: 14px; border: 1px solid #dce8e2; border-radius: 13px; background: #f7fbf9; }
+.poster-editor-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(230px, .68fr); gap: 18px; align-items: start; }
+.poster-editor-preview { position: relative; display: grid; min-height: 180px; place-items: center; overflow: hidden; border-radius: 9px; background-color: #e8efeb; background-image: linear-gradient(45deg, #dce5e0 25%, transparent 25%), linear-gradient(-45deg, #dce5e0 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #dce5e0 75%), linear-gradient(-45deg, transparent 75%, #dce5e0 75%); background-position: 0 0, 0 8px, 8px -8px, -8px 0; background-size: 16px 16px; }
+.poster-editor-preview canvas { display: block; width: min(100%, 440px); max-height: 580px; height: auto; touch-action: none; cursor: grab; }
+.poster-editor-preview canvas:active { cursor: grabbing; }
+.poster-editor-preview canvas:focus-visible { outline: 3px solid #087f5b; outline-offset: -3px; }
+.poster-editor-preview > span { position: absolute; right: 9px; bottom: 9px; padding: 5px 8px; border-radius: 999px; color: #fff; background: rgba(15, 42, 34, .76); font-size: 10px; font-weight: 700; pointer-events: none; }
+.poster-editor-tools { display: grid; gap: 9px; min-width: 0; }
+.poster-editor-tools label { margin: 0 !important; }
+.poster-editor-tools select { width: 100%; min-height: 42px; padding: 8px 10px; border: 1px solid #cbd9d1; border-radius: 8px; color: #14233a; background: #fff; }
+.poster-editor-tools .poster-zoom-label { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.poster-zoom-label output { color: #087f5b; font-variant-numeric: tabular-nums; }
+.poster-editor-tools input[type="range"] { width: 100%; min-height: 24px; padding: 0; accent-color: #087f5b; }
+.poster-editor-tools .button { justify-self: start; }
+.poster-editor-status { min-height: 1.4em; margin: 0; color: #536b60; font-size: 12px; line-height: 1.45; }
+.poster-editor-status.error { color: #b42318; font-weight: 700; }
+#editCurrentPosterButton { margin-top: 8px; }
 .draft-disclaimer { margin-top: 18px; padding: 12px 14px; border-radius: 9px; color: #765c20; background: #fff7d5; font-size: 12px; }
 .form-actions { display: flex; align-items: center; gap: 14px; margin-top: 20px; }
 .form-actions .button { min-width: 200px; }
@@ -1257,6 +1279,9 @@ html.ad-lightbox-open { overflow: hidden; }
   .host-page { padding-top: 30px; }
   .host-layout { grid-template-columns: 1fr; }
   .host-sidebar { position: static; }
+  .poster-editor { padding: 10px; }
+  .poster-editor-layout { grid-template-columns: minmax(0, 1fr); gap: 13px; }
+  .poster-editor-preview canvas { width: min(100%, 400px); max-height: 520px; }
   .form-grid-2 { grid-template-columns: 1fr; gap: 16px; }
   .ticket-types .form-grid-3 { grid-template-columns: 1fr; gap: 13px; }
   .form-actions { align-items: stretch; flex-direction: column; }
