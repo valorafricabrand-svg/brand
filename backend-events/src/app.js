@@ -1082,6 +1082,7 @@ function createApp(options = {}) {
   const partnerReferralLimiter = createSubmissionLimiter(1000, 'referral visits');
   const sponsorshipImpressionLimiter = createSubmissionLimiter(1000, 'sponsorship impressions');
   const sponsorshipClickLimiter = createSubmissionLimiter(1000, 'sponsorship clicks');
+  const adBookingClickLimiter = createSubmissionLimiter(1000, 'promoted event clicks');
   const sponsorshipDeliveryLimiter = createSubmissionLimiter(20, 'sponsorship delivery reports');
   const eventViewLimiter = createSubmissionLimiter(1000, 'event views');
   const activityLimiter = createSubmissionLimiter(600, 'activity events');
@@ -1367,6 +1368,7 @@ function createApp(options = {}) {
   app.get('/api/health', (req, res) => {
     res.json({
       ok: true,
+      tiktokPixelId: process.env.TIKTOK_PIXEL_ID || '',
       paymentsConfigured: paymentGateway.isConfigured(),
       mpesaEnvironment: typeof paymentGateway.environment === 'function' ? paymentGateway.environment() : null,
       stripePaymentsConfigured: stripeGateway.isConfigured(),
@@ -3876,6 +3878,14 @@ function createApp(options = {}) {
   app.post('/api/events/:id/views', eventViewLimiter, (req, res) => {
     const event = db.prepare("SELECT id FROM events WHERE id=? AND status='approved' AND deleted_at IS NULL").get(req.params.id);
     if (!event) return res.status(404).json({ error: 'Event not found.' });
+    const adClickId = typeof req.body?.valorAdClickId === 'string' ? req.body.valorAdClickId.trim() : '';
+    if (adClickId) {
+      if (!uuidPattern.test(adClickId)) return res.status(400).json({ error: 'The promoted event referral link is invalid.' });
+      db.prepare(`
+        UPDATE ad_booking_clicks SET viewed_at=COALESCE(viewed_at,datetime('now'))
+        WHERE id=? AND event_id=? AND datetime(created_at)>=datetime('now','-30 days')
+      `).run(adClickId, event.id);
+    }
     const today = new Date().toISOString().slice(0, 10);
     db.prepare(`
       INSERT INTO event_view_daily (event_id,view_date,view_count) VALUES (?,?,1)
@@ -4163,6 +4173,22 @@ function createApp(options = {}) {
       grossKes: acc.grossKes + day.grossKes
     }), { views: 0, ticketsSold: 0, grossKes: 0 });
 
+    const adBookingMetrics = db.prepare(`
+      SELECT COUNT(DISTINCT c.id) AS clicks,
+        COUNT(DISTINCT CASE WHEN c.viewed_at IS NOT NULL THEN c.id END) AS views,
+        COUNT(DISTINCT CASE WHEN o.amount_kes > 0 THEN o.id END) AS checkouts,
+        COUNT(DISTINCT CASE WHEN o.amount_kes > 0 THEN c.id END) AS checkoutClicks,
+        COUNT(DISTINCT CASE WHEN o.status='paid' AND o.amount_kes > 0 THEN o.id END) AS paidOrders,
+        COUNT(DISTINCT CASE WHEN o.status='paid' AND o.amount_kes > 0 THEN c.id END) AS convertedClicks,
+        COALESCE(SUM(CASE WHEN o.status='paid' AND o.amount_kes > 0
+          THEN o.quantity*COALESCE(o.admits,1) ELSE 0 END),0) AS ticketsSold,
+        COALESCE(SUM(CASE WHEN o.status='paid' AND o.amount_kes > 0
+          THEN o.amount_kes ELSE 0 END),0) AS grossKes
+      FROM ad_booking_clicks c
+      LEFT JOIN orders o ON o.valor_ad_click_id=c.id AND o.order_type='ticket'
+      WHERE c.ad_booking_id=?
+    `);
+
     res.json({
       event: { id: event.id, title: event.title },
       adBookings: adBookings.map((booking) => ({
@@ -4173,7 +4199,21 @@ function createApp(options = {}) {
         packageName: booking.packageName,
         placement: booking.placement,
         days: booking.days,
-        priceKes: booking.priceKes
+        priceKes: booking.priceKes,
+        ...(() => {
+          const metrics = adBookingMetrics.get(booking.id);
+          return {
+            clicks: metrics.clicks,
+            views: metrics.views,
+            checkouts: metrics.checkouts,
+            paidOrders: metrics.paidOrders,
+            ticketsSold: metrics.ticketsSold,
+            grossKes: metrics.grossKes,
+            clickToViewRate: metrics.clicks ? metrics.views / metrics.clicks : 0,
+            checkoutRate: metrics.clicks ? metrics.checkoutClicks / metrics.clicks : 0,
+            purchaseRate: metrics.clicks ? metrics.convertedClicks / metrics.clicks : 0
+          };
+        })()
       })),
       rangeStart: startDate,
       rangeEnd: todayStr,
@@ -4954,8 +4994,14 @@ function createApp(options = {}) {
   app.get(['/api/ads/featured', '/api/promotions/featured'], (req, res) => {
     const minRank = adPlacementRank[req.query.placement] || 1;
     const rows = db.prepare(`
-      SELECT DISTINCT e.*, b.placement AS adPlacement FROM events e
-      INNER JOIN ad_bookings b ON b.event_id = e.id
+      SELECT e.*, b.id AS adBookingId, b.placement AS adPlacement FROM events e
+      INNER JOIN ad_bookings b ON b.id = (
+        SELECT b2.id FROM ad_bookings b2
+        WHERE b2.event_id=e.id AND b2.status='active'
+          AND julianday(b2.starts_at)<=julianday('now')
+          AND julianday(b2.ends_at)>julianday('now')
+        ORDER BY (b2.placement='premium') DESC,b2.starts_at DESC LIMIT 1
+      )
       WHERE e.status = 'approved' AND e.deleted_at IS NULL AND b.status = 'active'
         AND julianday(b.starts_at) <= julianday('now')
         AND julianday(b.ends_at) > julianday('now')
@@ -4963,8 +5009,28 @@ function createApp(options = {}) {
       ORDER BY (b.placement = 'premium') DESC, b.starts_at DESC LIMIT 20
     `).all().filter((row) => (adPlacementRank[row.adPlacement] || 0) >= minRank).slice(0, 10);
     res.json({
-      events: rows.map((row) => ({ ...publicEvent(row), adPlacement: row.adPlacement }))
+      events: rows.map((row) => ({ ...publicEvent(row), adPlacement: row.adPlacement, adBookingId: row.adBookingId }))
     });
+  });
+
+  app.get('/api/promotions/bookings/:id/click', adBookingClickLimiter, (req, res) => {
+    const booking = db.prepare(`
+      SELECT b.id AS bookingId,e.id AS eventId,e.slug
+      FROM ad_bookings b JOIN events e ON e.id=b.event_id
+      WHERE b.id=? AND b.status='active'
+        AND julianday(b.starts_at)<=julianday('now') AND julianday(b.ends_at)>julianday('now')
+        AND e.status='approved' AND e.deleted_at IS NULL AND julianday(e.ends_at)>julianday('now')
+    `).get(req.params.id);
+    if (!booking) return res.status(404).json({ error: 'This promoted event link is no longer active.' });
+    const clickId = crypto.randomUUID();
+    db.prepare('INSERT INTO ad_booking_clicks (id,ad_booking_id,event_id) VALUES (?,?,?)')
+      .run(clickId, booking.bookingId, booking.eventId);
+    const destination = new URL('/event.html', publicSiteUrl);
+    destination.searchParams.set('slug', booking.slug);
+    destination.searchParams.set('valor_ad_click', clickId);
+    destination.searchParams.set('valor_ad_event', booking.eventId);
+    res.set('Cache-Control', 'no-store');
+    res.redirect(302, destination.href);
   });
 
   function listActiveHeroSlides(req, res) {
@@ -5310,6 +5376,7 @@ function createApp(options = {}) {
     ticketType = '', quantity = 1, admits = 1, amountKes, paymentMethod = 'mpesa',
     affiliatePartnerId = null, affiliateCommissionPercent = null, affiliateReferralTokenHash = null,
     sponsorshipPurchaseId = null, sponsorshipClickId = null,
+    valorAdClickId = null,
     giftRecipientName = '', giftRecipientContact = '', giftMessage = ''
   }) {
     const id = crypto.randomUUID();
@@ -5319,15 +5386,15 @@ function createApp(options = {}) {
         id,access_token_hash,order_type,event_id,ad_booking_id,account_id,buyer_name,phone,
         ticket_type,quantity,admits,amount_kes,payment_method,ticket_email_status,
         affiliate_partner_id,affiliate_commission_percent,affiliate_referral_token_hash,
-        sponsorship_purchase_id,sponsorship_click_id,
+        sponsorship_purchase_id,sponsorship_click_id,valor_ad_click_id,
         gift_recipient_name,gift_recipient_contact,gift_message
-      ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+      ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
     `).run(
       id, sha256(accessToken), orderType, eventId, adBookingId, accountId, buyerName.trim(),
       phone, ticketType, quantity, admits, amountKes, paymentMethod,
       orderType === 'ticket' ? 'not_sent' : 'not_applicable',
       affiliatePartnerId, affiliateCommissionPercent, affiliateReferralTokenHash,
-      sponsorshipPurchaseId, sponsorshipClickId,
+      sponsorshipPurchaseId, sponsorshipClickId, valorAdClickId,
       giftRecipientName, giftRecipientContact, giftMessage
     );
     return { id, accessToken };
@@ -5699,6 +5766,23 @@ function createApp(options = {}) {
       const sponsorshipClickId = typeof req.body?.sponsorshipClickId === 'string'
         ? req.body.sponsorshipClickId.trim()
         : '';
+      const marketingConsent = req.body?.marketingConsent === true;
+      const valorAdClickId = marketingConsent && typeof req.body?.valorAdClickId === 'string'
+        ? req.body.valorAdClickId.trim()
+        : '';
+      let valorAdAttribution = null;
+      if (valorAdClickId) {
+        if (!uuidPattern.test(valorAdClickId)) {
+          return res.status(400).json({ error: 'The promoted event referral link is invalid.' });
+        }
+        valorAdAttribution = db.prepare(`
+          SELECT id AS clickId FROM ad_booking_clicks
+          WHERE id=? AND event_id=? AND datetime(created_at)>=datetime('now','-30 days')
+        `).get(valorAdClickId, eventId);
+        if (!valorAdAttribution) {
+          return res.status(409).json({ error: 'This promoted event referral link has expired or does not match this event. Reopen the event using the promoted link.' });
+        }
+      }
       let sponsorshipAttribution = null;
       if (sponsorshipClickId) {
         if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(sponsorshipClickId)) {
@@ -5751,6 +5835,7 @@ function createApp(options = {}) {
             affiliateReferralTokenHash: affiliate?.token_hash || null,
             sponsorshipPurchaseId: sponsorshipAttribution?.purchaseId || null,
             sponsorshipClickId: sponsorshipAttribution?.clickId || null,
+            valorAdClickId: valorAdAttribution?.clickId || null,
             giftRecipientName, giftRecipientContact, giftMessage
           });
           if (price === 0) {
@@ -6378,6 +6463,7 @@ function createApp(options = {}) {
         orderId: order.id,
         status: order.status,
         orderType: order.order_type,
+        eventId: order.event_id || '',
         amountKes: order.amount_kes,
         quantity: order.quantity,
         ticketType: order.ticket_type,

@@ -121,6 +121,16 @@ db.exec(`
 
   CREATE INDEX IF NOT EXISTS ad_bookings_schedule ON ad_bookings(status, starts_at, ends_at);
 
+  CREATE TABLE IF NOT EXISTS ad_booking_clicks (
+    id TEXT PRIMARY KEY,
+    ad_booking_id TEXT NOT NULL REFERENCES ad_bookings(id) ON DELETE CASCADE,
+    event_id TEXT NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+    viewed_at TEXT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE INDEX IF NOT EXISTS ad_booking_clicks_booking
+    ON ad_booking_clicks(ad_booking_id,created_at);
+
   CREATE TABLE IF NOT EXISTS orders (
     id TEXT PRIMARY KEY,
     access_token_hash TEXT NOT NULL,
@@ -146,6 +156,7 @@ db.exec(`
     ticket_email_error TEXT NOT NULL DEFAULT '',
     sponsorship_purchase_id TEXT,
     sponsorship_click_id TEXT,
+    valor_ad_click_id TEXT REFERENCES ad_booking_clicks(id) ON DELETE SET NULL,
     result_description TEXT NOT NULL DEFAULT '',
     created_at TEXT NOT NULL DEFAULT (datetime('now')),
     paid_at TEXT
@@ -1005,6 +1016,9 @@ if (!orderColumns.some((column) => column.name === 'sponsorship_purchase_id')) {
 if (!orderColumns.some((column) => column.name === 'sponsorship_click_id')) {
   db.exec('ALTER TABLE orders ADD COLUMN sponsorship_click_id TEXT');
 }
+if (!orderColumns.some((column) => column.name === 'valor_ad_click_id')) {
+  db.exec('ALTER TABLE orders ADD COLUMN valor_ad_click_id TEXT REFERENCES ad_booking_clicks(id) ON DELETE SET NULL');
+}
 if (!orderColumns.some((column) => column.name === 'gift_recipient_name')) {
   db.exec("ALTER TABLE orders ADD COLUMN gift_recipient_name TEXT NOT NULL DEFAULT ''");
 }
@@ -1031,6 +1045,7 @@ if (!orderColumns.some((column) => column.name === 'braintree_capture_started_at
 }
 db.exec('CREATE INDEX IF NOT EXISTS orders_affiliate_partner ON orders(affiliate_partner_id, status, paid_at)');
 db.exec('CREATE INDEX IF NOT EXISTS orders_sponsorship_campaign ON orders(sponsorship_purchase_id,status,paid_at)');
+db.exec('CREATE INDEX IF NOT EXISTS orders_valor_ad_click ON orders(valor_ad_click_id,status,paid_at)');
 db.exec('CREATE UNIQUE INDEX IF NOT EXISTS wallets_account ON wallets(account_id)');
 db.exec('CREATE UNIQUE INDEX IF NOT EXISTS orders_stripe_session ON orders(stripe_session_id) WHERE stripe_session_id IS NOT NULL');
 db.exec('CREATE UNIQUE INDEX IF NOT EXISTS orders_nowpayments_invoice ON orders(nowpayments_invoice_id) WHERE nowpayments_invoice_id IS NOT NULL');

@@ -28,6 +28,10 @@
     const wrap = document.createElement('div');
 
     if (data.adBookings.length) {
+      const note = document.createElement('p');
+      note.className = 'ad-analytics-note';
+      note.textContent = 'Per-booking checkout attribution requires optional-cookie consent and uses a 30-day referral window. Only backend-confirmed paid orders count as purchases.';
+      wrap.appendChild(note);
       const bookingsList = document.createElement('ul');
       bookingsList.className = 'ad-analytics-bookings';
       data.adBookings.forEach((booking) => {
@@ -36,6 +40,15 @@
           ? `${formatShortDate(booking.startsAt.slice(0, 10))} – ${formatShortDate(booking.endsAt.slice(0, 10))}`
           : 'Not started yet';
         item.textContent = `${booking.packageName} · KES ${Number(booking.priceKes).toLocaleString('en-KE')} · ${booking.status} · ${dateRange}`;
+        const funnel = document.createElement('p');
+        funnel.textContent = `${Number(booking.clicks).toLocaleString('en-KE')} clicks · `
+          + `${Number(booking.views).toLocaleString('en-KE')} event views · `
+          + `${Number(booking.checkouts).toLocaleString('en-KE')} checkouts · `
+          + `${Number(booking.paidOrders).toLocaleString('en-KE')} paid orders · `
+          + `${Number(booking.ticketsSold).toLocaleString('en-KE')} tickets · `
+          + `KES ${Number(booking.grossKes).toLocaleString('en-KE')} sales · `
+          + `${Math.round(Number(booking.purchaseRate) * 100)}% click-to-purchase`;
+        item.appendChild(funnel);
         bookingsList.appendChild(item);
       });
       wrap.appendChild(bookingsList);

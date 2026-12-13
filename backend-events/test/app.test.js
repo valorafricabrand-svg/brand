@@ -1307,10 +1307,11 @@ test('organizers can see daily page-view and ticket-sale analytics for their eve
   assert.equal(packageResponse.status, 201);
   const startsAt = new Date(Date.now() - 2 * 86400000).toISOString();
   const endsAt = new Date(Date.now() + 3 * 86400000).toISOString();
+  const bookingId = crypto.randomUUID();
   db.prepare(`
     INSERT INTO ad_bookings (id,event_id,package_id,status,starts_at,ends_at,days,placement,total_price_kes)
     VALUES (?,?,?,'active',?,?,5,'homepage',2000)
-  `).run(crypto.randomUUID(), event.id, packageResponse.body.id, startsAt, endsAt);
+  `).run(bookingId, event.id, packageResponse.body.id, startsAt, endsAt);
 
   const withAd = await request(app).get(`/api/events/mine/${event.id}/ad-analytics`).set(organizerAuth);
   assert.equal(withAd.status, 200);
@@ -1320,6 +1321,80 @@ test('organizers can see daily page-view and ticket-sale analytics for their eve
   assert.ok(withAd.body.rangeStart <= startsAt.slice(0, 10));
   assert.ok(withAd.body.daily.some((day) => day.date === startsAt.slice(0, 10)));
   assert.equal(withAd.body.daily.find((day) => day.date === todayStr).views, 3);
+
+  const promotedEvents = await request(app).get('/api/promotions/featured');
+  const promotedEvent = promotedEvents.body.events.find((entry) => entry.id === event.id);
+  assert.equal(promotedEvent.adBookingId, bookingId);
+  const click = await request(app).get(`/api/promotions/bookings/${bookingId}/click`);
+  assert.equal(click.status, 302);
+  const landing = new URL(click.headers.location);
+  const clickId = landing.searchParams.get('valor_ad_click');
+  assert.ok(clickId);
+  assert.equal(landing.searchParams.get('valor_ad_event'), event.id);
+  assert.equal((await request(app).post(`/api/events/${event.id}/views`)
+    .send({ valorAdClickId: clickId })).status, 204);
+  assert.equal((await request(app).post(`/api/events/${event.id}/views`)
+    .send({ valorAdClickId: crypto.randomUUID() })).status, 204);
+
+  const buyerAuth = createTestAccountAuth('ad-conversion-buyer@example.com');
+  const unrelatedEvent = createStoredTestEvent('Unrelated Promoted Event', organizerAuth);
+  const mismatchedOrder = await request(app).post('/api/orders/tickets').set(buyerAuth).send({
+    eventId: unrelatedEvent.id,
+    ticketType: 'Regular',
+    buyerName: 'Ad Conversion Buyer',
+    phone: '0712345678',
+    paymentMethod: 'stripe',
+    valorAdClickId: clickId,
+    marketingConsent: true
+  });
+  assert.equal(mismatchedOrder.status, 409);
+
+  const declinedOrder = await request(app).post('/api/orders/tickets').set(buyerAuth).send({
+    eventId: event.id,
+    ticketType: 'Regular',
+    buyerName: 'Ad Conversion Buyer',
+    phone: '0712345678',
+    paymentMethod: 'stripe',
+    valorAdClickId: clickId,
+    marketingConsent: false
+  });
+  assert.equal(declinedOrder.status, 201);
+  assert.equal(db.prepare('SELECT valor_ad_click_id FROM orders WHERE id=?')
+    .get(declinedOrder.body.orderId).valor_ad_click_id, null);
+
+  const paidOrderResponse = await request(app).post('/api/orders/tickets')
+    .set(buyerAuth)
+    .send({
+      eventId: event.id,
+      ticketType: 'Regular',
+      buyerName: 'Ad Conversion Buyer',
+      phone: '0712345678',
+      paymentMethod: 'stripe',
+      valorAdClickId: clickId,
+      marketingConsent: true
+    });
+  assert.equal(paidOrderResponse.status, 201);
+  const payment = db.prepare('SELECT stripe_session_id FROM orders WHERE id=?')
+    .get(paidOrderResponse.body.orderId);
+  assert.equal((await stripeWebhook({
+    id: payment.stripe_session_id,
+    payment_status: 'paid',
+    amount_total: 120000,
+    currency: 'kes',
+    metadata: { orderId: paidOrderResponse.body.orderId }
+  })).status, 200);
+  assert.equal(db.prepare('SELECT status FROM orders WHERE id=?')
+    .get(paidOrderResponse.body.orderId).status, 'paid');
+
+  const converted = await request(app).get(`/api/events/mine/${event.id}/ad-analytics`).set(organizerAuth);
+  const bookingMetrics = converted.body.adBookings[0];
+  assert.equal(bookingMetrics.clicks, 1);
+  assert.equal(bookingMetrics.views, 1);
+  assert.equal(bookingMetrics.checkouts, 1);
+  assert.equal(bookingMetrics.paidOrders, 1);
+  assert.equal(bookingMetrics.ticketsSold, 1);
+  assert.equal(bookingMetrics.grossKes, 1200);
+  assert.equal(bookingMetrics.purchaseRate, 1);
 });
 
 test('organizers can edit and archive their events but cannot manage another account event', async () => {

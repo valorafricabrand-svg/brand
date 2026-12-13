@@ -242,4 +242,15 @@
       return '';
     }
   };
+
+  window.valorMarketingConsentGranted = function () {
+    return typeof window.valorConsent?.granted === 'function' && window.valorConsent.granted();
+  };
+  window.valorAdBookingClickId = function (eventId) {
+    if (!window.valorMarketingConsentGranted()) return '';
+    const params = new URLSearchParams(window.location.search);
+    const clickId = params.get('valor_ad_click');
+    const referredEventId = params.get('valor_ad_event');
+    return isUuid(clickId) && isUuid(referredEventId) && referredEventId === eventId ? clickId : '';
+  };
 })();

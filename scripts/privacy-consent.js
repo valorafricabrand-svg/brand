@@ -42,6 +42,11 @@
     ? new URLSearchParams(window.location.search).get('slug')
     : null;
   let pixelLoaded = false;
+  let tiktokPixelLoaded = false;
+  let tiktokPixelLoading = false;
+  let tiktokPixelLoadQueued = false;
+  let tiktokPixelId = '';
+  const pendingTikTokEvents = [];
   let confirmedPurchase = false;
   let pendingPurchase = null;
 
@@ -114,6 +119,95 @@
     pendingPurchase = null;
   }
 
+  function flushTikTokEvents() {
+    if (!tiktokPixelLoaded || !hasConsent() || !isEligiblePage()) return;
+    while (pendingTikTokEvents.length) {
+      const event = pendingTikTokEvents.shift();
+      if (event.dedupeKey && readStorage(event.dedupeKey) === 'sent') continue;
+      if (event.dedupeKey) writeStorage(event.dedupeKey, 'sent');
+      window.ttq.track(event.name, event.parameters);
+    }
+  }
+
+  function setupTikTokQueue() {
+    const ttq = window.ttq = window.ttq || [];
+    if (typeof ttq.load === 'function') return;
+    ttq.methods = ['page','track','identify','instances','debug','on','off','once','ready','alias','group','enableCookie','disableCookie','holdConsent','revokeConsent','grantConsent'];
+    ttq.setAndDefer = function (queue, method) {
+      queue[method] = function () {
+        queue.push([method].concat(Array.prototype.slice.call(arguments)));
+      };
+    };
+    ttq.methods.forEach((method) => ttq.setAndDefer(ttq, method));
+    ttq.load = function (id) {
+      const source = 'https://analytics.tiktok.com/i18n/pixel/events.js';
+      ttq._i = ttq._i || {};
+      ttq._i[id] = [];
+      ttq._i[id]._u = source;
+      ttq._t = ttq._t || {};
+      ttq._t[id] = Date.now();
+      ttq._o = ttq._o || {};
+      ttq._o[id] = {};
+      const script = document.createElement('script');
+      script.async = true;
+      script.src = `${source}?sdkid=${encodeURIComponent(id)}&lib=ttq`;
+      const firstScript = document.getElementsByTagName('script')[0];
+      firstScript.parentNode.insertBefore(script, firstScript);
+    };
+  }
+
+  function loadTikTokPixel() {
+    if (tiktokPixelLoaded || tiktokPixelLoading || !hasConsent() || !isEligiblePage()
+      || (isOrderPage && !confirmedPurchase)) return;
+    if (document.readyState === 'loading') {
+      if (!tiktokPixelLoadQueued) {
+        tiktokPixelLoadQueued = true;
+        document.addEventListener('DOMContentLoaded', function () {
+          tiktokPixelLoadQueued = false;
+          loadTikTokPixel();
+        }, { once: true });
+      }
+      return;
+    }
+    tiktokPixelLoading = true;
+    const healthRequest = typeof window.valorEventsApi === 'function'
+      ? window.valorEventsApi('/api/health')
+      : fetch(`${window.VALOR_EVENTS_API || 'https://valor-events-api-odp2.onrender.com'}/api/health`)
+        .then((response) => {
+          if (!response.ok) throw new Error(`The event service returned ${response.status}.`);
+          return response.json();
+        });
+    healthRequest.then((health) => {
+      if (!hasConsent() || !isEligiblePage() || (isOrderPage && !confirmedPurchase)) {
+        pendingTikTokEvents.length = 0;
+        return;
+      }
+      tiktokPixelId = typeof health.tiktokPixelId === 'string' ? health.tiktokPixelId : '';
+      if (!/^[A-Za-z0-9_-]{8,64}$/.test(tiktokPixelId)) {
+        pendingTikTokEvents.length = 0;
+        return;
+      }
+      setupTikTokQueue();
+      window.ttq.load(tiktokPixelId);
+      window.ttq.page();
+      tiktokPixelLoaded = true;
+      flushTikTokEvents();
+    }).catch((error) => {
+      console.error('Could not configure TikTok Pixel:', error.message);
+    }).finally(() => {
+      tiktokPixelLoading = false;
+    });
+  }
+
+  window.valorTrackTikTok = function (eventName, parameters, dedupeId) {
+    if (!hasConsent() || !isEligiblePage() || (isOrderPage && !confirmedPurchase)) return;
+    const dedupeKey = dedupeId ? `valor-tiktok-${eventName}-${dedupeId}` : '';
+    if (dedupeKey && readStorage(dedupeKey) === 'sent') return;
+    pendingTikTokEvents.push({ name: eventName, parameters: parameters || {}, dedupeKey });
+    if (tiktokPixelLoaded) flushTikTokEvents();
+    else loadTikTokPixel();
+  };
+
   window.valorTrackMeta = function (eventName, parameters) {
     if (!hasConsent() || !hasValidPixelId() || !isEligiblePage() || typeof window.fbq !== 'function') return;
     window.fbq('track', eventName, parameters || {});
@@ -133,6 +227,14 @@
       value: Number(order.amountKes)
     };
     trackPendingPurchase();
+    loadTikTokPixel();
+    window.valorTrackTikTok('Purchase', {
+      value: Number(order.amountKes),
+      currency: 'KES',
+      content_type: 'product',
+      content_ids: order.eventId ? [String(order.eventId)] : [],
+      quantity: Number(order.quantity) || 1
+    }, order.orderId);
   };
 
   function createConsentControls() {
@@ -150,7 +252,7 @@
     title.textContent = 'Personalise your Valor Africa experience';
     const description = document.createElement('p');
     description.append(
-      document.createTextNode('Accept for “Recently viewed” and “Recommended for you” picks, to help us improve the site, and to measure our ads (Meta Pixel). Rejecting keeps everything working; change it any time in Cookie settings. '),
+      document.createTextNode('Accept for “Recently viewed” and “Recommended for you” picks, to help us improve the site, and to measure our ads (Meta and, when configured, TikTok Pixel) and connect promoted-event checkouts to campaign results. Rejecting keeps everything working; change it any time in Cookie settings. '),
       Object.assign(document.createElement('a'), {
         href: 'privacy-policy.html',
         textContent: 'Read our Privacy Policy'
@@ -196,10 +298,16 @@
             }
           }
         } else loadPixel();
+        if (window.ttq && typeof window.ttq.grantConsent === 'function') {
+          window.ttq.grantConsent();
+        }
+        loadTikTokPixel();
         trackPendingPurchase();
       } else if (typeof window.fbq === 'function') {
         window.fbq('consent', 'revoke');
       }
+      if (choice !== 'accepted' && window.ttq
+        && typeof window.ttq.revokeConsent === 'function') window.ttq.revokeConsent();
       settings.classList.add('is-chosen');
       closePanel();
       document.dispatchEvent(new CustomEvent('valor:consent-change', {
@@ -246,7 +354,10 @@
     }
   }
 
-  if (hasConsent()) loadPixel();
+  if (hasConsent()) {
+    loadPixel();
+    loadTikTokPixel();
+  }
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', createConsentControls, { once: true });

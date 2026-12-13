@@ -480,9 +480,11 @@
   }
 
   function setEventDetailsLink(link, event) {
-    link.href = event.slug
-      ? `event/${encodeURIComponent(event.slug)}/`
-      : `event.html?preview=${encodeURIComponent(event.id)}`;
+    link.href = event.adBookingId && apiBase
+      ? `${apiBase}/api/promotions/bookings/${encodeURIComponent(event.adBookingId)}/click`
+      : event.slug
+        ? `event/${encodeURIComponent(event.slug)}/`
+        : `event.html?preview=${encodeURIComponent(event.id)}`;
     if (!event.slug) {
       link.addEventListener('click', () => {
         window.sessionStorage.setItem(`valor-preview-event-${event.id}`, JSON.stringify(event));

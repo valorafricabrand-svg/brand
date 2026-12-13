@@ -545,7 +545,10 @@
   function recordEventView(event) {
     if (!event.id) return;
     window.valorTrack?.('event_view', { eventId: event.id, category: event.category, city: event.city });
-    api('/api/events/' + encodeURIComponent(event.id) + '/views', { method: 'POST' })
+    api('/api/events/' + encodeURIComponent(event.id) + '/views', {
+      method: 'POST',
+      body: JSON.stringify({ valorAdClickId: window.valorAdBookingClickId?.(event.id) || '' })
+    })
       .catch((error) => { console.error('Could not record this event view:', error.message); });
     const token = window.valorAccountToken();
     if (!token) return;
@@ -781,6 +784,12 @@
       if (started) return;
       started = true;
       if (typeof window.valorTrackMeta === 'function') window.valorTrackMeta('InitiateCheckout', window.valorMetaContent);
+      window.valorTrackTikTok?.('InitiateCheckout', {
+        content_type: 'product',
+        content_ids: [String(event.id)],
+        description: event.title,
+        currency: event.tickets[0]?.currency || 'KES'
+      });
       window.valorTrack?.('checkout_start', { eventId: event.id });
     };
     form.addEventListener('pointerdown', markStarted, { once: true });
@@ -964,6 +973,12 @@
         if (typeof window.valorTrackMeta === 'function') {
           window.valorTrackMeta('ViewContent', window.valorMetaContent);
         }
+        window.valorTrackTikTok?.('ViewContent', {
+          content_type: 'product',
+          content_ids: [String(event.id)],
+          description: event.title,
+          currency: event.tickets[0]?.currency || 'KES'
+        });
       }
       // ---- Layout: a slim header and the ticket box on the right; poster, about and reviews on
       // the left. On phones it becomes one column: poster, header, tickets, then the rest.
@@ -1581,7 +1596,9 @@
               showtimeAt: isMovie ? form.elements.showtimeAt.value : '',
               seatLabels: isMovie ? selectedSeats : [],
               affiliateReferralToken: window.valorAffiliateReferralToken(),
-              sponsorshipClickId: window.valorSponsorshipClickId(event.id)
+              sponsorshipClickId: window.valorSponsorshipClickId(event.id),
+              valorAdClickId: window.valorAdBookingClickId?.(event.id) || '',
+              marketingConsent: window.valorMarketingConsentGranted?.() === true
             })
           });
           saveAccess(order);
@@ -1654,7 +1671,9 @@
                   showtimeAt: isMovie ? form.elements.showtimeAt.value : '',
                   seatLabels: isMovie ? selectedSeats : [],
                   affiliateReferralToken: window.valorAffiliateReferralToken(),
-                  sponsorshipClickId: window.valorSponsorshipClickId(event.id)
+                  sponsorshipClickId: window.valorSponsorshipClickId(event.id),
+                  valorAdClickId: window.valorAdBookingClickId?.(event.id) || '',
+                  marketingConsent: window.valorMarketingConsentGranted?.() === true
                 })
               });
               saveAccess(order);
@@ -1757,7 +1776,9 @@
           showtimeAt: isMovie ? form.elements.showtimeAt.value : '',
           seatLabels: isMovie ? selectedSeats : [],
           affiliateReferralToken: window.valorAffiliateReferralToken(),
-          sponsorshipClickId: window.valorSponsorshipClickId(event.id)
+          sponsorshipClickId: window.valorSponsorshipClickId(event.id),
+          valorAdClickId: window.valorAdBookingClickId?.(event.id) || '',
+          marketingConsent: window.valorMarketingConsentGranted?.() === true
         }, document.getElementById('pageFeedback'), currentAccountToken);
         button.disabled = false;
       });
