@@ -676,15 +676,16 @@ html.ad-lightbox-open { overflow: hidden; }
 .sponsored-ticket-heading strong { font: 800 16px Manrope, sans-serif; }
 .sponsored-ticket-heading a { color: var(--green-dark); font-size: 11px; font-weight: 800; }
 .sponsored-ticket-window { overflow: hidden; }
-.sponsored-ticket-track { display: flex; width: 100%; gap: 10px; padding: 10px; box-sizing: border-box; transition: transform 750ms cubic-bezier(.22,.75,.22,1); will-change: transform; }
-.sponsored-ticket-card { position: relative; display: grid; flex: 0 0 calc((100% - 10px) / 2); width: calc((100% - 10px) / 2); height: 148px; grid-template-columns: 42% 58%; align-items: stretch; overflow: hidden; border-radius: 11px; color: #fff; background: #0b6650; text-decoration: none; isolation: isolate; box-sizing: border-box; }
+.sponsored-ticket-track { display: flex; width: max-content; gap: 10px; padding: 10px; transition: transform 750ms cubic-bezier(.22,.75,.22,1); will-change: transform; }
+.sponsored-ticket-track.is-single { width: 100%; justify-content: center; box-sizing: border-box; }
+.sponsored-ticket-card { position: relative; display: grid; flex: 0 0 390px; width: 390px; height: 148px; grid-template-columns: 42% 58%; align-items: stretch; overflow: hidden; border-radius: 11px; color: #fff; background: #0b6650; text-decoration: none; isolation: isolate; box-sizing: border-box; }
 .sponsored-ticket-card > img, .sponsored-ticket-card > picture { width: 100%; height: 100%; }
 .sponsored-ticket-card > img, .sponsored-ticket-card > picture > img { width: 100%; height: 100%; object-fit: cover; }
 .sponsored-ticket-card::after { position: absolute; inset: 0 58% 0 42%; content: ""; background: linear-gradient(90deg, transparent, rgba(8,54,43,.45)); }
 .sponsored-ticket-card div { position: relative; z-index: 1; display: flex; min-width: 0; flex-direction: column; justify-content: center; gap: 5px; padding: 15px 13px 13px 16px; background: linear-gradient(135deg, rgba(7,63,50,.98), rgba(8,127,91,.94)); }
-.sponsored-ticket-card small { color: #aee8d0; font-size: 8px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; }
+.sponsored-ticket-card small { display: -webkit-box; overflow: hidden; color: #aee8d0; font-size: 8px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .sponsored-ticket-card strong { display: -webkit-box; overflow: hidden; font: 800 16px/1.15 Manrope, sans-serif; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-.sponsored-ticket-card p { margin: 0; color: #fff; font-size: 11px; font-weight: 800; }
+.sponsored-ticket-card p { display: -webkit-box; overflow: hidden; margin: 0; color: #fff; font-size: 11px; font-weight: 800; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .sponsored-ticket-label { position: absolute; z-index: 3; top: 8px; left: 8px; padding: 4px 7px; border-radius: 999px; color: #fff; background: rgba(12,31,26,.72); font-size: 7px; font-weight: 800; letter-spacing: .07em; backdrop-filter: blur(5px); }
 /* Products and branding: Valor navy (sampled #102c4c to #174271). */
 .sponsored-merch-card div { background: linear-gradient(120deg, #102c4c, #13365e 55%, #174271); }
@@ -1165,7 +1166,11 @@ html.ad-lightbox-open { overflow: hidden; }
   .ad-content h2 { margin-bottom: 4px; font-size: clamp(12px, 3.8vw, 16px); line-height: 1.08; -webkit-line-clamp: 2; }
   .ad-content:has(.ad-price) .ad-description { display: none; }
   .ad-description { margin-bottom: 5px; font-size: 9px; line-height: 1.25; -webkit-line-clamp: 2; }
-  .sponsored-ticket-card { flex: 0 0 100%; width: 100%; }
+  .sponsored-ticket-heading { display: grid; min-height: 0; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 8px; padding: 8px 12px; }
+  .sponsored-ticket-heading > div { grid-column: 1 / -1; }
+  .sponsored-ticket-heading a { grid-column: 2; max-width: none; white-space: nowrap; }
+  .sponsored-ticket-track { padding-inline: 0; }
+  .sponsored-ticket-card { flex: 0 0 calc(100vw - 52px); width: calc(100vw - 52px); height: 168px; }
   .ad-price { margin: 0 0 5px; font-size: 9px; }
   .ad-ticket-cta { min-height: 29px; gap: 7px; padding-inline: 10px; font-size: 10px; }
   .sponsored-badge { padding: 4px 8px; font-size: 8px; letter-spacing: .04em; }
@@ -1260,8 +1265,8 @@ html.ad-lightbox-open { overflow: hidden; }
 @media (max-width: 420px) {
   .sponsored-ticket-heading { align-items: center; }
   .sponsored-ticket-heading strong { font-size: 14px; }
-  .sponsored-ticket-heading a { max-width: 100px; text-align: right; }
-  .sponsored-ticket-card { height: 136px; }
+  .sponsored-ticket-heading a { max-width: none; text-align: right; }
+  .sponsored-ticket-card { height: 176px; }
   .sponsored-ticket-card div { padding: 12px 10px 11px 13px; }
   .sponsored-ticket-card strong { font-size: 14px; }
   .shop-product-grid { grid-template-columns: 1fr; gap: 10px; }

@@ -640,6 +640,7 @@
 
   function startRandomTicketCarousel(rail, track) {
     track.replaceChildren(...shuffleItems([...track.children]));
+    track.classList.toggle('is-single', track.children.length === 1);
     if (track.children.length < 2) return;
 
     let timer = null;
