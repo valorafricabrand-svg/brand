@@ -617,6 +617,86 @@
     if (!copied) throw new Error('Clipboard access is unavailable in this browser.');
   }
 
+  function shuffleItems(items) {
+    const shuffled = [...items];
+    for (let index = shuffled.length - 1; index > 0; index -= 1) {
+      const swapIndex = Math.floor(Math.random() * (index + 1));
+      [shuffled[index], shuffled[swapIndex]] = [shuffled[swapIndex], shuffled[index]];
+    }
+    return shuffled;
+  }
+
+  function randomizePremiumPlacements(items) {
+    const isPremiumTicket = (item) => item.adPlacement === 'premium'
+      && Array.isArray(item.tickets)
+      && item.tickets.length > 0;
+    const premiumTickets = shuffleItems(items.filter(isPremiumTicket));
+    const arranged = items.filter((item) => !isPremiumTicket(item));
+    premiumTickets.forEach((item) => {
+      arranged.splice(Math.floor(Math.random() * (arranged.length + 1)), 0, item);
+    });
+    return arranged;
+  }
+
+  function startRandomTicketCarousel(rail, track) {
+    track.replaceChildren(...shuffleItems([...track.children]));
+    if (track.children.length < 2) return;
+
+    let timer = null;
+    let moving = false;
+    let movingBackwards = false;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+    function scheduleNext() {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        if (!rail.isConnected || track.children.length < 2) return;
+        if (reducedMotion.matches || document.hidden || rail.matches(':hover') || rail.contains(document.activeElement)) {
+          scheduleNext();
+          return;
+        }
+
+        moving = true;
+        const backwards = Math.random() < 0.35;
+        movingBackwards = backwards;
+        const duration = Math.round(600 + Math.random() * 450);
+        const distance = Math.ceil(track.firstElementChild.getBoundingClientRect().width + 10);
+        track.style.transitionDuration = `${duration}ms`;
+
+        if (backwards) {
+          track.prepend(track.lastElementChild);
+          track.style.transition = 'none';
+          track.style.transform = `translateX(-${distance}px)`;
+          void track.offsetWidth;
+          window.requestAnimationFrame(() => {
+            track.style.transition = '';
+            track.style.transform = 'translateX(0)';
+          });
+        } else {
+          track.style.transform = `translateX(-${distance}px)`;
+        }
+      }, Math.round(3500 + Math.random() * 2800));
+    }
+
+    track.addEventListener('transitionend', (event) => {
+      if (!moving || event.target !== track || event.propertyName !== 'transform') return;
+      if (movingBackwards) track.lastElementChild.remove();
+      else track.append(track.firstElementChild);
+      track.style.transition = 'none';
+      track.style.transform = 'translateX(0)';
+      void track.offsetWidth;
+      track.style.transition = '';
+      moving = false;
+      scheduleNext();
+    });
+
+    rail.addEventListener('mouseenter', () => window.clearTimeout(timer));
+    rail.addEventListener('focusin', () => window.clearTimeout(timer));
+    rail.addEventListener('mouseleave', scheduleNext);
+    rail.addEventListener('focusout', scheduleNext);
+    scheduleNext();
+  }
+
   function createSponsoredAdRail() {
     const rail = document.createElement('aside');
     rail.className = 'sponsored-ticket-rail';
@@ -661,15 +741,9 @@
       track.appendChild(card);
     });
 
-    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      [...track.children].forEach((card) => track.appendChild(card.cloneNode(true)));
-    }
     windowEl.appendChild(track);
     rail.append(header, windowEl);
-    rail.addEventListener('mouseenter', () => track.classList.add('is-paused'));
-    rail.addEventListener('mouseleave', () => track.classList.remove('is-paused'));
-    rail.addEventListener('focusin', () => track.classList.add('is-paused'));
-    rail.addEventListener('focusout', () => track.classList.remove('is-paused'));
+    startRandomTicketCarousel(rail, track);
     return rail;
   }
 
@@ -698,15 +772,9 @@
       track.appendChild(card);
     });
 
-    [...track.children].forEach((card) => {
-      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) track.appendChild(card.cloneNode(true));
-    });
     windowEl.appendChild(track);
     rail.append(header, windowEl);
-    rail.addEventListener('mouseenter', () => track.classList.add('is-paused'));
-    rail.addEventListener('mouseleave', () => track.classList.remove('is-paused'));
-    rail.addEventListener('focusin', () => track.classList.add('is-paused'));
-    rail.addEventListener('focusout', () => track.classList.remove('is-paused'));
+    startRandomTicketCarousel(rail, track);
     return rail;
   }
 
@@ -862,7 +930,6 @@
   let billboardVideoAutoplayUsed = false;
   const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
   let adPaused = reducedMotionQuery.matches;
-
   // Width / height of a banner's picture. Organizers' posters are usually portrait and partner
   // videos landscape; both are corrected from the real file once it loads (see fitAdVisual).
   function adRatio(event) {
@@ -872,13 +939,7 @@
     return 4 / 5;
   }
 
-  // The blurred copy of the picture that fills any space around it.
-  function setAdBackdrop(element, url) {
-    if (url) element.style.setProperty('--ad-backdrop', `url(${JSON.stringify(String(url))})`);
-  }
-
-  // Mirrors the CSS: the picture is the banner's height times its shape, up to a cap, beside a
-  // fixed-width text panel. Used only to keep the scroll speed constant.
+  // Mirrors the CSS banner widths, so the continuous strip moves at a steady speed.
   function adSlideWidth(event) {
     const mobile = window.innerWidth <= 640;
     const clamp = (min, value, max) => Math.min(max, Math.max(min, value));
@@ -886,6 +947,11 @@
     const visualCap = mobile ? window.innerWidth * 0.46 : clamp(200, window.innerWidth * 0.36, 480);
     const contentWidth = mobile ? 168 : clamp(210, window.innerWidth * 0.21, 300);
     return Math.min((stageHeight - 18) * adRatio(event), visualCap) + contentWidth + 2 + 10;
+  }
+
+  // The blurred copy of the picture that fills any space around it.
+  function setAdBackdrop(element, url) {
+    if (url) element.style.setProperty('--ad-backdrop', `url(${JSON.stringify(String(url))})`);
   }
 
   function createAdSlide(event, index) {
@@ -906,9 +972,8 @@
     slide.setAttribute('aria-roledescription', 'slide');
     slide.setAttribute('aria-label', `${index + 1} of ${adEvents.length}: ${event.title}`);
 
-    // Every banner's picture column takes the picture's own shape (capped in CSS), so images and
-    // videos are shown whole, never cropped or stretched. Unknown shapes (organizers' posters,
-    // partner videos) start from a typical shape and are corrected once the file loads.
+    // Picture columns follow their source shape; posters remain whole while videos fill the frame.
+    // Unknown shapes start from a typical ratio and are corrected once the file loads.
     slide.style.setProperty('--ratio', String(adRatio(event)));
     if (!event.isMediaAd && !event.mediaRatio) slide.dataset.ratioGuess = 'true';
 
@@ -963,8 +1028,20 @@
       return slide;
     }
 
-    const visual = document.createElement('div');
+    const isTicketPromotion = !event.isPlatformPromo
+      && !event.isSponsoredVideoPromo
+      && !event.isPartnershipPromo
+      && Array.isArray(event.tickets)
+      && event.tickets.length > 0;
+    const visual = document.createElement(isTicketPromotion ? 'button' : 'div');
     visual.className = 'ad-visual';
+    if (isTicketPromotion) {
+      visual.type = 'button';
+      visual.classList.add('ad-event-ticket-open');
+      visual.dataset.getTickets = '';
+      visual.dataset.eventId = event.id;
+      visual.setAttribute('aria-label', `Get tickets for ${event.title}`);
+    }
     const adPoster = event.adPoster || event.poster || 'images/events/valor-event-default.jpg';
     setAdBackdrop(visual, adPoster);
 
@@ -1192,16 +1269,14 @@
 
   function renderAdSlides() {
     if (!adSlides || !adStage) return;
-    // Same speed as measuring scrollWidth, but computed from the CSS banner widths, read before
-    // the DOM changes so it forces no layout.
-    const billboardWidth = adEvents.reduce((total, event) => total + adSlideWidth(event), 0);
     if (adObserver) adObserver.disconnect();
     adSlides.replaceChildren();
+    const billboardWidth = adEvents.reduce((total, event) => total + adSlideWidth(event), 0);
     const group = document.createElement('div');
     group.className = 'ad-billboard-group';
     group.setAttribute('role', 'list');
     group.setAttribute('aria-label', 'Valor Africa promotions, partners and promoted events');
-    adEvents.forEach((event, index) => {
+    randomizePremiumPlacements(adEvents).forEach((event, index) => {
       const slide = createAdSlide(event, index);
       slide.setAttribute('role', 'listitem');
       group.appendChild(slide);
@@ -1267,7 +1342,7 @@
     });
     reducedMotionQuery.addEventListener('change', (event) => setBillboardMotion(event.matches));
 
-    // Fits a banner whose picture shape was a guess to the real file once it loads. Load events do
+    // Fit a banner whose picture shape was a guess to the real file once it loads. Load events do
     // not bubble, so this listens in the capture phase; it covers the looping duplicates too.
     const fitAdVisual = (event) => {
       const media = event.target;
@@ -1280,8 +1355,7 @@
     adSlides.addEventListener('load', fitAdVisual, true);
     adSlides.addEventListener('loadedmetadata', fitAdVisual, true);
 
-    // Full-size viewer for the poster and video ads. Clicks are delegated, so the billboard's
-    // looping duplicate tiles open it too.
+    // Full-size viewer for the poster and video ads. Clicks are delegated, so cloned slides open it too.
     let mediaDialog = null;
     let mediaDialogIndex = 0;
     let pausedBeforeDialog = false;
@@ -2232,12 +2306,13 @@
     ticketForm.elements.quantity.addEventListener('input', updateTicketPaymentMethod);
   }
   let activeEvent = null;
-  function openTicketDialog(eventId, draft = null) {
+  function openTicketDialog(eventId, draft = null, fallbackEvent = null) {
     if (!ticketDialog || !ticketSelect || !ticketForm) {
       console.error('Ticket dialog is not available on this page.');
       return;
     }
-    activeEvent = events.find((item) => item.id === eventId);
+    activeEvent = events.find((item) => item.id === eventId)
+      || (fallbackEvent?.id === eventId ? fallbackEvent : null);
     if (!activeEvent) return;
     window.valorTrack?.('checkout_start', { eventId: activeEvent.id });
     document.getElementById('ticketEventName').textContent = `${activeEvent.title} · ${locationLine(activeEvent)}`;
@@ -2287,7 +2362,8 @@
     if (!button) return;
     event.preventDefault();
     const eventId = button.dataset.eventId || button.dataset.buyEvent;
-    openTicketDialog(eventId);
+    const billboardEvent = adEvents.find((item) => item.id === eventId && Array.isArray(item.tickets));
+    openTicketDialog(eventId, null, billboardEvent);
   });
 
   if (ticketForm) {

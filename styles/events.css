@@ -483,16 +483,17 @@ img { display: block; max-width: 100%; }
 .ad-stage.is-sponsored-video-stage { height: var(--ad-h); aspect-ratio: auto; }
 .ad-slides { position: absolute; inset: 0 auto 0 0; display: flex; width: max-content; height: 100%; animation: ad-billboard-scroll var(--ad-billboard-duration, 42s) linear infinite; will-change: transform; }
 .ad-billboard-group { display: flex; width: max-content; height: 100%; flex: 0 0 auto; gap: 10px; padding: 8px; }
-/* Each banner is as wide as its picture at the banner height (up to --visual-cap) plus the text
-   panel, so every image and video is shown whole: never cropped, stretched or darkened. */
+/* Each banner uses the poster or video's shape, with the text panel beside it. */
 .ad-slide { --visual-cap: clamp(200px, 36vw, 480px); --content-w: clamp(210px, 21vw, 300px); --visual-w: min(calc((var(--ad-h) - 18px) * var(--ratio, 1.9)), var(--visual-cap)); position: relative; display: grid; grid-template-columns: var(--visual-w) var(--content-w); isolation: isolate; flex: 0 0 auto; width: auto; height: 100%; overflow: hidden; border: 1px solid rgba(255,255,255,.2); border-radius: 12px; background: #111827; }
 .ad-visual { position: relative; z-index: 0; grid-column: 1; min-width: 0; height: 100%; overflow: hidden; background: #0b1220; }
-/* A soft, blurred copy of the picture fills any space around it (wide pictures in a capped column). */
+/* A soft, blurred copy of the picture fills space around contained media. */
 .ad-visual::before { position: absolute; z-index: 0; inset: -18px; content: ""; background: var(--ad-backdrop, none) center / cover no-repeat; filter: blur(16px) brightness(.55) saturate(1.15); }
 .ad-visual > img, .ad-visual > video { position: relative; z-index: 1; }
 .is-paid-event-promo .ad-category { color: #ffe49a; }
-.ad-poster, .ad-video { width: 100%; height: 100%; object-fit: contain; object-position: center; }
-.ad-video { display: block; }
+.ad-poster, .ad-video { width: 100%; height: 100%; object-position: center; }
+.ad-poster { object-fit: contain; }
+.ad-video { display: block; object-fit: cover; }
+.is-media-video .ad-poster { object-fit: cover; }
 .is-sponsored-video-promo .ad-visual { background: #10131b; }
 .ad-motion { position: absolute; z-index: 1; inset: -40%; pointer-events: none; background: linear-gradient(113deg, transparent 42%, rgba(255,255,255,.13) 48%, transparent 53%); animation: ad-light-sweep 9s ease-in-out infinite; }
 .ad-content { position: relative; z-index: 2; display: flex; grid-column: 2; min-width: 0; height: 100%; flex-direction: column; align-items: flex-start; justify-content: center; overflow: hidden; padding: 14px clamp(13px, 1.6vw, 22px); background: linear-gradient(145deg, #073b32, #0b6751); }
@@ -529,6 +530,8 @@ img { display: block; max-width: 100%; }
    opens the ad full size. */
 button.ad-visual { display: block; width: 100%; padding: 0; border: 0; border-radius: 0; color: #fff; background-color: #0b1220; font: inherit; text-align: inherit; cursor: zoom-in; }
 .is-media-video button.ad-visual { cursor: pointer; }
+button.ad-event-ticket-open { cursor: pointer; }
+button.ad-event-ticket-open:active { filter: brightness(.9); }
 button.ad-visual:focus-visible { outline: 3px solid var(--yellow); outline-offset: -3px; }
 .ad-media-hint { position: absolute; z-index: 2; bottom: 8px; left: 50%; padding: 4px 10px; transform: translate(-50%, 6px); border-radius: 999px; opacity: 0; color: #fff; background: rgba(10,18,31,.74); font-size: 10px; font-weight: 800; letter-spacing: .04em; pointer-events: none; backdrop-filter: blur(6px); transition: opacity .2s ease, transform .2s ease; }
 button.ad-visual:hover .ad-media-hint, button.ad-visual:focus-visible .ad-media-hint { opacity: 1; transform: translate(-50%, 0); }
@@ -673,9 +676,8 @@ html.ad-lightbox-open { overflow: hidden; }
 .sponsored-ticket-heading strong { font: 800 16px Manrope, sans-serif; }
 .sponsored-ticket-heading a { color: var(--green-dark); font-size: 11px; font-weight: 800; }
 .sponsored-ticket-window { overflow: hidden; }
-.sponsored-ticket-track { display: flex; width: max-content; gap: 10px; padding: 10px; animation: sponsored-ticker 24s linear infinite; }
-.sponsored-ticket-track.is-paused { animation-play-state: paused; }
-.sponsored-ticket-card { position: relative; display: grid; width: 390px; height: 148px; grid-template-columns: 42% 58%; align-items: stretch; overflow: hidden; border-radius: 11px; color: #fff; background: #0b6650; text-decoration: none; isolation: isolate; }
+.sponsored-ticket-track { display: flex; width: 100%; gap: 10px; padding: 10px; box-sizing: border-box; transition: transform 750ms cubic-bezier(.22,.75,.22,1); will-change: transform; }
+.sponsored-ticket-card { position: relative; display: grid; flex: 0 0 calc((100% - 10px) / 2); width: calc((100% - 10px) / 2); height: 148px; grid-template-columns: 42% 58%; align-items: stretch; overflow: hidden; border-radius: 11px; color: #fff; background: #0b6650; text-decoration: none; isolation: isolate; box-sizing: border-box; }
 .sponsored-ticket-card > img, .sponsored-ticket-card > picture { width: 100%; height: 100%; }
 .sponsored-ticket-card > img, .sponsored-ticket-card > picture > img { width: 100%; height: 100%; object-fit: cover; }
 .sponsored-ticket-card::after { position: absolute; inset: 0 58% 0 42%; content: ""; background: linear-gradient(90deg, transparent, rgba(8,54,43,.45)); }
@@ -691,7 +693,6 @@ html.ad-lightbox-open { overflow: hidden; }
 .sponsored-ticket-card.sponsored-merch-card:hover .sponsored-ticket-button { background: #102c4c; }
 .sponsored-ticket-button { display: inline-flex; width: max-content; min-height: 31px; align-items: center; gap: 8px; margin-top: 3px; padding: 6px 9px; border-radius: 7px; color: var(--green-dark); background: #fff; font-size: 10px; font-weight: 800; }
 .sponsored-ticket-card:hover .sponsored-ticket-button { color: #fff; background: #133f33; }
-@keyframes sponsored-ticker { 0% { transform: translateX(0); } 100% { transform: translateX(calc(-50% - 5px)); } }
 .event-card { min-width: 0; overflow: hidden; border: 1px solid #e8edf1; border-radius: 13px; color: var(--ink); background: #fff; box-shadow: 0 6px 19px rgba(25, 45, 65, .08); transition: box-shadow .2s ease, transform .2s ease; }
 .event-card:hover { transform: translateY(-3px); box-shadow: 0 13px 28px rgba(25, 45, 65, .14); }
 .event-card[hidden] { display: none; }
@@ -1164,6 +1165,7 @@ html.ad-lightbox-open { overflow: hidden; }
   .ad-content h2 { margin-bottom: 4px; font-size: clamp(12px, 3.8vw, 16px); line-height: 1.08; -webkit-line-clamp: 2; }
   .ad-content:has(.ad-price) .ad-description { display: none; }
   .ad-description { margin-bottom: 5px; font-size: 9px; line-height: 1.25; -webkit-line-clamp: 2; }
+  .sponsored-ticket-card { flex: 0 0 100%; width: 100%; }
   .ad-price { margin: 0 0 5px; font-size: 9px; }
   .ad-ticket-cta { min-height: 29px; gap: 7px; padding-inline: 10px; font-size: 10px; }
   .sponsored-badge { padding: 4px 8px; font-size: 8px; letter-spacing: .04em; }
@@ -1259,7 +1261,7 @@ html.ad-lightbox-open { overflow: hidden; }
   .sponsored-ticket-heading { align-items: center; }
   .sponsored-ticket-heading strong { font-size: 14px; }
   .sponsored-ticket-heading a { max-width: 100px; text-align: right; }
-  .sponsored-ticket-card { width: calc(100vw - 52px); height: 136px; }
+  .sponsored-ticket-card { height: 136px; }
   .sponsored-ticket-card div { padding: 12px 10px 11px 13px; }
   .sponsored-ticket-card strong { font-size: 14px; }
   .shop-product-grid { grid-template-columns: 1fr; gap: 10px; }
