@@ -681,8 +681,7 @@
 
     track.addEventListener('transitionend', (event) => {
       if (!moving || event.target !== track || event.propertyName !== 'transform') return;
-      if (movingBackwards) track.lastElementChild.remove();
-      else track.append(track.firstElementChild);
+      if (!movingBackwards) track.append(track.firstElementChild);
       track.style.transition = 'none';
       track.style.transform = 'translateX(0)';
       void track.offsetWidth;
