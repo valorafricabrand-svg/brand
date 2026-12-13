@@ -365,6 +365,7 @@ img { display: block; max-width: 100%; }
 .event-detail-feedback .button { min-height: 40px; width: 100%; }
 .organizer-event-list { display: grid; gap: 14px; }
 .organizer-event-card { justify-items: start; margin-top: 0; text-align: left; }
+.organizer-event-showtimes { color: #355b4f; font-weight: 600; }
 .organizer-event-archived { opacity: .72; }
 .organizer-event-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
 .organizer-event-actions .button { width: auto; }
@@ -1090,7 +1091,13 @@ html.ad-lightbox-open { overflow: hidden; }
 .movie-setup-heading h2 { margin: 1px 0 5px; color: #15372e; font: 800 17px Manrope, sans-serif; }
 .movie-setup-heading p { margin: 0; color: #597469; font-size: 13px; line-height: 1.5; }
 .movie-setup label { display: block; margin: 0 0 6px; color: #33445b; font-size: 13px; font-weight: 700; }
-.movie-setup textarea { min-height: 104px; font: 500 14px/1.6 "DM Sans", sans-serif; }
+.movie-showtime-list { display: grid; gap: 10px; }
+.movie-showtime-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 12px; padding: 12px; border: 1px solid #dce9e4; border-radius: 12px; background: #fff; }
+.movie-showtime-row .form-field { min-width: 0; margin: 0; }
+.movie-showtime-time { min-width: 0; }
+.movie-showtime-remove { min-height: 46px; white-space: nowrap; }
+.movie-showtime-add { margin-top: 12px; }
+.movie-showtime-status:not(:empty) { color: #b42318; }
 .movie-runtime { max-width: 230px; margin-top: 15px; }
 .movie-runtime-input { position: relative; }
 .movie-runtime-input input { padding-right: 74px; }
@@ -1282,6 +1289,8 @@ html.ad-lightbox-open { overflow: hidden; }
   .poster-editor { padding: 10px; }
   .poster-editor-layout { grid-template-columns: minmax(0, 1fr); gap: 13px; }
   .poster-editor-preview canvas { width: min(100%, 400px); max-height: 520px; }
+  .movie-showtime-row { grid-template-columns: minmax(0, 1fr); }
+  .movie-showtime-remove { justify-self: end; }
   .form-grid-2 { grid-template-columns: 1fr; gap: 16px; }
   .ticket-types .form-grid-3 { grid-template-columns: 1fr; gap: 13px; }
   .form-actions { align-items: stretch; flex-direction: column; }

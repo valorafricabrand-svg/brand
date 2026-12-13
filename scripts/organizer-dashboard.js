@@ -258,6 +258,28 @@
         const metrics = document.createElement('p');
         metrics.textContent = `Tickets sold: ${event.ticketsSold} · Checked in: ${event.checkedIn} · Gross sales: KES ${Number(event.grossKes).toLocaleString('en-KE')}`;
         card.append(title, status, details, metrics);
+        const isMovieEvent = /movie|cinema|film/i.test(event.category || '');
+        const showtimes = isMovieEvent
+          ? (Array.isArray(event.tags) ? event.tags : [])
+            .map((tag) => typeof tag === 'string' ? tag.match(/^Showtime:\s*(.+)$/i)?.[1] : '')
+            .filter((value) => value && !Number.isNaN(Date.parse(value)))
+            .map((value) => new Date(value))
+            .sort((left, right) => left - right)
+          : [];
+        if (showtimes.length) {
+          const schedule = document.createElement('p');
+          schedule.className = 'organizer-event-showtimes';
+          const formatter = new Intl.DateTimeFormat('en-KE', {
+            weekday: 'short',
+            day: 'numeric',
+            month: 'short',
+            hour: 'numeric',
+            minute: '2-digit',
+            timeZone: event.timezone || 'Africa/Nairobi'
+          });
+          schedule.textContent = `Screenings (${event.timezone || 'Africa/Nairobi'}): ${showtimes.map((showtime) => formatter.format(showtime)).join(' · ')}`;
+          card.appendChild(schedule);
+        }
         if (Date.parse(event.endsAt) <= Date.now()) {
           const deliveryToggle = document.createElement('button');
           deliveryToggle.type = 'button';

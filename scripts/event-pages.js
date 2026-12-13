@@ -1263,7 +1263,11 @@
           .map((value) => new Date(value));
         if (!showtimes.length) showtimes.push(new Date(event.startsAt));
         form.elements.showtimeAt.replaceChildren(...showtimes.map((showtime) => new Option(
-          new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(showtime),
+          new Intl.DateTimeFormat('en-KE', {
+            dateStyle: 'medium',
+            timeStyle: 'short',
+            timeZone: event.timezone || 'Africa/Nairobi'
+          }).format(showtime),
           showtime.toISOString()
         )));
 

@@ -19,11 +19,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap"><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet"></noscript>
-  <link rel="stylesheet" href="styles/events.css?v=poster-editor-4">
+  <link rel="stylesheet" href="styles/events.css?v=movie-showtimes-1">
   <link rel="stylesheet" href="styles/privacy-consent.css?v=mobile-1">
   <link rel="preconnect" href="https://valor-events-api-odp2.onrender.com">
   <script src="scripts/events-api.js?v=account-persistence-2" defer></script>
-  <script src="scripts/events.js?v=poster-editor-4" defer></script>
+  <script src="scripts/events.js?v=movie-showtimes-1" defer></script>
   <script src="scripts/nav-toggle.js?v=1" defer></script>
   <script src="scripts/privacy-consent.js?v=mobile-1" defer></script>
   <script src="scripts/tickets-live.js?v=1" defer></script>
@@ -177,7 +177,7 @@
           </div>
           <div class="form-field">
             <label class="free-ticket-toggle" for="freeRegularTicket">
-              <input id="freeRegularTicket" type="checkbox" checked aria-controls="regularTicketPriceField">
+              <input id="freeRegularTicket" type="checkbox" aria-controls="regularTicketPriceField">
               Regular ticket is free
             </label>
             <p class="free-ticket-price-display" id="freeTicketPriceDisplay" aria-live="polite">Free</p>
@@ -198,12 +198,13 @@
             <span class="movie-setup-icon" aria-hidden="true">▶</span>
             <div>
               <h2 id="movieListingHeading">Set up your screenings</h2>
-              <p>One showtime per line. We’ll use the first and last screenings to set your listing dates.</p>
+              <p>Add each screening separately. The first and last screenings set your listing dates.</p>
             </div>
           </div>
-          <label for="movieShowtimes">Showtimes</label>
-          <textarea id="movieShowtimes" name="movieShowtimes" rows="4" maxlength="400" placeholder="2026-11-06T18:30&#10;2026-11-06T21:00" aria-describedby="movieShowtimesHint"></textarea>
-          <p class="field-hint" id="movieShowtimesHint">Use your local time in YYYY-MM-DDTHH:mm format, with up to 8 screenings. Movie tickets include seat selection (maximum 64 seats per screening).</p>
+          <div id="movieShowtimesList" class="movie-showtime-list"></div>
+          <button type="button" class="button secondary movie-showtime-add" id="addMovieShowtime">+ Add another screening</button>
+          <p class="field-hint" id="movieShowtimesHint">Choose each screening date and time in the selected event timezone (<strong id="movieShowtimesTimezone">Africa/Nairobi</strong>). Add up to 8 screenings. Movie tickets include seat selection (maximum 64 seats per screening).</p>
+          <p class="field-hint movie-showtime-status" id="movieShowtimesStatus" role="status" aria-live="polite"></p>
           <div class="movie-runtime">
             <label for="movieRuntime">Movie runtime</label>
             <div class="movie-runtime-input"><input id="movieRuntime" name="movieRuntime" type="number" min="15" max="600" step="1" value="120"><span>minutes</span></div>

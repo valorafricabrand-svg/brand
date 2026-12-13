@@ -2571,8 +2571,12 @@
     const startsInput = document.getElementById('eventStarts');
     const endsInput = document.getElementById('eventEnds');
     const categoryInput = document.getElementById('eventCategory');
+    const eventTimezoneInput = document.getElementById('eventTimezone');
     const movieListingFields = document.getElementById('movieListingFields');
-    const movieShowtimesInput = document.getElementById('movieShowtimes');
+    const movieShowtimesList = document.getElementById('movieShowtimesList');
+    const addMovieShowtimeButton = document.getElementById('addMovieShowtime');
+    const movieShowtimesTimezone = document.getElementById('movieShowtimesTimezone');
+    const movieShowtimesStatus = document.getElementById('movieShowtimesStatus');
     const movieRuntimeInput = document.getElementById('movieRuntime');
     const eventStartField = startsInput.closest('.form-field');
     const eventEndField = endsInput.closest('.form-field');
@@ -2887,10 +2891,46 @@
     });
     posterCanvas.addEventListener('pointercancel', () => { posterDragStart = null; });
 
-    function localDateTime(value) {
-      const date = new Date(value);
+    function dateTimePartsInTimezone(date, timezone) {
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: timezone,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23'
+      }).formatToParts(date);
+      return Object.fromEntries(parts
+        .filter((part) => ['year', 'month', 'day', 'hour', 'minute'].includes(part.type))
+        .map((part) => [part.type, Number(part.value)]));
+    }
+
+    function localDateTime(value, timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC') {
+      const parts = dateTimePartsInTimezone(new Date(value), timezone);
       const pad = (part) => String(part).padStart(2, '0');
-      return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+      return `${parts.year}-${pad(parts.month)}-${pad(parts.day)}T${pad(parts.hour)}:${pad(parts.minute)}`;
+    }
+
+    function dateTimeInTimezone(value, timezone) {
+      const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(value);
+      if (!match) return new Date(NaN);
+      const [year, month, day, hour, minute] = match.slice(1).map(Number);
+      const wallTime = Date.UTC(year, month - 1, day, hour, minute);
+      const normalized = new Date(wallTime);
+      if (normalized.getUTCFullYear() !== year || normalized.getUTCMonth() !== month - 1
+        || normalized.getUTCDate() !== day || normalized.getUTCHours() !== hour
+        || normalized.getUTCMinutes() !== minute) return new Date(NaN);
+
+      let timestamp = wallTime;
+      for (let attempt = 0; attempt < 4; attempt += 1) {
+        const parts = dateTimePartsInTimezone(new Date(timestamp), timezone);
+        const representedWallTime = Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute);
+        const adjustment = wallTime - representedWallTime;
+        if (adjustment === 0) return new Date(timestamp);
+        timestamp += adjustment;
+      }
+      return new Date(NaN);
     }
 
     function isMovieListing() {
@@ -2922,39 +2962,113 @@
       if (!freeRegularTicketToggle.checked) lastPaidTicketPrice = regularTicketPriceInput.value;
     });
 
+    let movieShowtimeInputId = 0;
+
+    function movieShowtimeInputs() {
+      return Array.from(movieShowtimesList.querySelectorAll('input[type="datetime-local"]'));
+    }
+
+    function updateMovieShowtimeControls() {
+      const rows = Array.from(movieShowtimesList.children);
+      rows.forEach((row, index) => {
+        const input = row.querySelector('input');
+        const label = row.querySelector('label');
+        const remove = row.querySelector('button');
+        label.textContent = `Screening ${index + 1}`;
+        remove.disabled = rows.length === 1;
+        remove.setAttribute('aria-label', `Remove screening ${index + 1}`);
+      });
+      addMovieShowtimeButton.disabled = rows.length >= 8;
+    }
+
+    function addMovieShowtimeRow(value = '') {
+      const row = document.createElement('div');
+      row.className = 'movie-showtime-row';
+      const field = document.createElement('div');
+      field.className = 'form-field';
+      const label = document.createElement('label');
+      const input = document.createElement('input');
+      input.type = 'datetime-local';
+      input.id = `movieShowtime-${++movieShowtimeInputId}`;
+      input.className = 'movie-showtime-time';
+      input.required = true;
+      input.value = value;
+      input.setAttribute('aria-describedby', 'movieShowtimesHint');
+      label.htmlFor = input.id;
+      input.addEventListener('input', updateMovieListingFields);
+      input.addEventListener('change', updateMovieListingFields);
+      field.append(label, input);
+
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'button secondary movie-showtime-remove';
+      remove.textContent = 'Remove';
+      remove.addEventListener('click', () => {
+        if (movieShowtimeInputs().length <= 1) return;
+        row.remove();
+        updateMovieShowtimeControls();
+        updateMovieListingFields();
+      });
+      row.append(field, remove);
+      movieShowtimesList.appendChild(row);
+      updateMovieShowtimeControls();
+    }
+
+    function setMovieShowtimeRows(values) {
+      movieShowtimesList.replaceChildren();
+      const showtimes = Array.isArray(values) && values.length ? values : [''];
+      showtimes.forEach((value) => addMovieShowtimeRow(typeof value === 'string' ? value : ''));
+      updateMovieShowtimeControls();
+    }
+
     function parsedMovieShowtimes() {
-      return movieShowtimesInput.value.split(/\r?\n/)
-        .map((value) => value.trim())
-        .filter(Boolean)
-        .map((value) => ({ value, date: new Date(value) }));
+      return movieShowtimeInputs().map((input) => ({
+        input,
+        value: input.value.trim(),
+        date: dateTimeInTimezone(input.value, eventTimezoneInput.value)
+      }));
     }
 
     function updateMovieListingFields() {
       const isMovie = isMovieListing();
+      movieShowtimesTimezone.textContent = eventTimezoneInput.selectedOptions[0]?.textContent || eventTimezoneInput.value;
       movieListingFields.hidden = !isMovie;
       eventStartField.hidden = isMovie;
       eventEndField.hidden = isMovie;
       startsInput.required = !isMovie;
       endsInput.required = !isMovie;
-      movieShowtimesInput.required = isMovie;
+      movieShowtimeInputs().forEach((input) => { input.required = isMovie; });
       if (!isMovie) return;
 
-      if (!movieShowtimesInput.value.trim() && startsInput.value) {
-        movieShowtimesInput.value = startsInput.value;
-      }
-      const showtimes = parsedMovieShowtimes()
-        .filter(({ date }) => Number.isFinite(date.getTime()))
+      if (!movieShowtimeInputs().length) addMovieShowtimeRow(startsInput.value);
+      const entries = parsedMovieShowtimes();
+      movieShowtimesStatus.textContent = '';
+      if (entries.some(({ value, date }) => !value || !Number.isFinite(date.getTime()))) return;
+      const showtimes = entries
         .sort((left, right) => left.date - right.date);
       if (!showtimes.length) return;
 
       const runtime = Number(movieRuntimeInput.value);
       if (!Number.isSafeInteger(runtime) || runtime < 15 || runtime > 600) return;
-      startsInput.value = localDateTime(showtimes[0].date);
-      endsInput.value = localDateTime(new Date(showtimes[showtimes.length - 1].date.getTime() + runtime * 60000));
+      startsInput.value = localDateTime(showtimes[0].date, eventTimezoneInput.value);
+      endsInput.value = localDateTime(new Date(showtimes[showtimes.length - 1].date.getTime() + runtime * 60000), eventTimezoneInput.value);
     }
 
-    categoryInput.addEventListener('change', updateMovieListingFields);
-    movieShowtimesInput.addEventListener('input', updateMovieListingFields);
+    addMovieShowtimeButton.addEventListener('click', () => {
+      if (movieShowtimeInputs().length >= 8) return;
+      addMovieShowtimeRow();
+      updateMovieListingFields();
+      const inputs = movieShowtimeInputs();
+      inputs[inputs.length - 1]?.focus();
+    });
+    categoryInput.addEventListener('change', () => {
+      const showtimes = movieShowtimeInputs();
+      if (isMovieListing() && showtimes.length === 1 && !showtimes[0].value && startsInput.value) {
+        showtimes[0].value = startsInput.value;
+      }
+      updateMovieListingFields();
+    });
+    eventTimezoneInput.addEventListener('change', updateMovieListingFields);
     movieRuntimeInput.addEventListener('input', updateMovieListingFields);
     updateMovieListingFields();
 
@@ -2973,9 +3087,13 @@
         });
         const event = result.events.find((entry) => entry.id === editingEventId && !entry.archived);
         if (!event) throw new Error('This event is unavailable or was removed from your account.');
-        const eventShowtimes = event.tags
+        const eventTags = Array.isArray(event.tags) ? event.tags : [];
+        const eventShowtimes = eventTags
           .map((tag) => typeof tag === 'string' ? tag.match(/^Showtime:\s*(.+)$/i)?.[1] : '')
           .filter((value) => value && !Number.isNaN(Date.parse(value)));
+        const movieShowtimes = eventShowtimes.length
+          ? eventShowtimes.map((value) => localDateTime(value, event.timezone))
+          : (/movie|cinema|film/i.test(event.category) ? [localDateTime(event.startsAt, event.timezone)] : []);
         const lastShowtime = eventShowtimes.length
           ? Math.max(...eventShowtimes.map((value) => Date.parse(value)))
           : null;
@@ -2988,24 +3106,20 @@
           eventCategory: event.category,
           eventFormat: event.format,
           eventTimezone: event.timezone,
-          eventStarts: localDateTime(event.startsAt),
-          eventEnds: localDateTime(event.endsAt),
+          eventStarts: localDateTime(event.startsAt, event.timezone),
+          eventEnds: localDateTime(event.endsAt, event.timezone),
           venueName: event.venueName,
           meetingUrl: event.meetingUrl,
           eventCity: event.city,
           eventCapacity: event.capacity == null ? '' : String(event.capacity),
           ticketPrice: String(event.regularPrice),
           earlyBirdPrice: event.earlyBirdPrice == null ? '' : String(event.earlyBirdPrice),
-          earlyBirdEnds: event.earlyBirdEnds ? localDateTime(event.earlyBirdEnds) : '',
+          earlyBirdEnds: event.earlyBirdEnds ? localDateTime(event.earlyBirdEnds, event.timezone) : '',
           vipPrice: event.vipPrice == null ? '' : String(event.vipPrice),
           eventSlug: event.slug,
-          campaignTags: event.tags
+          campaignTags: eventTags
             .filter((tag) => !/^Showtime:\s*/i.test(tag))
             .join(', '),
-          movieShowtimes: event.tags
-            .filter((tag) => typeof tag === 'string' && /^Showtime:\s*/i.test(tag))
-            .map((tag) => localDateTime(tag.replace(/^Showtime:\s*/i, '')))
-            .join('\n') || (/movie|cinema|film/i.test(event.category) ? localDateTime(event.startsAt) : ''),
           movieRuntime: String(Number.isSafeInteger(savedRuntime) && savedRuntime >= 15 && savedRuntime <= 600 ? savedRuntime : 120),
           eventPerformers: (event.performers || []).join(', '),
           organizerName: event.organizerName,
@@ -3016,6 +3130,8 @@
           const input = document.getElementById(id);
           if (input) input.value = value || '';
         });
+        setMovieShowtimeRows(movieShowtimes);
+        updateMovieListingFields();
         setExtraTicketTypes(event.ticketTypes || []);
         freeRegularTicketToggle.checked = Number(event.regularPrice) === 0;
         lastPaidTicketPrice = freeRegularTicketToggle.checked ? '' : String(event.regularPrice);
@@ -3165,6 +3281,8 @@
       const draft = Object.fromEntries(data.entries());
       draft.id = editingId || (window.crypto && crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`);
       draft.imageNames = Array.from(imageInput.files || []).map((file) => file.name);
+      draft.movieShowtimes = movieShowtimeInputs().map((input) => input.value).filter(Boolean);
+      draft.freeRegularTicket = freeRegularTicketToggle.checked;
       try {
         const drafts = readDrafts();
         const currentIndex = drafts.findIndex((item) => item.id === draft.id);
@@ -3188,25 +3306,40 @@
       if (!hostForm.reportValidity()) return;
       const button = event.currentTarget;
       const data = new FormData(hostForm);
-      const startsAt = new Date(data.get('eventStarts'));
-      const endsAt = new Date(data.get('eventEnds'));
+      const startsAt = dateTimeInTimezone(String(data.get('eventStarts') || ''), eventTimezoneInput.value);
+      const endsAt = dateTimeInTimezone(String(data.get('eventEnds') || ''), eventTimezoneInput.value);
       let movieShowtimes = [];
       if (isMovieListing()) {
         movieShowtimes = parsedMovieShowtimes();
-        if (!movieShowtimes.length || movieShowtimes.length > 8
-          || movieShowtimes.some(({ date }) => !Number.isFinite(date.getTime()))) {
-          feedback.textContent = 'Add between 1 and 8 valid movie showtimes, one per line.';
+        const invalidMovieShowtime = movieShowtimes.find(({ value, date }) => !value || !Number.isFinite(date.getTime()));
+        if (!movieShowtimes.length || movieShowtimes.length > 8 || invalidMovieShowtime) {
+          const tooManyShowtimes = movieShowtimes.length > 8;
+          movieShowtimesStatus.textContent = tooManyShowtimes
+            ? 'A movie listing can have no more than 8 screenings.'
+            : 'Choose a valid date and time for each screening in the selected event timezone.';
+          feedback.textContent = tooManyShowtimes
+            ? 'Remove screenings until no more than 8 remain.'
+            : 'Choose a valid date and time for each screening.';
           feedback.classList.add('error');
-          movieShowtimesInput.focus();
+          (invalidMovieShowtime || movieShowtimes[8] || movieShowtimes[0])?.input.focus();
           return;
         }
         movieShowtimes.sort((left, right) => left.date - right.date);
-        if (new Set(movieShowtimes.map(({ date }) => date.getTime())).size !== movieShowtimes.length) {
-          feedback.textContent = 'Each movie showtime must be unique.';
+        const seenMovieShowtimes = new Set();
+        const duplicateMovieShowtime = movieShowtimes.find(({ date }) => {
+          const timestamp = date.getTime();
+          if (seenMovieShowtimes.has(timestamp)) return true;
+          seenMovieShowtimes.add(timestamp);
+          return false;
+        });
+        if (duplicateMovieShowtime) {
+          movieShowtimesStatus.textContent = 'Each screening needs a different date and time.';
+          feedback.textContent = 'Each movie screening needs a different date and time.';
           feedback.classList.add('error');
-          movieShowtimesInput.focus();
+          duplicateMovieShowtime.input.focus();
           return;
         }
+        movieShowtimesStatus.textContent = '';
         const runtime = Number(data.get('movieRuntime'));
         if (!Number.isSafeInteger(runtime) || runtime < 15 || runtime > 600) {
           feedback.textContent = 'Enter a movie runtime between 15 and 600 minutes.';
@@ -3223,10 +3356,12 @@
         }
         startsAt.setTime(movieShowtimes[0].date.getTime());
         endsAt.setTime(movieShowtimes[movieShowtimes.length - 1].date.getTime() + runtime * 60000);
-        startsInput.value = localDateTime(startsAt);
-        endsInput.value = localDateTime(endsAt);
+        startsInput.value = localDateTime(startsAt, eventTimezoneInput.value);
+        endsInput.value = localDateTime(endsAt, eventTimezoneInput.value);
       }
-      const earlyBirdEnds = data.get('earlyBirdEnds') ? new Date(data.get('earlyBirdEnds')) : null;
+      const earlyBirdEnds = data.get('earlyBirdEnds')
+        ? dateTimeInTimezone(String(data.get('earlyBirdEnds')), eventTimezoneInput.value)
+        : null;
       if (!Number.isFinite(startsAt.getTime()) || !Number.isFinite(endsAt.getTime()) || endsAt <= startsAt) {
         feedback.textContent = 'Choose a valid end time after the event start.';
         feedback.classList.add('error');
@@ -3364,11 +3499,18 @@
           const draft = drafts.find((item) => item.id === editButton.dataset.editDraft);
           if (!draft) return;
           Object.entries(draft).forEach(([name, value]) => {
+            if (name === 'movieShowtimes' || name === 'freeRegularTicket') return;
             const field = hostForm.elements.namedItem(name);
             if (field && typeof value === 'string') field.value = value;
           });
+          const draftShowtimes = Array.isArray(draft.movieShowtimes)
+            ? draft.movieShowtimes
+            : typeof draft.movieShowtimes === 'string' ? draft.movieShowtimes.split(/\r?\n/) : [];
+          setMovieShowtimeRows(draftShowtimes);
           restoreExtraTicketTypesFromField();
-          freeRegularTicketToggle.checked = Number(regularTicketPriceInput.value) === 0;
+          freeRegularTicketToggle.checked = typeof draft.freeRegularTicket === 'boolean'
+            ? draft.freeRegularTicket
+            : Number(regularTicketPriceInput.value) === 0;
           lastPaidTicketPrice = freeRegularTicketToggle.checked ? '' : regularTicketPriceInput.value;
           updateRegularTicketPriceMode();
           updateMovieListingFields();
@@ -3399,6 +3541,7 @@
       window.setTimeout(() => {
         resetPosterEditor();
         lastPaidTicketPrice = '';
+        setMovieShowtimeRows([]);
         updateRegularTicketPriceMode();
         updateMovieListingFields();
       }, 0);
