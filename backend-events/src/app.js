@@ -4376,6 +4376,9 @@ function createApp(options = {}) {
         return res.status(409).json({ error: 'This event has an active or pending promotion. Contact Valor Africa support before changing event details.' });
       }
       if (req.file && !validImage(req.file.buffer)) return res.status(400).json({ error: 'The uploaded file is not a supported image.' });
+      if (!req.file && !existing.poster_url) {
+        return res.status(400).json({ error: 'An event poster is required to publish this event.' });
+      }
       const input = {
         title: req.body.title,
         description: req.body.description,
@@ -4513,6 +4516,7 @@ function createApp(options = {}) {
       const invalid = validateEvent(input);
       if (invalid) return res.status(400).json({ error: invalid });
       if (req.file && !validImage(req.file.buffer)) return res.status(400).json({ error: 'The uploaded file is not a supported image.' });
+      if (!req.file) return res.status(400).json({ error: 'An event poster is required to publish this event.' });
 
       const id = crypto.randomUUID();
       const slug = input.slug ? input.slug.trim() : slugify(input.title);

@@ -2323,3 +2323,63 @@ a.tickets-live-item:hover, a.tickets-live-item:focus-visible { color: #fff; }
   .tickets-live-group[aria-hidden="true"] { display: none; }
   .tickets-live-item.is-live::before { animation: none; }
 }
+
+/* ---------- Compact, accessible phone layout ---------- */
+@media (max-width: 640px) {
+  html { scroll-padding-top: 72px; }
+  body { overflow-x: clip; }
+  .wrap { width: min(calc(100% - 32px), 1240px); }
+
+  .nav { min-height: 60px; flex-wrap: nowrap; gap: 12px; }
+  .brand { min-width: 0; }
+  .brand .brand-mark { width: clamp(150px, 55vw, 180px); height: 44px; }
+  .menu-toggle { flex: 0 0 42px; margin-left: auto; }
+
+  .service-page { min-height: 0; padding-block: 24px 48px; }
+  .service-card, .service-form { padding: 16px; border-radius: 14px; }
+  .page-intro { padding: 24px 0 16px; }
+  .page-intro h1, .seo-landing h1, .seo-event h1,
+  .host-page-heading h1, .artist-profile-copy h1 {
+    font-size: clamp(28px, 8vw, 38px);
+    line-height: 1.08;
+  }
+  .about-hero { padding: 44px 0 48px; }
+  .about-hero h1, .gifts-hero h1 { font-size: clamp(34px, 10vw, 50px); }
+  .partners-hero { padding-block: 42px 32px; }
+  .partners-hero h1 { font-size: clamp(30px, 8vw, 40px); }
+  .seo-landing { padding: 18px 0 34px; }
+  .seo-landing h2 { margin: 24px 0 10px; }
+
+  .host-page { padding: 18px 0 42px; }
+  .host-page-heading { margin-bottom: 18px; }
+  .host-page-heading h1 { margin: 7px 0; }
+  .host-page-heading > p:not(.eyebrow) { margin: 9px 0; line-height: 1.5; }
+  .host-page-heading > p.organizer-fee-disclosure { margin: 12px 0; padding: 11px 12px; }
+  .host-form { padding: 16px; border-radius: 14px; }
+  .form-field + .form-field { margin-top: 12px; }
+  .form-grid-2 { gap: 12px; margin-top: 14px; }
+  .form-section { margin-top: 16px; padding-top: 16px; }
+  .movie-setup, .ticket-types { margin-top: 14px; padding: 14px; }
+  .movie-setup-heading { gap: 10px; margin-bottom: 12px; }
+  .ticket-types > p { margin: 8px 0; }
+  .ticket-types .form-grid-3 { gap: 10px; margin-top: 12px; }
+  .form-actions { gap: 10px; margin-top: 16px; }
+
+  .artist-profile-page, .artist-bookings-page { padding-top: 18px; padding-bottom: 36px; }
+  .artist-profile-services > h2, .artist-booking-form-card h2 { font-size: 24px; }
+  .shop-section-heading { min-width: 0; flex-wrap: wrap; }
+  .shop-section-heading > * { min-width: 0; }
+  .shop-section-heading .shop-wallet-link { max-width: 100%; overflow-wrap: anywhere; }
+  .site-footer { margin-top: 32px; padding-top: 28px; }
+  .event-page .event-detail-layout { gap: 14px; }
+  .event-detail-head { gap: 10px; }
+  .event-page .event-ticket-box #eventTicketForm { gap: 12px; }
+  .event-ticket-box { padding: 14px; }
+
+  .host-page, .service-page, .artist-profile-page, .seo-landing,
+  .seo-event, .event-page, .host-form, .service-form { min-width: 0; }
+}
+
+@media (max-width: 400px) {
+  .shop-hero-wrap.is-home .shop-hero-top .shop-wallet-link { display: none; }
+}

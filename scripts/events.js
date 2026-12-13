@@ -3139,6 +3139,7 @@
         updateMovieListingFields();
         slugWasEdited = true;
         if (event.poster) {
+          imageInput.required = false;
           existingPoster.hidden = false;
           existingPoster.textContent = 'Current poster will be kept unless you choose a replacement. ';
           const link = document.createElement('a');

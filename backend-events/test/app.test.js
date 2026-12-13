@@ -327,11 +327,14 @@ function createTestWallet(auth, balanceKes = 0) {
   return { walletId, accountId: account.accountId };
 }
 
+const testEventPoster = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+
 function submitEvent(
   title = 'Test Live Festival',
   auth = createTestAccountAuth(`event-submitter-${crypto.randomUUID()}@example.com`),
   category = 'Festivals',
-  tags = 'music, culture'
+  tags = 'music, culture',
+  includePoster = true
 ) {
   const future = Date.now() + 7 * 86400000;
   const starts = new Date(future).toISOString();
@@ -356,6 +359,9 @@ function submitEvent(
     .field('organizerName', 'Event Organizer')
     .field('organizerEmail', 'organizer@example.com')
     .field('organizerPhone', '0712345678');
+  if (includePoster) {
+    submission.attach('eventImage', testEventPoster, { filename: 'event-poster.png', contentType: 'image/png' });
+  }
   return auth ? submission.set(auth) : submission;
 }
 
@@ -670,11 +676,27 @@ test('homepage hero slides are public, ordered, editable, and admin protected', 
   assert.equal(replacedVideoGone.status, 404);
 });
 
+test('new event submissions require a poster', async () => {
+  const response = await submitEvent('Poster Required Test', undefined, undefined, undefined, false)
+    .set('X-Forwarded-For', '192.0.2.10');
+  assert.equal(response.status, 400);
+  assert.match(response.body.error, /event poster is required/i);
+});
+
 test('event posters require valid image signatures', async () => {
-  const response = await submitEvent('Poster Signature Test')
+  const response = await submitEvent('Poster Signature Test', undefined, undefined, undefined, false)
+    .set('X-Forwarded-For', '192.0.2.11')
     .attach('eventImage', Buffer.from('not a real image'), { filename: 'poster.png', contentType: 'image/png' });
   assert.equal(response.status, 400);
   assert.match(response.body.error, /not a supported image/i);
+});
+
+test('events without an existing poster require one when edited', async () => {
+  const owner = createTestAccountAuth(`posterless-editor-${crypto.randomUUID()}@example.com`);
+  const created = createStoredTestEvent('Posterless Event', owner);
+  const response = await request(app).patch(`/api/events/mine/${created.id}`).set(owner);
+  assert.equal(response.status, 400);
+  assert.match(response.body.error, /event poster is required/i);
 });
 
 test('ticket checkout is unavailable until PayHero is configured', async () => {
@@ -1476,6 +1498,8 @@ test('organizers can edit and archive their events but cannot manage another acc
   const owner = createTestAccountAuth(ownerEmail);
   const other = createTestAccountAuth('event-not-owner@example.com');
   const created = createStoredTestEvent('Editable Festival', owner);
+  const originalPoster = '/uploads/events/existing-event-poster.png';
+  db.prepare('UPDATE events SET poster_url=? WHERE id=?').run(originalPoster, created.id);
   const future = Date.now() + 14 * 86400000;
   const updated = await request(app).patch(`/api/events/mine/${created.id}`)
     .set(owner)
@@ -1505,6 +1529,9 @@ test('organizers can edit and archive their events but cannot manage another acc
   const updatedEvent = (await request(app).get('/api/events/by-slug/updated-festival')).body.event;
   assert.equal(updatedEvent.title, 'Updated Festival');
   assert.deepEqual(updatedEvent.performers, ['DJ Lisney', 'Sauti Sol'], 'performers are trimmed and de-duplicated');
+  const updatedOwnedEvent = (await request(app).get('/api/events/mine').set(owner)).body.events
+    .find((event) => event.id === created.id);
+  assert.equal(updatedOwnedEvent.poster, originalPoster, 'existing event posters are preserved when no replacement is uploaded');
   assert.deepEqual((await request(app).get(`/api/events/by-slug/${encodeURIComponent('editable-festival')}`)).status, 404);
 
   assert.equal((await request(app).patch(`/api/events/mine/${created.id}`)).status, 401);
@@ -3787,7 +3814,8 @@ test('organizers can add Adult, Kids and Group ticket types; a group ticket issu
     .field('venueName', 'Uhuru Gardens').field('city', 'Nairobi').field('capacity', '8')
     .field('regularPrice', '1000').field('slug', created.slug)
     .field('ticketTypes', JSON.stringify(ticketTypes))
-    .field('organizerName', 'Event Organizer').field('organizerEmail', 'organizer@example.com').field('organizerPhone', '0712345678');
+    .field('organizerName', 'Event Organizer').field('organizerEmail', 'organizer@example.com').field('organizerPhone', '0712345678')
+    .attach('eventImage', testEventPoster, { filename: 'event-poster.png', contentType: 'image/png' });
 
   assert.equal((await edit([{ name: 'VIP', price: 5000 }])).status, 400, 'built-in names are rejected');
   assert.equal((await edit([{ name: 'Kids', price: 500 }, { name: 'kids', price: 400 }])).status, 400, 'duplicates are rejected');
