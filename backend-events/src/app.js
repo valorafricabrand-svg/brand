@@ -4222,17 +4222,26 @@ function createApp(options = {}) {
     });
   });
 
-  app.get('/api/promotions/bookings/mine', requireAccount, (req, res) => {
+  app.get('/api/promotions/bookings/sponsored', requireAccount, (req, res) => {
     const bookings = db.prepare(`
       SELECT b.id,b.status,b.starts_at AS startsAt,b.ends_at AS endsAt,
         b.created_at AS createdAt,b.days,b.placement,b.total_price_kes AS priceKes,
         p.name AS packageName,e.id AS eventId,e.title AS eventTitle
       FROM ad_bookings b
-      JOIN orders o ON o.ad_booking_id=b.id AND o.order_type='ad'
-        AND o.status='paid' AND o.account_id=?
       JOIN ad_packages p ON p.id=b.package_id
       JOIN events e ON e.id=b.event_id
-      ORDER BY COALESCE(o.paid_at,o.created_at) DESC
+      JOIN sponsorship_campaign_events ce ON ce.event_id=e.id AND ce.active=1
+      JOIN sponsorship_purchases sp ON sp.id=ce.sponsorship_purchase_id
+        AND sp.account_id=? AND sp.status='active'
+        AND julianday(sp.starts_at)<=julianday('now')
+        AND julianday(sp.ends_at)>julianday('now')
+      WHERE b.status IN ('active','expired')
+        AND EXISTS (
+          SELECT 1 FROM orders paid_ad
+          WHERE paid_ad.ad_booking_id=b.id AND paid_ad.order_type='ad' AND paid_ad.status='paid'
+        )
+      GROUP BY b.id
+      ORDER BY b.created_at DESC
     `).all(req.account.id);
     res.json({
       adBookings: bookings.map((booking) => ({
@@ -6515,10 +6524,7 @@ function createApp(options = {}) {
           FROM ad_bookings b JOIN events e ON e.id=b.event_id JOIN ad_packages p ON p.id=b.package_id
           WHERE b.id=?
         `).get(order.ad_booking_id);
-        result.campaign = booking ? {
-          ...booking,
-          analytics: order.status === 'paid' ? getAdBookingAnalytics(order.ad_booking_id) : null
-        } : null;
+        result.campaign = booking;
       }
       res.json(result);
     } catch (error) {

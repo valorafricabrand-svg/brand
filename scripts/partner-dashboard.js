@@ -7,7 +7,7 @@
   const termsFeedback = document.getElementById('partnerTermsFeedback');
   const dashboardFeedback = document.getElementById('partnerDashboardFeedback');
   const sponsorshipList = document.getElementById('mySponsorships');
-  const valorAdBookingsList = document.getElementById('myValorAdBookings');
+  const sponsoredAdsList = document.getElementById('mySponsoredAds');
   const token = window.valorAccountToken();
   const headers = token ? { Authorization: `Bearer ${token}` } : {};
   const returnTo = `${window.location.pathname}${window.location.search}${window.location.hash}`;
@@ -203,12 +203,12 @@
     mount.appendChild(note);
   }
 
-  function renderValorAdBookings(bookings) {
-    valorAdBookingsList.replaceChildren();
+  function renderSponsoredAds(bookings) {
+    sponsoredAdsList.replaceChildren();
     if (!bookings.length) {
       const empty = document.createElement('p');
-      empty.textContent = 'No paid Valor Ads are linked to this account yet. Signed-in purchases appear here; anonymous purchases can view their report from the secure order page.';
-      valorAdBookingsList.appendChild(empty);
+      empty.textContent = 'No paid event promotions are linked to your active sponsorship campaigns yet.';
+      sponsoredAdsList.appendChild(empty);
       return;
     }
 
@@ -231,18 +231,18 @@
       item.append(heading, period, metrics);
       list.appendChild(item);
     });
-    valorAdBookingsList.appendChild(list);
+    sponsoredAdsList.appendChild(list);
   }
 
-  async function loadValorAdBookings() {
-    valorAdBookingsList.textContent = 'Loading your paid Valor Ads…';
-    valorAdBookingsList.classList.remove('error');
+  async function loadSponsoredAds() {
+    sponsoredAdsList.textContent = 'Loading promoted events linked to your sponsorships…';
+    sponsoredAdsList.classList.remove('error');
     try {
-      const result = await window.valorEventsApi('/api/promotions/bookings/mine', { headers });
-      renderValorAdBookings(result.adBookings || []);
+      const result = await window.valorEventsApi('/api/promotions/bookings/sponsored', { headers });
+      renderSponsoredAds(result.adBookings || []);
     } catch (error) {
-      valorAdBookingsList.textContent = error.message;
-      valorAdBookingsList.classList.add('error');
+      sponsoredAdsList.textContent = error.message;
+      sponsoredAdsList.classList.add('error');
     }
   }
 
@@ -480,7 +480,7 @@
       scrollToRequestedSection();
       if (selectedProgram === 'artist') window.dispatchEvent(new Event('valor-artist-dashboard-ready'));
       await loadSponsorships();
-      if (selectedProgram === 'sponsor') await loadValorAdBookings();
+      if (selectedProgram === 'sponsor') await loadSponsoredAds();
     } catch (error) {
       if (/sign in to your valor africa account|session has expired/i.test(error.message)) {
         requireSignIn();
@@ -529,10 +529,10 @@
     }
   });
 
-  document.getElementById('refreshValorAds').addEventListener('click', async (event) => {
+  document.getElementById('refreshSponsoredAds').addEventListener('click', async (event) => {
     const button = event.currentTarget;
     button.disabled = true;
-    await loadValorAdBookings();
+    await loadSponsoredAds();
     button.disabled = false;
   });
 
