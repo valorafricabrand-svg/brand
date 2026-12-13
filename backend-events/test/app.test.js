@@ -216,6 +216,13 @@ const reminderEmailGateway = {
       throw new Error('Temporary Resend test failure.');
     }
   },
+  async sendOrganizerPromoReminder(args) {
+    reminderEmailAttempts.push({ type: 'organizer', ...args });
+    if (this.failNext) {
+      this.failNext = false;
+      throw new Error('Temporary Resend test failure.');
+    }
+  },
   async sendViewReminder(args) {
     reminderEmailAttempts.push({ type: 'view', ...args });
     if (this.failNext) {
@@ -2502,6 +2509,53 @@ test('ticket countdown reminders send once per threshold and the admin trigger r
   assert.equal(unconfiguredRun.body.configured, false);
   assert.equal(unconfiguredRun.body.ticketRemindersSent, 0);
   reminderEmailGateway.enabled = true;
+});
+
+test('organizers get an event status email offering Valor Ads once per stage, never when promoted', async () => {
+  const organizerEmail = `promo-organizer-${crypto.randomUUID()}@example.com`;
+  const organizerAuth = createTestAccountAuth(organizerEmail);
+  const event = createStoredTestEvent(`Promo Status Fest ${crypto.randomUUID().slice(0, 8)}`, organizerAuth);
+  const promotedEvent = createStoredTestEvent(`Promo Already Paid ${crypto.randomUUID().slice(0, 8)}`, organizerAuth);
+  const freshEvent = createStoredTestEvent(`Promo Just Listed ${crypto.randomUUID().slice(0, 8)}`, organizerAuth);
+  const daysOut = (days) => new Date(Date.now() + days * 86400000).toISOString();
+  db.prepare("UPDATE events SET starts_at=?, ends_at=?, capacity=200, created_at=datetime('now','-3 days') WHERE id IN (?,?)")
+    .run(daysOut(9), daysOut(9.2), event.id, promotedEvent.id);
+  db.prepare('UPDATE events SET starts_at=?, ends_at=? WHERE id=?').run(daysOut(9), daysOut(9.2), freshEvent.id);
+  db.prepare("INSERT INTO event_view_daily (event_id,view_date,view_count) VALUES (?,date('now'),42)").run(event.id);
+  const packageId = db.prepare("SELECT id FROM ad_packages WHERE placement='premium' LIMIT 1").get().id;
+  db.prepare(`INSERT INTO ad_bookings (id,event_id,package_id,status,starts_at,ends_at,placement,total_price_kes)
+    VALUES (?,?,?,'active',datetime('now','-1 day'),datetime('now','+5 days'),'premium',7500)`)
+    .run(crypto.randomUUID(), promotedEvent.id, packageId);
+
+  const organizerAttempts = () => reminderEmailAttempts.filter((attempt) => attempt.type === 'organizer' && attempt.email === organizerEmail);
+  const run = await request(app).post('/api/reminders/admin/send').set(admin);
+  assert.equal(run.status, 200);
+  assert.ok(run.body.organizerRemindersSent >= 1);
+  assert.equal(organizerAttempts().length, 1);
+  const [sent] = organizerAttempts();
+  assert.equal(sent.eventSlug, event.slug);
+  assert.equal(sent.viewsWeek, 42);
+  assert.equal(sent.capacity, 200);
+  assert.equal(sent.daysRemaining, 9);
+  assert.ok(sent.packages.length >= 1 && sent.packages.every((pack) => pack.pricePerDayKes > 0));
+  assert.equal(sent.promoteUrl, `https://valorafrica.co.ke/advertise.html?event=${event.id}#adBookingForm`);
+  assert.match(sent.unsubscribeUrl, /\/unsubscribe\.html\?token=/);
+  assert.equal(db.prepare('SELECT status FROM organizer_promo_reminder_log WHERE event_id=? AND days_before=10').get(event.id).status, 'sent');
+
+  // Same stage again: nothing new. A later stage (4 days out) sends once more.
+  await request(app).post('/api/reminders/admin/send').set(admin);
+  assert.equal(organizerAttempts().length, 1);
+  db.prepare('UPDATE events SET starts_at=?, ends_at=? WHERE id=?').run(daysOut(3), daysOut(3.2), event.id);
+  await request(app).post('/api/reminders/admin/send').set(admin);
+  assert.equal(organizerAttempts().length, 2);
+  assert.equal(organizerAttempts()[1].daysRemaining, 3);
+
+  // Organizers who unsubscribe get no more.
+  db.prepare("UPDATE events SET starts_at=?, ends_at=?, created_at=datetime('now','-3 days') WHERE id=?").run(daysOut(15), daysOut(15.2), freshEvent.id);
+  await request(app).post('/api/account/preferences').set(organizerAuth).send({ marketingEmailsOptOut: true });
+  await request(app).post('/api/reminders/admin/send').set(admin);
+  assert.equal(organizerAttempts().length, 2);
+  assert.ok(!organizerAttempts().some((attempt) => attempt.eventSlug === promotedEvent.slug || attempt.eventSlug === freshEvent.slug));
 });
 
 test('event view reminders respect opt-out, exclude ticket holders, and support one-click unsubscribe', async () => {

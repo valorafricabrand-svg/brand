@@ -172,4 +172,89 @@ async function sendViewReminder({
   await sendEmail({ idempotencyKey, to: email, subject, html, text });
 }
 
-module.exports = { isConfigured, sendTicketCountdown, sendViewReminder };
+const kes = (value) => `KSh ${Number(value).toLocaleString('en-KE')}`;
+
+// Organizer "event status" email: how the event is doing, then the Valor Ads offer.
+async function sendOrganizerPromoReminder({
+  idempotencyKey, email, organizerName, eventTitle, eventSlug, startsAt, timezone, city, posterUrl = '',
+  daysRemaining, ticketsSold = 0, capacity = null, viewsTotal = 0, viewsWeek = 0, packages = [],
+  publicSiteUrl, promoteUrl, unsubscribeUrl
+}) {
+  if (!isConfigured()) throw new Error('Reminder email delivery is not configured.');
+  const baseUrl = publicSiteUrl.replace(/\/+$/, '');
+  const name = escapeHtml(eventTitle);
+  const eventUrl = `${baseUrl}/event.html?slug=${encodeURIComponent(eventSlug)}`;
+  const promote = escapeHtml(promoteUrl);
+  const greeting = organizerName ? `Hi ${escapeHtml(organizerName)},` : 'Hi there,';
+  const days = Math.max(1, Number(daysRemaining) || 1);
+  const runDays = Math.min(7, days);
+  const sold = Number(ticketsSold) || 0;
+  const soldLabel = capacity ? `${sold.toLocaleString('en-KE')} of ${Number(capacity).toLocaleString('en-KE')}` : sold.toLocaleString('en-KE');
+  const left = capacity ? Math.max(0, capacity - sold) : null;
+  const subject = `${eventTitle}: ${days} day${days === 1 ? '' : 's'} to go, ${sold} ticket${sold === 1 ? '' : 's'} sold`;
+  const stat = (value, label) => `
+          <td style="width:33%;padding:14px 8px;text-align:center;background:#f3f7f5;border-radius:10px">
+            <div style="font-size:24px;font-weight:bold;color:#087f5b">${escapeHtml(value)}</div>
+            <div style="font-size:12px;color:#596a60;margin-top:2px">${escapeHtml(label)}</div>
+          </td>`;
+  const packageRows = packages.map((pack) => `
+          <tr>
+            <td style="padding:10px 0;border-top:1px solid #e7ece9;vertical-align:top">
+              <strong style="color:#17221e">${escapeHtml(pack.name)}</strong>${pack.placement === 'premium' ? ' <span style="background:#c9a227;color:#10251f;font-size:11px;font-weight:bold;padding:2px 6px;border-radius:4px">BEST RESULTS</span>' : ''}<br>
+              <span style="font-size:13px;color:#596a60">${escapeHtml(pack.description || '')}</span>
+            </td>
+            <td style="padding:10px 0 10px 12px;border-top:1px solid #e7ece9;text-align:right;vertical-align:top;white-space:nowrap;font-size:13px">
+              <strong>${kes(pack.pricePerDayKes)}</strong>/day<br>
+              <span style="color:#596a60">${runDays} days: ${kes(pack.pricePerDayKes * runDays)}</span>
+            </td>
+          </tr>`).join('');
+  const urgency = days <= 4
+    ? `Only ${days} day${days === 1 ? '' : 's'} left: the last-minute rush is when buyers decide. Make sure they see your event first.`
+    : `There are ${days} days left to fill your venue. Events that are promoted early sell out sooner.`;
+  const html = `
+    <div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#17221e">
+      ${emailBrandHeader()}
+      <p style="margin:0;font-size:12px;letter-spacing:.08em;font-weight:bold;color:#596a60">EVENT STATUS</p>
+      <h1 style="color:#087f5b;font-size:24px;margin:4px 0 16px">${name}</h1>
+      ${safeImage(posterUrl) ? `<a href="${eventUrl}"><img src="${escapeHtml(safeImage(posterUrl))}" alt="${name}" width="560" style="display:block;width:100%;max-width:560px;height:auto;margin:0 0 16px;border-radius:12px;border:0"></a>` : ''}
+      <table role="presentation" style="width:100%;border-collapse:separate;border-spacing:6px 0;margin:0 -6px 8px">
+        <tr>${stat(String(days), days === 1 ? 'day to go' : 'days to go')}${stat(soldLabel, 'tickets sold')}${stat(Number(viewsWeek).toLocaleString('en-KE'), 'page views this week')}</tr>
+      </table>
+      <p style="font-size:13px;color:#596a60;margin:0 0 20px">${Number(viewsTotal).toLocaleString('en-KE')} page views in total${left !== null ? ` · ${left.toLocaleString('en-KE')} tickets still to sell` : ''}${city ? ` · ${escapeHtml(city)}` : ''}</p>
+      <p>${greeting}</p>
+      <p>${escapeHtml(urgency)}</p>
+      <h2 style="font-size:18px;margin:24px 0 8px">Sell out with Valor Ads</h2>
+      <ul style="padding-left:18px;margin:0 0 12px;font-size:14px;line-height:1.6">
+        <li><strong>Targeted buyers:</strong> promoted events lead the "Top events" picks in our emails to people already browsing events.</li>
+        <li><strong>Prime spots:</strong> the top of your category, the homepage carousel, and with Premium, first place in the TICKETS LIVE band on every page plus a PREMIUM badge.</li>
+        <li><strong>Promoters:</strong> Valor promoters earn 5% on every ticket they sell through their link, so the events buyers see most get shared most.</li>
+      </ul>
+      <table role="presentation" style="width:100%;border-collapse:collapse;font-size:14px">${packageRows}
+      </table>
+      <p style="margin:24px 0">
+        <a href="${promote}" style="background:#087f5b;color:#fff;padding:14px 22px;border-radius:8px;text-decoration:none;font-weight:bold;display:inline-block">Promote my event</a>
+      </p>
+      <p style="font-size:13px;color:#596a60">Pay with M-Pesa or your Valor Wallet. Your promotion goes live as soon as it's paid. Questions? Reply to this email.</p>
+      <p style="font-size:12px;color:#88938d;margin-top:32px;border-top:1px solid #e7ece9;padding-top:12px">
+        You're receiving this because you host <a href="${eventUrl}" style="color:#596a60">${name}</a> on Valor Africa.
+        <a href="${escapeHtml(unsubscribeUrl)}" style="color:#596a60">Unsubscribe from these emails</a>.
+      </p>
+    </div>`;
+  const text = [
+    `Event status: ${eventTitle}`,
+    `${days} days to go · ${soldLabel} tickets sold · ${viewsWeek} page views this week (${viewsTotal} in total)`,
+    '',
+    urgency,
+    '',
+    'Sell out with Valor Ads:',
+    ...packages.map((pack) => `- ${pack.name}: ${kes(pack.pricePerDayKes)}/day (${runDays} days: ${kes(pack.pricePerDayKes * runDays)})`),
+    '',
+    `Promote my event: ${promoteUrl}`,
+    `Your event page: ${eventUrl}`,
+    '',
+    `Unsubscribe from these emails: ${unsubscribeUrl}`
+  ].join('\n');
+  await sendEmail({ idempotencyKey, to: email, subject, html, text });
+}
+
+module.exports = { isConfigured, sendTicketCountdown, sendViewReminder, sendOrganizerPromoReminder };

@@ -476,6 +476,16 @@ db.exec(`
     PRIMARY KEY (account_id,event_id,days_before)
   );
 
+  -- "Event status" emails to organizers offering Valor Ads; one row per event and stage (days before).
+  CREATE TABLE IF NOT EXISTS organizer_promo_reminder_log (
+    event_id TEXT NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+    days_before INTEGER NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('sent','failed')),
+    error TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    PRIMARY KEY (event_id,days_before)
+  );
+
   CREATE TABLE IF NOT EXISTS merchandise_products (
     id TEXT PRIMARY KEY,
     name TEXT NOT NULL,

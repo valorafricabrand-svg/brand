@@ -1895,6 +1895,13 @@
       eventResponse.events.forEach((event) => eventSelect.add(new Option(event.title, event.id)));
       tiers = packageResponse.packages;
       renderTiers();
+      // Links from the organizer 'event status' email: advertise.html?event=<id>#adBookingForm
+      const linkedEventId = new URLSearchParams(window.location.search).get('event');
+      if (linkedEventId && eventResponse.events.some((event) => event.id === linkedEventId)) {
+        eventSelect.value = linkedEventId;
+        eventSelect.dispatchEvent(new Event('change', { bubbles: true }));
+        if (window.location.hash === '#adBookingForm') form.scrollIntoView({ block: 'start' });
+      }
       if (!paymentsConfigured) {
         feedback.textContent = 'M-Pesa is unavailable. You can still pay from an existing funded wallet.';
       }

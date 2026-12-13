@@ -542,10 +542,91 @@ function createApp(options = {}) {
   }
 
   const TICKET_REMINDER_THRESHOLDS_DAYS = [7, 1];
+  // Organizer "event status" emails offering Valor Ads go out at most once per stage:
+  // when the event is 21, 10 and 4 days away (the smallest stage the event has reached).
+  const ORGANIZER_PROMO_STAGES_DAYS = [4, 10, 21];
+
+  async function sendOrganizerPromoReminders(summary) {
+    if (typeof reminderEmailGateway.sendOrganizerPromoReminder !== 'function') return;
+    const candidates = db.prepare(`
+      SELECT e.id, e.title, e.slug, e.starts_at AS startsAt, e.timezone, e.city, e.poster_url AS posterUrl,
+        e.capacity, e.organizer_name AS organizerName,
+        COALESCE(NULLIF(TRIM(e.organizer_email),''), a.email) AS email, a.id AS accountId,
+        julianday(e.starts_at) - julianday('now') AS daysLeft,
+        (SELECT COUNT(*) FROM tickets t WHERE t.event_id=e.id) AS ticketsSold,
+        (SELECT COALESCE(SUM(view_count),0) FROM event_view_daily d WHERE d.event_id=e.id) AS viewsTotal,
+        (SELECT COALESCE(SUM(view_count),0) FROM event_view_daily d
+          WHERE d.event_id=e.id AND d.view_date >= date('now','-7 days')) AS viewsWeek
+      FROM events e
+      JOIN accounts a ON a.id = e.organizer_account_id
+      WHERE e.status='approved' AND e.deleted_at IS NULL AND a.marketing_emails_opt_out = 0
+        AND julianday(e.starts_at) - julianday('now') BETWEEN 1 AND ?
+        AND julianday(e.created_at) <= julianday('now','-1 day')
+        AND NOT EXISTS (
+          SELECT 1 FROM ad_bookings b WHERE b.event_id=e.id
+            AND ((b.status='pending_payment' AND julianday(b.created_at) > julianday('now','-1 day')) OR (b.status='active' AND (b.ends_at IS NULL OR julianday(b.ends_at) > julianday('now'))))
+        )
+      ORDER BY e.starts_at ASC
+      LIMIT 100
+    `).all(Math.max(...ORGANIZER_PROMO_STAGES_DAYS));
+    if (!candidates.length) return;
+    const packages = db.prepare(`
+      SELECT name, description, placement, price_per_day_kes AS pricePerDayKes
+      FROM ad_packages WHERE active=1 ORDER BY price_per_day_kes ASC
+    `).all();
+    if (!packages.length) return;
+
+    for (const row of candidates) {
+      const stage = ORGANIZER_PROMO_STAGES_DAYS.find((days) => row.daysLeft <= days);
+      if (row.capacity && row.ticketsSold >= row.capacity) continue; // already sold out
+      const logged = db.prepare(`
+        SELECT status, created_at AS createdAt FROM organizer_promo_reminder_log WHERE event_id=? AND days_before=?
+      `).get(row.id, stage);
+      // Sent already, or failed less than 6 hours ago: try again later.
+      if (logged && (logged.status === 'sent' || Date.parse(`${logged.createdAt.replace(' ', 'T')}Z`) > Date.now() - 6 * 3600000)) continue;
+      const log = db.prepare(`
+        INSERT INTO organizer_promo_reminder_log (event_id,days_before,status,error) VALUES (?,?,?,?)
+        ON CONFLICT(event_id,days_before) DO UPDATE SET status=excluded.status,error=excluded.error,created_at=datetime('now')
+      `);
+      try {
+        await reminderEmailGateway.sendOrganizerPromoReminder({
+          idempotencyKey: `valor-organizer-promo-${row.id}-${stage}`,
+          email: row.email,
+          organizerName: row.organizerName,
+          eventTitle: row.title,
+          eventSlug: row.slug,
+          startsAt: row.startsAt,
+          timezone: row.timezone,
+          city: row.city,
+          posterUrl: absolutePosterUrl(row.posterUrl),
+          daysRemaining: Math.max(1, Math.round(row.daysLeft)),
+          ticketsSold: row.ticketsSold,
+          capacity: row.capacity || null,
+          viewsTotal: row.viewsTotal,
+          viewsWeek: row.viewsWeek,
+          packages,
+          publicSiteUrl,
+          promoteUrl: `${publicSiteUrl}/advertise.html?event=${encodeURIComponent(row.id)}#adBookingForm`,
+          unsubscribeUrl: `${publicSiteUrl}/unsubscribe.html?token=${encodeURIComponent(unsubscribeToken(row.accountId))}`
+        });
+        log.run(row.id, stage, 'sent', '');
+        summary.organizerRemindersSent += 1;
+      } catch (error) {
+        const message = String(error && error.message || 'Unknown reminder email error').slice(0, 500);
+        log.run(row.id, stage, 'failed', message);
+        console.error(`Organizer promotion email failed for event ${row.id}:`, message);
+        summary.organizerRemindersFailed += 1;
+      }
+    }
+  }
 
   app.locals.sendDueReminderEmails = async () => {
-    const summary = { ticketRemindersSent: 0, ticketRemindersFailed: 0, viewRemindersSent: 0, viewRemindersFailed: 0 };
+    const summary = {
+      ticketRemindersSent: 0, ticketRemindersFailed: 0, viewRemindersSent: 0, viewRemindersFailed: 0,
+      organizerRemindersSent: 0, organizerRemindersFailed: 0
+    };
     if (!reminderEmailGateway.isConfigured()) return summary;
+    await sendOrganizerPromoReminders(summary);
 
     for (const threshold of TICKET_REMINDER_THRESHOLDS_DAYS) {
       const candidates = db.prepare(`
@@ -623,12 +704,15 @@ function createApp(options = {}) {
       LIMIT 200
     `).all();
 
-    // "Top events" shown under the reminder: upcoming published events with the most tickets sold.
+    // "Top events" shown under the reminder: upcoming published events, promoted (Valor Ads) first,
+    // then the most tickets sold.
     const topEvents = viewCandidates.length ? db.prepare(`
-      SELECT e.*, (SELECT COUNT(*) FROM tickets t WHERE t.event_id=e.id) AS sold
+      SELECT e.*, (SELECT COUNT(*) FROM tickets t WHERE t.event_id=e.id) AS sold,
+        EXISTS (SELECT 1 FROM ad_bookings b WHERE b.event_id=e.id AND b.status='active'
+          AND (b.starts_at IS NULL OR julianday(b.starts_at) <= julianday('now')) AND (b.ends_at IS NULL OR julianday(b.ends_at) > julianday('now'))) AS promoted
       FROM events e
       WHERE e.status='approved' AND e.deleted_at IS NULL AND julianday(e.starts_at) > julianday('now')
-      ORDER BY sold DESC, e.starts_at ASC LIMIT 4
+      ORDER BY promoted DESC, sold DESC, e.starts_at ASC LIMIT 4
     `).all().map((row) => {
       const event = publicEvent(row);
       const prices = event.tickets.map((ticket) => Number(ticket.price)).filter((price) => Number.isFinite(price));
