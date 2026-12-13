@@ -2313,7 +2313,10 @@ html.ad-lightbox-open { overflow: hidden; }
 .shop-cart-done[hidden], .shop-cart-signin[hidden], .shop-checkout[hidden], .shop-cart-summary[hidden], .shop-cart-empty[hidden] { display: none; }
 
 /* ---------- "TICKETS LIVE" band (scripts/tickets-live.js) ---------- */
-.tickets-live { position: relative; overflow: hidden; height: 40px; border-block: 1px solid rgba(201, 169, 110, .35); color: #e2cfa4; background: #0f2a22; font: 800 12px/40px Manrope, "DM Sans", sans-serif; letter-spacing: .18em; white-space: nowrap; }
+.tickets-live { position: relative; max-width: 100%; isolation: isolate; overflow: hidden; height: 40px; border-block: 1px solid rgba(201, 169, 110, .35); color: #e2cfa4; background: #0f2a22; font: 800 12px/40px Manrope, "DM Sans", sans-serif; letter-spacing: .18em; white-space: nowrap; }
+.tickets-live::before, .tickets-live::after { position: absolute; z-index: 1; top: 1px; bottom: 1px; width: clamp(14px, 2vw, 32px); content: ""; pointer-events: none; }
+.tickets-live::before { left: 0; background: linear-gradient(90deg, #0f2a22, transparent); }
+.tickets-live::after { right: 0; background: linear-gradient(270deg, #0f2a22, transparent); }
 .tickets-live.is-home { margin: 18px 0 6px; }
 .tickets-live-track { display: flex; width: max-content; animation: tickets-live-scroll var(--tickets-live-duration, 40s) linear infinite; }
 .tickets-live:not(.is-ready) .tickets-live-track { animation-play-state: paused; }
