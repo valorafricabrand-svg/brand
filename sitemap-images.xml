@@ -496,6 +496,12 @@
     </image:image>
   </url>
   <url>
+    <loc>https://valorafrica.co.ke/event/golden-hour-friday/</loc>
+    <image:image>
+      <image:loc>https://valor-events-api-odp2.onrender.com/uploads/events/3cdb870b-0fd9-4d21-b661-58024a57ae72.jpg</image:loc>
+    </image:image>
+  </url>
+  <url>
     <loc>https://valorafrica.co.ke/event/coca-cola-christmas-carnival/</loc>
     <image:image>
       <image:loc>https://valor-events-api-odp2.onrender.com/uploads/events/6b983b43-f43a-418f-b184-fc568d23b3ce.jpg</image:loc>
