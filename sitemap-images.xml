@@ -508,6 +508,12 @@
     </image:image>
   </url>
   <url>
+    <loc>https://valorafrica.co.ke/event/euphoria-saturdays-la-tessara/</loc>
+    <image:image>
+      <image:loc>https://valor-events-api-odp2.onrender.com/uploads/events/aa031425-5344-4d95-8a51-18e1ae8c847a.jpg</image:loc>
+    </image:image>
+  </url>
+  <url>
     <loc>https://valorafrica.co.ke/event/konshens-high-school-reunion-tour-mombasa-edition/</loc>
     <image:image>
       <image:loc>https://valor-events-api-odp2.onrender.com/uploads/events/e715f228-83eb-4fc8-b840-6f60544b6ead.jpg</image:loc>
