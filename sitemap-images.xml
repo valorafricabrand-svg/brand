@@ -472,6 +472,12 @@
     </image:image>
   </url>
   <url>
+    <loc>https://valorafrica.co.ke/event/experience-dune-part-three-now-playing-at-angacinemas/</loc>
+    <image:image>
+      <image:loc>https://valor-events-api-odp2.onrender.com/uploads/events/454ce737-abdb-469e-bec2-2c771aad1304.jpg</image:loc>
+    </image:image>
+  </url>
+  <url>
     <loc>https://valorafrica.co.ke/event/karaoke-game-night/</loc>
     <image:image>
       <image:loc>https://valor-events-api-odp2.onrender.com/uploads/events/066eeca5-9647-4ecb-9e80-10c2dfb0557d.jpg</image:loc>
