@@ -514,6 +514,12 @@
     </image:image>
   </url>
   <url>
+    <loc>https://valorafrica.co.ke/event/bmp-tour-holiday-edition/</loc>
+    <image:image>
+      <image:loc>https://valor-events-api-odp2.onrender.com/uploads/events/1d096e89-2418-4615-8b48-740587fade7d.jpg</image:loc>
+    </image:image>
+  </url>
+  <url>
     <loc>https://valorafrica.co.ke/event/konshens-high-school-reunion-tour-mombasa-edition/</loc>
     <image:image>
       <image:loc>https://valor-events-api-odp2.onrender.com/uploads/events/e715f228-83eb-4fc8-b840-6f60544b6ead.jpg</image:loc>
