@@ -1733,12 +1733,13 @@ function createApp(options = {}) {
   });
 
   app.post('/api/wallet/admin/credit', requireAdmin, async (req, res) => {
-    const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+    const emailInput = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+    const phoneInput = typeof req.body?.phone === 'string' ? req.body.phone.trim() : '';
     const amountKes = req.body?.amountKes;
     const transactionType = req.body?.transactionType || 'admin_credit';
     const description = typeof req.body?.description === 'string' ? req.body.description.trim() : '';
-    if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
-      return res.status(400).json({ error: 'Enter a valid ticket buyer account email.' });
+    if (!emailInput && !phoneInput) {
+      return res.status(400).json({ error: 'Enter a valid ticket buyer account email or linked phone number.' });
     }
     if (!Number.isSafeInteger(amountKes) || amountKes < 1 || amountKes > 10000000) {
       return res.status(400).json({ error: 'Enter a wallet credit from KES 1 to KES 10,000,000.' });
@@ -1749,9 +1750,29 @@ function createApp(options = {}) {
     if (!description || description.length > 500) {
       return res.status(400).json({ error: 'Enter a short reason for the wallet credit.' });
     }
-    const account = db.prepare('SELECT id,display_name AS displayName,email FROM accounts WHERE email=? COLLATE NOCASE').get(email);
-    if (!account) return res.status(404).json({ error: 'No Valor Africa account exists for that email.' });
-    const wallet = walletForAccount(account.id);
+    let account = null;
+    let wallet = null;
+    if (emailInput) {
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(emailInput)) {
+        return res.status(400).json({ error: 'Enter a valid ticket buyer account email or linked phone number.' });
+      }
+      account = db.prepare('SELECT id,display_name AS displayName,email FROM accounts WHERE email=? COLLATE NOCASE').get(emailInput);
+      if (!account) return res.status(404).json({ error: 'No Valor Africa account exists for that email.' });
+    } else {
+      let phone;
+      try {
+        phone = normalizePhone(phoneInput);
+      } catch (error) {
+        return res.status(400).json({ error: error.message });
+      }
+      wallet = db.prepare(`
+        SELECT w.id,w.phone,w.account_type AS accountType,a.id AS accountId,a.email,a.display_name AS displayName
+        FROM wallets w JOIN accounts a ON a.id=w.account_id WHERE w.phone=? COLLATE NOCASE
+      `).get(phone);
+      if (!wallet) return res.status(404).json({ error: 'No linked Valor Wallet exists for that phone number.' });
+      account = { id: wallet.accountId, displayName: wallet.displayName, email: wallet.email };
+    }
+    if (!wallet) wallet = walletForAccount(account.id);
     if (!wallet) return res.status(409).json({ error: 'This buyer has not linked a Valor Wallet yet.' });
     const creditLabel = transactionType === 'refund'
       ? 'Refund'

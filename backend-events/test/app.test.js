@@ -4108,6 +4108,20 @@ test('admin wallet credit deposits real wallet money and sends an email', async 
   assert.equal(purchase.body.status, 'paid');
   const fundedWallet = await request(app).get('/api/wallet').set(buyerAuth);
   assert.equal(fundedWallet.body.balanceKes, 1500);
+
+  const walletRow = db.prepare(`
+    SELECT w.phone FROM wallets w
+    JOIN accounts a ON a.id=w.account_id
+    WHERE a.email=?
+  `).get(account.email);
+  const phoneCredit = await request(app).post('/api/wallet/admin/credit').set(admin).send({
+    phone: walletRow.phone,
+    transactionType: 'refund',
+    amountKes: 100,
+    description: 'Corrected ticket refund'
+  });
+  assert.equal(phoneCredit.status, 201);
+  assert.equal(phoneCredit.body.balanceKes, 1600);
 });
 
 test('buyer withdrawal requests are held, reviewed by admin, deducted on approval, and emailed', async () => {

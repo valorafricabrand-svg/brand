@@ -1090,7 +1090,12 @@
       const result = await api('/api/wallet/admin/credit', {
         method: 'POST',
         body: JSON.stringify({
-          email: form.elements.email.value,
+          email: /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(form.elements.email.value.trim())
+            ? form.elements.email.value.trim()
+            : '',
+          phone: /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(form.elements.email.value.trim())
+            ? ''
+            : form.elements.email.value.trim(),
           transactionType: form.elements.transactionType.value,
           amountKes: Number(form.elements.amountKes.value),
           description: form.elements.description.value
