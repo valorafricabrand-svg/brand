@@ -1276,6 +1276,24 @@ if (!walletTransactionColumnsFinal.some((column) => column.name === 'paypal_amou
 }
 db.exec('CREATE UNIQUE INDEX IF NOT EXISTS wallet_transactions_paypal_order ON wallet_transactions(paypal_order_id) WHERE paypal_order_id IS NOT NULL');
 db.exec(`
+  INSERT OR IGNORE INTO wallet_transactions (
+    id,wallet_id,reference_type,reference_id,transaction_type,amount_kes,status,description,completed_at
+  )
+  SELECT
+    'sandbox-migration-' || wallet_id,
+    wallet_id,
+    'admin_credit',
+    'sandbox-migration',
+    'deposit',
+    SUM(amount_kes),
+    'completed',
+    'Migrated Sandbox Money credit into the available wallet balance.',
+    datetime('now')
+  FROM sandbox_wallet_ledger
+  GROUP BY wallet_id
+  HAVING SUM(amount_kes) > 0;
+`);
+db.exec(`
   INSERT OR IGNORE INTO merchant_voucher_ledger (id,merchant_id,order_id,transaction_type,amount_kes,reference_id,description,created_at)
   SELECT 'sale-' || o.id,o.merchant_id,o.id,'sale',o.amount_kes,o.id,'Confirmed merchant voucher sale.',COALESCE(o.paid_at,o.created_at)
   FROM merchant_voucher_orders o WHERE o.status IN ('paid','refunded');

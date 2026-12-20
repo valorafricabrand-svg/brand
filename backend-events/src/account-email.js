@@ -41,4 +41,43 @@ async function sendCode(email, code, purpose, context = {}) {
   }
 }
 
-module.exports = { isConfigured, sendCode };
+async function sendWalletCredit(email, context = {}) {
+  if (!isConfigured()) throw new Error('Resend email delivery is not configured.');
+  const amountKes = Number(context.amountKes);
+  const balanceKes = Number(context.balanceKes);
+  const creditLabel = context.transactionType === 'refund'
+    ? 'refund'
+    : context.transactionType === 'discount'
+      ? 'discount'
+      : 'wallet credit';
+  const subject = `Valor Africa wallet ${creditLabel}: KES ${amountKes.toLocaleString('en-KE')} deposited`;
+  const message = `A KES ${amountKes.toLocaleString('en-KE')} ${creditLabel} has been deposited into your Valor Africa Wallet. Your new available balance is KES ${balanceKes.toLocaleString('en-KE')}.\n\nReason: ${context.description || 'Wallet credit'}\n\nYou can use this balance to buy event and movie tickets.`;
+  const html = `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#17221e">
+    ${emailBrandHeader()}
+    <p>A <strong>KES ${escapeHtml(amountKes.toLocaleString('en-KE'))}</strong> ${escapeHtml(creditLabel)} has been deposited into your Valor Africa Wallet.</p>
+    <p>Your new available balance is <strong>KES ${escapeHtml(balanceKes.toLocaleString('en-KE'))}</strong>.</p>
+    <p><strong>Reason:</strong> ${escapeHtml(context.description || 'Wallet credit')}</p>
+    <p>You can use this balance to buy event and movie tickets.</p>
+  </div>`;
+  const response = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      from: emailSender(),
+      to: [email],
+      subject,
+      html,
+      text: message
+    }),
+    signal: AbortSignal.timeout(12000)
+  });
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok || !body.id) {
+    throw new Error(body.message || `Resend returned HTTP ${response.status}.`);
+  }
+}
+
+module.exports = { isConfigured, sendCode, sendWalletCredit };

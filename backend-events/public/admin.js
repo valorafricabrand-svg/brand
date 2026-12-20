@@ -1032,7 +1032,7 @@
           description: form.elements.description.value
         })
       });
-      setFeedback(feedback, `Added KES ${result.creditedKes.toLocaleString('en-KE')} to ${result.email}. New Sandbox Money balance: KES ${result.sandboxBalanceKes.toLocaleString('en-KE')}.`);
+      setFeedback(feedback, `Deposited KES ${result.creditedKes.toLocaleString('en-KE')} to ${result.email}. New wallet balance: KES ${result.balanceKes.toLocaleString('en-KE')}.${result.emailSent ? ' Deposit email sent.' : ' Email delivery unavailable.'}`);
       form.reset();
     } catch (error) {
       setFeedback(feedback, error.message, true);

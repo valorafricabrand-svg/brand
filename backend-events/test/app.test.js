@@ -185,6 +185,10 @@ const emailGateway = {
   },
   async sendCode(email, code, purpose) {
     emailCodes.set(`${email}:${purpose}`, code);
+  },
+  walletCredits: [],
+  async sendWalletCredit(email, context) {
+    this.walletCredits.push({ email, ...context });
   }
 };
 const ticketEmailAttempts = [];
@@ -4051,8 +4055,8 @@ test('shop cart checkout: catalogue prices, sizes, M-Pesa confirmation, wallet p
   assert.equal(listed.deliveryAddress, 'Kilimani, Nairobi');
 });
 
-test('admin can credit Sandbox Money and buyers can spend it on tickets', async () => {
-  const buyerAuth = createTestAccountAuth(`sandbox-${crypto.randomUUID()}@example.com`);
+test('admin wallet credit deposits real wallet money and sends an email', async () => {
+  const buyerAuth = createTestAccountAuth(`wallet-credit-${crypto.randomUUID()}@example.com`);
   createTestWallet(buyerAuth, 0);
   const tokenHash = crypto.createHash('sha256')
     .update(buyerAuth.Authorization.slice('Bearer '.length)).digest('hex');
@@ -4063,7 +4067,7 @@ test('admin can credit Sandbox Money and buyers can spend it on tickets', async 
 
   const before = await request(app).get('/api/wallet').set(buyerAuth);
   assert.equal(before.status, 200);
-  assert.equal(before.body.sandboxBalanceKes, 0);
+  assert.equal(before.body.balanceKes, 0);
 
   const credited = await request(app).post('/api/wallet/admin/credit').set(admin).send({
     email: account.email,
@@ -4072,7 +4076,9 @@ test('admin can credit Sandbox Money and buyers can spend it on tickets', async 
     description: 'Cancelled ticket refund'
   });
   assert.equal(credited.status, 201);
-  assert.equal(credited.body.sandboxBalanceKes, 2500);
+  assert.equal(credited.body.balanceKes, 2500);
+  assert.equal(credited.body.emailSent, true);
+  assert.ok(emailGateway.walletCredits.find((credit) => credit.email === account.email && credit.amountKes === 2500));
 
   const eventId = crypto.randomUUID();
   db.prepare(`
@@ -4087,19 +4093,15 @@ test('admin can credit Sandbox Money and buyers can spend it on tickets', async 
     100, 1000, 'Sandbox Organizer', 'sandbox-organizer@example.com', '254700000000', 'approved'
   );
   const event = { id: eventId };
-  const insufficient = await request(app).post('/api/orders/tickets').set(buyerAuth).send({
+  const purchase = await request(app).post('/api/orders/tickets').set(buyerAuth).send({
     eventId: event.id,
     ticketType: 'Regular',
     buyerName: 'Sandbox Buyer',
     quantity: 1,
-    paymentMethod: 'sandbox'
+    paymentMethod: 'wallet'
   });
-  const sandboxWallet = await request(app).get('/api/wallet').set(buyerAuth);
-  if (insufficient.status === 402) {
-    assert.equal(sandboxWallet.body.sandboxBalanceKes, 2500);
-  } else {
-    assert.equal(insufficient.status, 201, JSON.stringify(insufficient.body));
-    assert.equal(insufficient.body.status, 'paid');
-    assert.ok(sandboxWallet.body.sandboxBalanceKes < 2500);
-  }
+  assert.equal(purchase.status, 201, JSON.stringify(purchase.body));
+  assert.equal(purchase.body.status, 'paid');
+  const fundedWallet = await request(app).get('/api/wallet').set(buyerAuth);
+  assert.equal(fundedWallet.body.balanceKes, 1500);
 });
