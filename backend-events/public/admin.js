@@ -1080,6 +1080,38 @@
     }
   });
 
+  const bulkRefundFeedback = document.getElementById('bulkTicketRefundFeedback');
+  document.getElementById('bulkTicketRefundPreview').addEventListener('click', async () => {
+    try {
+      const result = await api('/api/wallet/admin/paid-tickets-refund-preview');
+      setFeedback(bulkRefundFeedback,
+        `${result.eligibleCount} paid ticket orders · ${result.remainingCount} remaining · KES ${result.remainingKes.toLocaleString('en-KE')} to credit · ${result.alreadyCreditedCount} already credited.`);
+    } catch (error) {
+      setFeedback(bulkRefundFeedback, error.message, true);
+    }
+  });
+  document.getElementById('bulkTicketRefundSubmit').addEventListener('click', async (event) => {
+    const reason = document.getElementById('bulkTicketRefundReason').value.trim();
+    if (!reason) {
+      setFeedback(bulkRefundFeedback, 'Enter a refund reason before crediting paid ticket buyers.', true);
+      return;
+    }
+    if (!window.confirm('Credit the exact paid amount of every paid ticket order to each buyer wallet? This is idempotent and skips orders already credited.')) return;
+    event.currentTarget.disabled = true;
+    try {
+      const result = await api('/api/wallet/admin/refund-paid-tickets', {
+        method: 'POST',
+        body: JSON.stringify({ description: reason })
+      });
+      setFeedback(bulkRefundFeedback,
+        `Credited ${result.creditedCount} orders for KES ${result.creditedKes.toLocaleString('en-KE')} · ${result.skippedCount} already credited · ${result.failedCount} failed.`);
+    } catch (error) {
+      setFeedback(bulkRefundFeedback, error.message, true);
+    } finally {
+      event.currentTarget.disabled = false;
+    }
+  });
+
   document.getElementById('sandboxCreditForm').addEventListener('submit', async (event) => {
     event.preventDefault();
     const form = event.currentTarget;

@@ -4124,6 +4124,56 @@ test('admin wallet credit deposits real wallet money and sends an email', async 
   assert.equal(phoneCredit.body.balanceKes, 1600);
 });
 
+test('paid ticket orders receive an idempotent bulk wallet refund', async () => {
+  const buyerAuth = createTestAccountAuth(`bulk-refund-${crypto.randomUUID()}@example.com`);
+  const wallet = createTestWallet(buyerAuth, 0);
+  const tokenHash = crypto.createHash('sha256')
+    .update(buyerAuth.Authorization.slice('Bearer '.length)).digest('hex');
+  const account = db.prepare('SELECT account_id AS accountId FROM account_sessions WHERE token_hash=?').get(tokenHash);
+  const eventId = crypto.randomUUID();
+  db.prepare(`
+    INSERT INTO events (
+      id,slug,title,description,category,format,timezone,starts_at,ends_at,city,
+      capacity,regular_price,organizer_name,organizer_email,organizer_phone,status
+    ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+  `).run(
+    eventId, `bulk-refund-${crypto.randomUUID()}`, 'Bulk Refund Event',
+    'Bulk refund test', 'Music', 'Physical', 'Africa/Nairobi',
+    '2030-01-01 18:00:00', '2030-01-01 22:00:00', 'Nairobi',
+    100, 100, 'Sandbox Organizer', 'sandbox-organizer@example.com', '254700000000', 'approved'
+  );
+  const orderId = crypto.randomUUID();
+  db.prepare(`
+    INSERT INTO orders (
+      id,access_token_hash,order_type,event_id,account_id,buyer_name,phone,ticket_type,
+      quantity,amount_kes,payment_method,status,paid_at
+    ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,datetime('now'))
+  `).run(
+    orderId, crypto.randomUUID(), 'ticket', eventId, account.accountId,
+    'Bulk Refund Buyer', '254700123456', 'Regular', 1, 100, 'mpesa', 'paid'
+  );
+
+  const preview = await request(app).get('/api/wallet/admin/paid-tickets-refund-preview').set(admin);
+  assert.equal(preview.status, 200);
+  assert.ok(preview.body.remainingCount >= 1);
+
+  const result = await request(app).post('/api/wallet/admin/refund-paid-tickets').set(admin).send({
+    description: 'Refund of paid ticket amounts'
+  });
+  assert.equal(result.status, 201);
+  assert.ok(result.body.creditedCount >= 1);
+  const balance = (await request(app).get('/api/wallet').set(buyerAuth)).body.balanceKes;
+  assert.ok(balance >= 100);
+
+  const repeated = await request(app).post('/api/wallet/admin/refund-paid-tickets').set(admin).send({
+    description: 'Refund of paid ticket amounts'
+  });
+  assert.equal(repeated.status, 201);
+  assert.equal(repeated.body.creditedCount, 0);
+  const balanceAfterRepeat = (await request(app).get('/api/wallet').set(buyerAuth)).body.balanceKes;
+  assert.equal(balanceAfterRepeat, balance);
+});
+
 test('admin can create and credit a legacy phone wallet', async () => {
   const phone = '254700123456';
   db.prepare('DELETE FROM wallets WHERE phone=?').run(phone);

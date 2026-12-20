@@ -1732,6 +1732,120 @@ function createApp(options = {}) {
     res.json({ id: request.id, ...updated, emailSent });
   });
 
+  app.get('/api/wallet/admin/paid-tickets-refund-preview', requireAdmin, (req, res) => {
+    const eligible = db.prepare(`
+      SELECT o.id,o.account_id AS accountId,o.phone,o.amount_kes AS amountKes,o.created_at AS createdAt,
+        a.email,a.display_name AS displayName
+      FROM orders o
+      LEFT JOIN accounts a ON a.id=o.account_id
+      WHERE o.order_type='ticket' AND o.status IN ('paid','confirmed') AND o.amount_kes>0
+      ORDER BY o.created_at DESC,o.id DESC
+    `).all();
+    const alreadyCredited = eligible.filter((order) =>
+      db.prepare("SELECT 1 FROM wallet_transactions WHERE reference_type='ticket_refund' AND reference_id=?").get(order.id)
+    ).length;
+    res.json({
+      eligibleCount: eligible.length,
+      alreadyCreditedCount: alreadyCredited,
+      remainingCount: eligible.length - alreadyCredited,
+      remainingKes: eligible
+        .filter((order) => !db.prepare("SELECT 1 FROM wallet_transactions WHERE reference_type='ticket_refund' AND reference_id=?").get(order.id))
+        .reduce((total, order) => total + order.amountKes, 0)
+    });
+  });
+
+  app.post('/api/wallet/admin/refund-paid-tickets', requireAdmin, async (req, res) => {
+    const description = typeof req.body?.description === 'string' ? req.body.description.trim() : '';
+    if (!description || description.length > 500) {
+      return res.status(400).json({ error: 'Enter a refund reason (500 characters maximum).' });
+    }
+    const orders = db.prepare(`
+      SELECT o.id,o.account_id AS accountId,o.phone,o.amount_kes AS amountKes,
+        a.email,a.display_name AS displayName
+      FROM orders o
+      LEFT JOIN accounts a ON a.id=o.account_id
+      WHERE o.order_type='ticket' AND o.status IN ('paid','confirmed') AND o.amount_kes>0
+      ORDER BY o.created_at DESC,o.id DESC
+    `).all();
+    let creditedCount = 0;
+    let skippedCount = 0;
+    let creditedKes = 0;
+    let failedCount = 0;
+    const failures = [];
+
+    for (const order of orders) {
+      try {
+        const alreadyCredited = db.prepare(
+          "SELECT 1 FROM wallet_transactions WHERE reference_type='ticket_refund' AND reference_id=?"
+        ).get(order.id);
+        if (alreadyCredited) {
+          skippedCount += 1;
+          continue;
+        }
+        let wallet = order.accountId ? walletForAccount(order.accountId) : null;
+        if (!wallet && order.phone) {
+          let phone;
+          try {
+            phone = normalizePhone(order.phone);
+          } catch (error) {
+            phone = '';
+          }
+          if (phone) {
+            wallet = db.prepare('SELECT id,phone,account_type AS accountType,account_id AS accountId FROM wallets WHERE phone=?').get(phone);
+            if (!wallet) {
+              const walletId = crypto.randomUUID();
+              db.prepare(`
+                INSERT INTO wallets (id,phone,account_type,account_id)
+                VALUES (?, ?, 'buyer', ?)
+              `).run(walletId, phone, order.accountId || null);
+              wallet = db.prepare('SELECT id,phone,account_type AS accountType,account_id AS accountId FROM wallets WHERE id=?').get(walletId);
+            } else if (order.accountId && !wallet.accountId) {
+              db.prepare('UPDATE wallets SET account_id=? WHERE id=? AND account_id IS NULL').run(order.accountId, wallet.id);
+            }
+          }
+        }
+        if (!wallet) {
+          failedCount += 1;
+          failures.push({ orderId: order.id, reason: 'No buyer wallet or usable phone number.' });
+          continue;
+        }
+        db.transaction(() => {
+          db.prepare(`
+            INSERT INTO wallet_transactions (
+              id,wallet_id,reference_type,reference_id,transaction_type,amount_kes,status,description,completed_at
+            ) VALUES (?, ?, 'ticket_refund', ?, 'deposit', ?, 'completed', ?, datetime('now'))
+          `).run(
+            crypto.randomUUID(), wallet.id, order.id, order.amountKes,
+            `Ticket refund: ${description}`
+          );
+        })();
+        creditedCount += 1;
+        creditedKes += order.amountKes;
+        if (order.email && typeof emailGateway.sendWalletCredit === 'function' && emailGateway.isConfigured()) {
+          const snapshot = walletSnapshot(wallet.id);
+          try {
+            await emailGateway.sendWalletCredit(order.email, {
+              amountKes: order.amountKes,
+              balanceKes: snapshot.balanceKes,
+              transactionType: 'refund',
+              description
+            });
+          } catch (error) {
+            console.error(`Bulk ticket refund email failed for order ${order.id}:`, error.message);
+          }
+        }
+      } catch (error) {
+        if (String(error.message).includes('UNIQUE constraint failed')) {
+          skippedCount += 1;
+        } else {
+          failedCount += 1;
+          failures.push({ orderId: order.id, reason: error.message });
+        }
+      }
+    }
+    res.status(201).json({ eligibleCount: orders.length, creditedCount, creditedKes, skippedCount, failedCount, failures });
+  });
+
   app.post('/api/wallet/admin/credit', requireAdmin, async (req, res) => {
     const emailInput = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
     const phoneInput = typeof req.body?.phone === 'string' ? req.body.phone.trim() : '';

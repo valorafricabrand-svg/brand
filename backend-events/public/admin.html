@@ -155,6 +155,14 @@
           <button class="button primary" type="submit">Deposit to wallet</button>
         </form>
         <p class="feedback" id="sandboxCreditFeedback" aria-live="polite"></p>
+        <div class="sandbox-credit-form" style="margin-top:14px">
+          <label class="sandbox-credit-wide">Refund all paid ticket orders
+            <textarea id="bulkTicketRefundReason" maxlength="500" rows="3" placeholder="Reason for the ticket refund credits"></textarea>
+          </label>
+          <button class="button primary" id="bulkTicketRefundPreview" type="button">Preview eligible orders</button>
+          <button class="button reject" id="bulkTicketRefundSubmit" type="button">Credit every paid ticket buyer</button>
+        </div>
+        <p class="feedback" id="bulkTicketRefundFeedback" aria-live="polite"></p>
       </section>
       <section class="card admin-section" id="withdrawalsSection" hidden>
         <div class="section-heading"><div><h2>Wallet withdrawal requests</h2><p>Approve only after sending the M-Pesa or bank transfer. Approved requests deduct the amount from the buyer's wallet.</p></div></div>
