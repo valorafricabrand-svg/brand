@@ -4124,6 +4124,20 @@ test('admin wallet credit deposits real wallet money and sends an email', async 
   assert.equal(phoneCredit.body.balanceKes, 1600);
 });
 
+test('admin can create and credit a legacy phone wallet', async () => {
+  const phone = '254700123456';
+  db.prepare('DELETE FROM wallets WHERE phone=?').run(phone);
+  const credited = await request(app).post('/api/wallet/admin/credit').set(admin).send({
+    phone,
+    transactionType: 'admin_credit',
+    amountKes: 100,
+    description: 'M-Pesa ticket correction'
+  });
+  assert.equal(credited.status, 201);
+  assert.equal(credited.body.balanceKes, 100);
+  assert.equal(db.prepare('SELECT phone,account_id FROM wallets WHERE phone=?').get(phone).account_id, null);
+});
+
 test('buyer withdrawal requests are held, reviewed by admin, deducted on approval, and emailed', async () => {
   const buyerAuth = createTestAccountAuth(`withdrawal-${crypto.randomUUID()}@example.com`);
   createTestWallet(buyerAuth, 5000);

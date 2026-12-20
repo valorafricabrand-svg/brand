@@ -1766,11 +1766,22 @@ function createApp(options = {}) {
         return res.status(400).json({ error: error.message });
       }
       wallet = db.prepare(`
-        SELECT w.id,w.phone,w.account_type AS accountType,a.id AS accountId,a.email,a.display_name AS displayName
-        FROM wallets w JOIN accounts a ON a.id=w.account_id WHERE w.phone=? COLLATE NOCASE
+        SELECT w.id,w.phone,w.account_type AS accountType,w.account_id AS accountId,
+          a.email,a.display_name AS displayName
+        FROM wallets w LEFT JOIN accounts a ON a.id=w.account_id
+        WHERE w.phone=? COLLATE NOCASE
       `).get(phone);
-      if (!wallet) return res.status(404).json({ error: 'No linked Valor Wallet exists for that phone number.' });
-      account = { id: wallet.accountId, displayName: wallet.displayName, email: wallet.email };
+      if (!wallet) {
+        const walletId = crypto.randomUUID();
+        db.prepare(`
+          INSERT INTO wallets (id,phone,account_type,account_id)
+          VALUES (?, ?, 'buyer', NULL)
+        `).run(walletId, phone);
+        wallet = db.prepare('SELECT id,phone,account_type AS accountType,account_id AS accountId FROM wallets WHERE id=?').get(walletId);
+        account = null;
+      } else if (wallet.accountId) {
+        account = { id: wallet.accountId, displayName: wallet.displayName, email: wallet.email };
+      }
     }
     if (!wallet) wallet = walletForAccount(account.id);
     if (!wallet) return res.status(409).json({ error: 'This buyer has not linked a Valor Wallet yet.' });
@@ -1789,7 +1800,7 @@ function createApp(options = {}) {
     );
     const snapshot = walletSnapshot(wallet.id);
     let emailSent = false;
-    if (typeof emailGateway.sendWalletCredit === 'function' && emailGateway.isConfigured()) {
+    if (account && typeof emailGateway.sendWalletCredit === 'function' && emailGateway.isConfigured()) {
       try {
         await emailGateway.sendWalletCredit(account.email, {
           amountKes,
@@ -1803,8 +1814,8 @@ function createApp(options = {}) {
       }
     }
     return res.status(201).json({
-      email: account.email,
-      displayName: account.displayName,
+      email: account?.email || null,
+      displayName: account?.displayName || '',
       balanceKes: snapshot.balanceKes,
       creditedKes: amountKes,
       transactionType,
