@@ -1097,7 +1097,8 @@
       return;
     }
     if (!window.confirm('Credit the exact paid amount of every paid ticket order to each buyer wallet? This is idempotent and skips orders already credited.')) return;
-    event.currentTarget.disabled = true;
+    const submitButton = event.currentTarget;
+    submitButton.disabled = true;
     try {
       const result = await api('/api/wallet/admin/refund-paid-tickets', {
         method: 'POST',
@@ -1108,7 +1109,7 @@
     } catch (error) {
       setFeedback(bulkRefundFeedback, error.message, true);
     } finally {
-      event.currentTarget.disabled = false;
+      submitButton.disabled = false;
     }
   });
 
