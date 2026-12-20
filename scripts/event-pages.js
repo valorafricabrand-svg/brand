@@ -1468,6 +1468,7 @@
           }
         }
         const usesWallet = !isFreeTicket && paymentMethod.value === 'wallet';
+        const usesSandbox = !isFreeTicket && paymentMethod.value === 'sandbox';
         const usesStripe = !isFreeTicket && paymentMethod.value === 'stripe';
         const usesNowpayments = !isFreeTicket && paymentMethod.value === 'nowpayments';
         const usesPaypal = !isFreeTicket && paymentMethod.value === 'paypal';
@@ -1476,8 +1477,8 @@
         const paymentMethodLabel = paymentMethod.closest('label');
         if (paymentMethodLabel) paymentMethodLabel.hidden = isFreeTicket;
         paymentMethod.disabled = isFreeTicket;
-        phoneInput.required = isFreeTicket || (!usesWallet && !usesNowpayments && !usesPaypal && !usesGooglePay && !usesApplePay);
-        phoneInput.disabled = !isFreeTicket && (usesWallet || usesNowpayments || usesPaypal || usesGooglePay || usesApplePay);
+        phoneInput.required = isFreeTicket || (!usesWallet && !usesSandbox && !usesNowpayments && !usesPaypal && !usesGooglePay && !usesApplePay);
+        phoneInput.disabled = !isFreeTicket && (usesWallet || usesSandbox || usesNowpayments || usesPaypal || usesGooglePay || usesApplePay);
         const phoneLabel = phoneInput.closest('label');
         if (phoneLabel) {
           phoneLabel.hidden = !isFreeTicket && (usesWallet || usesNowpayments || usesPaypal || usesGooglePay || usesApplePay);

@@ -1944,7 +1944,7 @@
   // Payment methods are only listed when they actually work: unconfigured methods are removed
   // from the dropdown (not greyed out as "coming soon") and added back in a fixed order once
   // /api/health reports them as configured.
-  const PAYMENT_METHOD_ORDER = ['mpesa', 'wallet', 'paypal', 'googlepay', 'applepay', 'stripe', 'nowpayments'];
+  const PAYMENT_METHOD_ORDER = ['mpesa', 'wallet', 'sandbox', 'paypal', 'googlepay', 'applepay', 'stripe', 'nowpayments'];
   function syncPaymentOption(select, value, available, label) {
     if (!select) return;
     let option = select.querySelector(`option[value="${value}"]`);
@@ -2421,6 +2421,8 @@
         ? 'Confirming your free registration…'
         : paymentMethod === 'wallet'
           ? 'Paying with your Valor Wallet…'
+          : paymentMethod === 'sandbox'
+            ? 'Paying with Sandbox Money…'
           : paymentMethod === 'stripe'
             ? 'Starting Stripe Checkout…'
             : paymentMethod === 'nowpayments' ? 'Starting NOWPayments checkout…'

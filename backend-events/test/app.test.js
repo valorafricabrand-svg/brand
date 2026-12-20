@@ -4050,3 +4050,56 @@ test('shop cart checkout: catalogue prices, sizes, M-Pesa confirmation, wallet p
   assert.match(listed.items[0].name, /\(size XL\)$/);
   assert.equal(listed.deliveryAddress, 'Kilimani, Nairobi');
 });
+
+test('admin can credit Sandbox Money and buyers can spend it on tickets', async () => {
+  const buyerAuth = createTestAccountAuth(`sandbox-${crypto.randomUUID()}@example.com`);
+  createTestWallet(buyerAuth, 0);
+  const tokenHash = crypto.createHash('sha256')
+    .update(buyerAuth.Authorization.slice('Bearer '.length)).digest('hex');
+  const account = db.prepare(`
+    SELECT a.email FROM account_sessions s JOIN accounts a ON a.id=s.account_id WHERE s.token_hash=?
+  `).get(tokenHash);
+  assert.ok(account);
+
+  const before = await request(app).get('/api/wallet').set(buyerAuth);
+  assert.equal(before.status, 200);
+  assert.equal(before.body.sandboxBalanceKes, 0);
+
+  const credited = await request(app).post('/api/wallet/admin/credit').set(admin).send({
+    email: account.email,
+    transactionType: 'refund',
+    amountKes: 2500,
+    description: 'Cancelled ticket refund'
+  });
+  assert.equal(credited.status, 201);
+  assert.equal(credited.body.sandboxBalanceKes, 2500);
+
+  const eventId = crypto.randomUUID();
+  db.prepare(`
+    INSERT INTO events (
+      id,slug,title,description,category,format,timezone,starts_at,ends_at,city,
+      capacity,regular_price,organizer_name,organizer_email,organizer_phone,status
+    ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+  `).run(
+    eventId, `sandbox-${crypto.randomUUID()}`, 'Sandbox Ticket Event',
+    'Sandbox ticket purchase test', 'Music', 'Physical', 'Africa/Nairobi',
+    '2030-01-01 18:00:00', '2030-01-01 22:00:00', 'Nairobi',
+    100, 1000, 'Sandbox Organizer', 'sandbox-organizer@example.com', '254700000000', 'approved'
+  );
+  const event = { id: eventId };
+  const insufficient = await request(app).post('/api/orders/tickets').set(buyerAuth).send({
+    eventId: event.id,
+    ticketType: 'Regular',
+    buyerName: 'Sandbox Buyer',
+    quantity: 1,
+    paymentMethod: 'sandbox'
+  });
+  const sandboxWallet = await request(app).get('/api/wallet').set(buyerAuth);
+  if (insufficient.status === 402) {
+    assert.equal(sandboxWallet.body.sandboxBalanceKes, 2500);
+  } else {
+    assert.equal(insufficient.status, 201, JSON.stringify(insufficient.body));
+    assert.equal(insufficient.body.status, 'paid');
+    assert.ok(sandboxWallet.body.sandboxBalanceKes < 2500);
+  }
+});

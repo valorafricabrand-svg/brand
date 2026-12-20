@@ -207,6 +207,19 @@ db.exec(`
 
   CREATE INDEX IF NOT EXISTS wallet_transactions_history ON wallet_transactions(wallet_id, created_at DESC);
 
+  CREATE TABLE IF NOT EXISTS sandbox_wallet_ledger (
+    id TEXT PRIMARY KEY,
+    wallet_id TEXT NOT NULL REFERENCES wallets(id) ON DELETE CASCADE,
+    transaction_type TEXT NOT NULL CHECK (transaction_type IN ('admin_credit','refund','discount','ticket_purchase')),
+    amount_kes INTEGER NOT NULL CHECK (amount_kes != 0),
+    reference_type TEXT NOT NULL DEFAULT '',
+    reference_id TEXT NOT NULL DEFAULT '',
+    description TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+
+  CREATE INDEX IF NOT EXISTS sandbox_wallet_ledger_history ON sandbox_wallet_ledger(wallet_id, created_at DESC);
+
   CREATE TABLE IF NOT EXISTS accounts (
     id TEXT PRIMARY KEY,
     email TEXT NOT NULL UNIQUE COLLATE NOCASE,

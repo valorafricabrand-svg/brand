@@ -42,6 +42,7 @@
         <button class="tab" type="button" data-admin-tab="merchandise">Merchandise</button>
         <button class="tab" type="button" data-admin-tab="packages">Ad packages</button>
         <button class="tab" type="button" data-admin-tab="orders">All orders</button>
+        <button class="tab" type="button" data-admin-tab="sandbox">Sandbox Money</button>
         <button class="tab" type="button" data-admin-tab="partners">Creator partners</button>
         <button class="tab" type="button" data-admin-tab="partnership-applications">Partner program inquiries</button>
         <button class="tab" type="button" data-admin-tab="sponsorships">Paid sponsorships</button>
@@ -136,6 +137,23 @@
       <section class="card admin-section" id="ordersSection" hidden>
         <div class="section-heading"><div><h2>All orders</h2><p>Review ticket, advertising, and merchandise order payments.</p></div></div>
         <div class="record-list" id="ordersList"></div>
+      </section>
+      <section class="card admin-section" id="sandboxSection" hidden>
+        <div class="section-heading"><div><h2>Sandbox Money wallet credits</h2><p>Add non-withdrawable credits for refunds or discounts. Credits can only be used to buy event and movie tickets.</p></div></div>
+        <form class="sandbox-credit-form" id="sandboxCreditForm">
+          <label>Ticket buyer email<input name="email" type="email" maxlength="254" autocomplete="email" required></label>
+          <label>Credit type
+            <select name="transactionType">
+              <option value="admin_credit">Admin credit</option>
+              <option value="refund">Refund</option>
+              <option value="discount">Discount</option>
+            </select>
+          </label>
+          <label>Amount (KES)<input name="amountKes" type="number" min="1" max="10000000" step="1" required></label>
+          <label class="sandbox-credit-wide">Reason<textarea name="description" maxlength="500" rows="3" required></textarea></label>
+          <button class="button primary" type="submit">Add Sandbox Money</button>
+        </form>
+        <p class="feedback" id="sandboxCreditFeedback" aria-live="polite"></p>
       </section>
       <section class="card admin-section" id="partnersSection" hidden>
         <div class="section-heading"><div><h2>Creator &amp; affiliate partners</h2><p>Review applications, set individually agreed commission rates, and record manual payouts. Referral commissions count confirmed paid ticket orders only.</p></div></div>

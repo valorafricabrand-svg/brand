@@ -1016,6 +1016,31 @@
     loadSubmissions().catch((error) => setFeedback(feedback, error.message, true));
   });
 
+  document.getElementById('sandboxCreditForm').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const feedback = document.getElementById('sandboxCreditFeedback');
+    const submit = form.querySelector('button[type="submit"]');
+    submit.disabled = true;
+    try {
+      const result = await api('/api/wallet/admin/credit', {
+        method: 'POST',
+        body: JSON.stringify({
+          email: form.elements.email.value,
+          transactionType: form.elements.transactionType.value,
+          amountKes: Number(form.elements.amountKes.value),
+          description: form.elements.description.value
+        })
+      });
+      setFeedback(feedback, `Added KES ${result.creditedKes.toLocaleString('en-KE')} to ${result.email}. New Sandbox Money balance: KES ${result.sandboxBalanceKes.toLocaleString('en-KE')}.`);
+      form.reset();
+    } catch (error) {
+      setFeedback(feedback, error.message, true);
+    } finally {
+      submit.disabled = false;
+    }
+  });
+
   document.querySelector('.tabs').addEventListener('click', (event) => {
     const button = event.target.closest('[data-admin-tab]');
     if (!button) return;
@@ -1025,6 +1050,7 @@
     document.getElementById('merchandiseSection').hidden = button.dataset.adminTab !== 'merchandise';
     document.getElementById('packagesSection').hidden = button.dataset.adminTab !== 'packages';
     document.getElementById('ordersSection').hidden = button.dataset.adminTab !== 'orders';
+    document.getElementById('sandboxSection').hidden = button.dataset.adminTab !== 'sandbox';
     document.getElementById('partnersSection').hidden = button.dataset.adminTab !== 'partners';
     document.getElementById('partnershipApplicationsSection').hidden = button.dataset.adminTab !== 'partnership-applications';
     document.getElementById('sponsorshipsSection').hidden = button.dataset.adminTab !== 'sponsorships';

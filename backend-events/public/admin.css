@@ -62,6 +62,10 @@ input,select,textarea{width:100%;min-height:42px;padding:9px 11px;border:1px sol
 .gift-payout-fields{display:grid;grid-template-columns:1fr 1.4fr 1.3fr auto;align-items:end}
 .gift-payout-fields input{min-width:0}
 .gift-payout-fields .button{white-space:nowrap}
+.sandbox-credit-form{display:grid;grid-template-columns:1fr 1fr .7fr auto;gap:11px;align-items:end;padding:15px;border-radius:11px;background:#f7f9fb}
+.sandbox-credit-form label{margin:0}
+.sandbox-credit-wide{grid-column:1/-1}
+.sandbox-credit-form>.button{white-space:nowrap}
 .hero-slide-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px;margin-bottom:16px;padding:16px;border-radius:11px;background:#f7f9fb}
 .hero-slide-form label{margin:0 0 12px}
 .hero-slide-wide,.hero-slide-upload-note{grid-column:1/-1}

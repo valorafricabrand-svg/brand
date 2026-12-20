@@ -153,6 +153,7 @@
 
     window.sessionStorage.removeItem(phoneKey);
     document.getElementById('walletBalance').textContent = formatMoney(wallet.balanceKes);
+    document.getElementById('sandboxWalletBalance').textContent = formatMoney(wallet.sandboxBalanceKes);
     document.getElementById('walletLinkedPhone').textContent = `Phone wallet linked: ${wallet.wallet.phone} · ${wallet.wallet.accountType}`;
     document.getElementById('walletLinkedPhone').hidden = false;
     try {

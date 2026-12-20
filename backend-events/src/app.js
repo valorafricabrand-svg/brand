@@ -1292,14 +1292,19 @@ function createApp(options = {}) {
   }
 
   function walletSnapshot(walletId) {
-    if (!walletId) return { wallet: null, balanceKes: 0, transactions: [] };
+    if (!walletId) return { wallet: null, balanceKes: 0, sandboxBalanceKes: 0, transactions: [], sandboxTransactions: [] };
     const wallet = db.prepare('SELECT id,phone,account_type AS accountType,created_at AS createdAt FROM wallets WHERE id=?').get(walletId);
     const balance = db.prepare("SELECT COALESCE(SUM(amount_kes),0) AS balance FROM wallet_transactions WHERE wallet_id=? AND status='completed'").get(walletId).balance;
+    const sandboxBalance = db.prepare('SELECT COALESCE(SUM(amount_kes),0) AS balance FROM sandbox_wallet_ledger WHERE wallet_id=?').get(walletId).balance;
     const transactions = db.prepare(`
       SELECT id,transaction_type AS type,amount_kes AS amountKes,status,receipt,description,created_at AS createdAt
       FROM wallet_transactions WHERE wallet_id=? ORDER BY created_at DESC,id DESC LIMIT 30
     `).all(walletId);
-    return { wallet, balanceKes: balance, transactions };
+    const sandboxTransactions = db.prepare(`
+      SELECT id,transaction_type AS type,amount_kes AS amountKes,description,created_at AS createdAt
+      FROM sandbox_wallet_ledger WHERE wallet_id=? ORDER BY created_at DESC,id DESC LIMIT 30
+    `).all(walletId);
+    return { wallet, balanceKes: balance, sandboxBalanceKes: sandboxBalance, transactions, sandboxTransactions };
   }
 
   function recordWalletTransaction(walletId, amountKes, transactionType, referenceType, referenceId, description) {
@@ -1601,6 +1606,46 @@ function createApp(options = {}) {
   app.get('/api/wallet', requireAccount, (req, res) => {
     const wallet = walletForAccount(req.account.id);
     res.json({ linked: Boolean(wallet), ...walletSnapshot(wallet && wallet.id) });
+  });
+
+  app.post('/api/wallet/admin/credit', requireAdmin, (req, res) => {
+    const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+    const amountKes = req.body?.amountKes;
+    const transactionType = req.body?.transactionType || 'admin_credit';
+    const description = typeof req.body?.description === 'string' ? req.body.description.trim() : '';
+    if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+      return res.status(400).json({ error: 'Enter a valid ticket buyer account email.' });
+    }
+    if (!Number.isSafeInteger(amountKes) || amountKes < 1 || amountKes > 10000000) {
+      return res.status(400).json({ error: 'Enter a sandbox credit from KES 1 to KES 10,000,000.' });
+    }
+    if (!['admin_credit','refund','discount'].includes(transactionType)) {
+      return res.status(400).json({ error: 'Choose admin credit, refund, or discount.' });
+    }
+    if (!description || description.length > 500) {
+      return res.status(400).json({ error: 'Enter a short reason for the sandbox credit.' });
+    }
+    const account = db.prepare('SELECT id,display_name AS displayName,email FROM accounts WHERE email=? COLLATE NOCASE').get(email);
+    if (!account) return res.status(404).json({ error: 'No Valor Africa account exists for that email.' });
+    const wallet = walletForAccount(account.id);
+    if (!wallet) return res.status(409).json({ error: 'This buyer has not linked a Valor Wallet yet.' });
+    db.prepare(`
+      INSERT INTO sandbox_wallet_ledger (
+        id,wallet_id,transaction_type,amount_kes,reference_type,reference_id,description
+      ) VALUES (?,?,?,?,?,?,?)
+    `).run(
+      crypto.randomUUID(), wallet.id, transactionType, amountKes,
+      'admin', String(req.admin && req.admin.id || ''), description
+    );
+    const snapshot = walletSnapshot(wallet.id);
+    return res.status(201).json({
+      email: account.email,
+      displayName: account.displayName,
+      sandboxBalanceKes: snapshot.sandboxBalanceKes,
+      creditedKes: amountKes,
+      transactionType,
+      description
+    });
   });
 
   const walletTransactionTypes = new Set([
@@ -5702,15 +5747,15 @@ function createApp(options = {}) {
         giftRecipientName = '', giftRecipientContact = '', giftMessage = '',
         showtimeAt = '', seatLabels = [] } = req.body || {};
       const paymentMethod = req.body && req.body.paymentMethod || 'mpesa';
-      if (!['mpesa','wallet','stripe','nowpayments','paypal','googlepay','applepay'].includes(paymentMethod)) return res.status(400).json({ error: 'Choose M-Pesa, Valor Wallet, Stripe Checkout, NOWPayments, PayPal, Google Pay, or Apple Pay as the payment method.' });
-      req.wallet = paymentMethod === 'wallet' ? walletForAccount(req.account.id) : null;
-      if (paymentMethod === 'wallet' && !req.wallet) return res.status(409).json({ error: 'Verify and link your phone number before paying from your wallet.' });
-      const phone = paymentMethod === 'wallet'
+      if (!['mpesa','wallet','sandbox','stripe','nowpayments','paypal','googlepay','applepay'].includes(paymentMethod)) return res.status(400).json({ error: 'Choose M-Pesa, Valor Wallet, Sandbox Money, Stripe Checkout, NOWPayments, PayPal, Google Pay, or Apple Pay as the payment method.' });
+      req.wallet = ['wallet','sandbox'].includes(paymentMethod) ? walletForAccount(req.account.id) : null;
+      if (['wallet','sandbox'].includes(paymentMethod) && !req.wallet) return res.status(409).json({ error: 'Verify and link your phone number before paying from your wallet.' });
+      const phone = ['wallet','sandbox'].includes(paymentMethod)
         ? req.wallet.phone
         : paymentMethod === 'nowpayments' || paymentMethod === 'paypal' || paymentMethod === 'googlepay' || paymentMethod === 'applepay' ? '' : normalizePhone(inputPhone);
       if (typeof eventId !== 'string' || !eventId || typeof ticketType !== 'string' || !ticketType) return res.status(400).json({ error: 'Choose a published event and ticket type.' });
       if (typeof buyerName !== 'string' || !buyerName.trim() || buyerName.length > 120) return res.status(400).json({ error: 'Enter the ticket buyer’s name.' });
-      if (!phone && paymentMethod !== 'nowpayments' && paymentMethod !== 'paypal' && paymentMethod !== 'googlepay' && paymentMethod !== 'applepay') {
+      if (!phone && !['sandbox','nowpayments','paypal','googlepay','applepay'].includes(paymentMethod)) {
         return res.status(400).json({ error: 'Enter a Kenyan Safaricom M-Pesa number: 0712345678, 0112345678, or +254712345678.' });
       }
       if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 10) return res.status(400).json({ error: 'Ticket quantity must be 1–10.' });
@@ -5895,6 +5940,27 @@ function createApp(options = {}) {
             for (let ticket = 0; ticket < quantity * admits; ticket += 1) {
               insertTicket.run(crypto.randomUUID(), created.id, eventId, ticketType);
             }
+          } else if (paymentMethod === 'sandbox') {
+            const total = price * quantity;
+            const balance = db.prepare('SELECT COALESCE(SUM(amount_kes),0) AS balance FROM sandbox_wallet_ledger WHERE wallet_id=?')
+              .get(req.wallet.id).balance;
+            if (balance < total) {
+              throw Object.assign(new Error('Your Sandbox Money balance is too low.'), { statusCode: 402 });
+            }
+            db.prepare("UPDATE orders SET status='paid',result_description=?,paid_at=datetime('now') WHERE id=?")
+              .run('Ticket order paid from Sandbox Money.', created.id);
+            db.prepare(`
+              INSERT INTO sandbox_wallet_ledger (
+                id,wallet_id,transaction_type,amount_kes,reference_type,reference_id,description
+              ) VALUES (?,?, 'ticket_purchase', ?, 'order', ?, ?)
+            `).run(
+              crypto.randomUUID(), req.wallet.id, -total, created.id,
+              `${quantity} ${ticketType} ticket(s) paid with Sandbox Money`
+            );
+            const insertTicket = db.prepare('INSERT INTO tickets (code,order_id,event_id,ticket_type) VALUES (?,?,?,?)');
+            for (let ticket = 0; ticket < quantity * admits; ticket += 1) {
+              insertTicket.run(crypto.randomUUID(), created.id, eventId, ticketType);
+            }
           }
           return created;
         })();
@@ -5918,6 +5984,15 @@ function createApp(options = {}) {
           accessToken: order.accessToken,
           status: 'paid',
           message: 'Your ticket order was paid using Valor Wallet.'
+        });
+      }
+      if (paymentMethod === 'sandbox') {
+        scheduleTicketEmail(order.id);
+        return res.status(201).json({
+          orderId: order.id,
+          accessToken: order.accessToken,
+          status: 'paid',
+          message: 'Your ticket order was paid using Sandbox Money.'
         });
       }
       if (paymentMethod === 'stripe') {
