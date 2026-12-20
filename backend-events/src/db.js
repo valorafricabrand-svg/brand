@@ -1275,6 +1275,88 @@ if (!walletTransactionColumnsFinal.some((column) => column.name === 'paypal_amou
   db.exec('ALTER TABLE wallet_transactions ADD COLUMN paypal_amount_usd REAL');
 }
 db.exec('CREATE UNIQUE INDEX IF NOT EXISTS wallet_transactions_paypal_order ON wallet_transactions(paypal_order_id) WHERE paypal_order_id IS NOT NULL');
+const walletTransactionsSchema = db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='wallet_transactions'").get();
+if (walletTransactionsSchema && !String(walletTransactionsSchema.sql).includes("'withdrawal'")) {
+  const migrationColumns = db.prepare('PRAGMA table_info(wallet_transactions)').all();
+  if (!migrationColumns.some((column) => column.name === 'merchandise_order_id')) db.exec('ALTER TABLE wallet_transactions ADD COLUMN merchandise_order_id TEXT');
+  if (!migrationColumns.some((column) => column.name === 'shop_order_id')) db.exec('ALTER TABLE wallet_transactions ADD COLUMN shop_order_id TEXT');
+  if (!migrationColumns.some((column) => column.name === 'reference_type')) db.exec("ALTER TABLE wallet_transactions ADD COLUMN reference_type TEXT NOT NULL DEFAULT ''");
+  if (!migrationColumns.some((column) => column.name === 'reference_id')) db.exec("ALTER TABLE wallet_transactions ADD COLUMN reference_id TEXT NOT NULL DEFAULT ''");
+  db.exec('PRAGMA foreign_keys = OFF');
+  db.exec(`
+    BEGIN IMMEDIATE;
+    CREATE TABLE wallet_transactions_withdrawal_new (
+      id TEXT PRIMARY KEY,
+      wallet_id TEXT NOT NULL REFERENCES wallets(id),
+      order_id TEXT UNIQUE REFERENCES orders(id),
+      merchandise_order_id TEXT UNIQUE REFERENCES merchandise_orders(id),
+      shop_order_id TEXT UNIQUE REFERENCES shop_orders(id),
+      reference_type TEXT NOT NULL DEFAULT '',
+      reference_id TEXT NOT NULL DEFAULT '',
+      transaction_type TEXT NOT NULL CHECK (transaction_type IN (
+        'deposit','ticket_purchase','ad_purchase','merchandise_purchase',
+        'gift_card_purchase','gift_card_redemption','gift_card_refund','merchant_voucher_purchase',
+        'sponsorship_purchase','shop_purchase','withdrawal'
+      )),
+      amount_kes INTEGER NOT NULL CHECK (amount_kes != 0),
+      status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','completed','failed','review')),
+      checkout_request_id TEXT UNIQUE,
+      merchant_request_id TEXT,
+      receipt TEXT UNIQUE,
+      description TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      completed_at TEXT,
+      nowpayments_invoice_id TEXT,
+      nowpayments_price_amount_usd REAL,
+      paypal_order_id TEXT,
+      paypal_amount_usd REAL
+    );
+    INSERT INTO wallet_transactions_withdrawal_new (
+      id,wallet_id,order_id,merchandise_order_id,shop_order_id,reference_type,reference_id,
+      transaction_type,amount_kes,status,checkout_request_id,merchant_request_id,receipt,
+      description,created_at,completed_at,nowpayments_invoice_id,nowpayments_price_amount_usd,
+      paypal_order_id,paypal_amount_usd
+    )
+    SELECT
+      id,wallet_id,order_id,
+      merchandise_order_id,
+      shop_order_id,
+      reference_type,
+      reference_id,
+      transaction_type,amount_kes,status,checkout_request_id,merchant_request_id,receipt,
+      description,created_at,completed_at,
+      nowpayments_invoice_id,
+      nowpayments_price_amount_usd,
+      paypal_order_id,
+      paypal_amount_usd
+    FROM wallet_transactions;
+    DROP TABLE wallet_transactions;
+    ALTER TABLE wallet_transactions_withdrawal_new RENAME TO wallet_transactions;
+    CREATE INDEX wallet_transactions_history ON wallet_transactions(wallet_id,created_at DESC);
+    CREATE INDEX wallet_transactions_reference ON wallet_transactions(reference_type,reference_id);
+    CREATE UNIQUE INDEX wallet_transactions_nowpayments_invoice ON wallet_transactions(nowpayments_invoice_id) WHERE nowpayments_invoice_id IS NOT NULL;
+    CREATE UNIQUE INDEX wallet_transactions_paypal_order ON wallet_transactions(paypal_order_id) WHERE paypal_order_id IS NOT NULL;
+    COMMIT;
+  `);
+  db.exec('PRAGMA foreign_keys = ON');
+}
+
+db.exec(`
+  CREATE TABLE IF NOT EXISTS wallet_withdrawal_requests (
+    id TEXT PRIMARY KEY,
+    wallet_id TEXT NOT NULL REFERENCES wallets(id) ON DELETE CASCADE,
+    account_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+    amount_kes INTEGER NOT NULL CHECK (amount_kes > 0),
+    destination_phone TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','rejected')),
+    admin_note TEXT NOT NULL DEFAULT '',
+    transfer_reference TEXT NOT NULL DEFAULT '',
+    requested_at TEXT NOT NULL DEFAULT (datetime('now')),
+    reviewed_at TEXT,
+    admin_id INTEGER
+  );
+  CREATE INDEX IF NOT EXISTS wallet_withdrawals_status ON wallet_withdrawal_requests(status, requested_at DESC);
+`);
 db.exec(`
   INSERT OR IGNORE INTO wallet_transactions (
     id,wallet_id,reference_type,reference_id,transaction_type,amount_kes,status,description,completed_at

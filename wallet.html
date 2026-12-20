@@ -95,6 +95,17 @@
         <button class="button button-primary" type="submit" id="walletDepositSubmit">Deposit with M-Pesa</button>
         <p class="page-feedback" id="walletDepositFeedback" aria-live="polite"></p>
       </form>
+      <form id="walletWithdrawalForm" class="service-form wallet-deposit">
+        <h2>Request a withdrawal</h2>
+        <p>Funds will be sent to your linked phone wallet after an admin approves and processes the request.</p>
+        <label>Amount (KES)<input name="amountKes" type="number" min="100" max="150000" step="1" value="500" required></label>
+        <button class="button secondary" type="submit" id="walletWithdrawalSubmit">Submit withdrawal request</button>
+        <p class="page-feedback" id="walletWithdrawalFeedback" aria-live="polite"></p>
+      </form>
+      <div class="wallet-transactions">
+        <h2>Withdrawal requests</h2>
+        <div id="walletWithdrawals" class="wallet-transaction-list"></div>
+      </div>
       <div class="wallet-transactions">
         <div class="wallet-transactions-heading">
           <h2>Transaction history</h2>

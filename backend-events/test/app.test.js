@@ -189,6 +189,10 @@ const emailGateway = {
   walletCredits: [],
   async sendWalletCredit(email, context) {
     this.walletCredits.push({ email, ...context });
+  },
+  walletWithdrawals: [],
+  async sendWalletWithdrawal(email, context) {
+    this.walletWithdrawals.push({ email, ...context });
   }
 };
 const ticketEmailAttempts = [];
@@ -4104,4 +4108,37 @@ test('admin wallet credit deposits real wallet money and sends an email', async 
   assert.equal(purchase.body.status, 'paid');
   const fundedWallet = await request(app).get('/api/wallet').set(buyerAuth);
   assert.equal(fundedWallet.body.balanceKes, 1500);
+});
+
+test('buyer withdrawal requests are held, reviewed by admin, deducted on approval, and emailed', async () => {
+  const buyerAuth = createTestAccountAuth(`withdrawal-${crypto.randomUUID()}@example.com`);
+  createTestWallet(buyerAuth, 5000);
+
+  const requestResult = await request(app).post('/api/wallet/withdrawals').set(buyerAuth).send({ amountKes: 2000 });
+  assert.equal(requestResult.status, 201);
+  assert.equal(requestResult.body.status, 'pending');
+
+  const heldWallet = await request(app).get('/api/wallet').set(buyerAuth);
+  assert.equal(heldWallet.body.balanceKes, 3000);
+  assert.equal(heldWallet.body.pendingWithdrawalsKes, 2000);
+
+  const adminList = await request(app).get('/api/wallet/withdrawals/admin').set(admin);
+  assert.equal(adminList.status, 200);
+  const withdrawal = adminList.body.requests.find((row) => row.id === requestResult.body.id);
+  assert.ok(withdrawal);
+  assert.equal(withdrawal.status, 'pending');
+
+  const approved = await request(app).patch(`/api/wallet/withdrawals/admin/${requestResult.body.id}`)
+    .set(admin).send({ status: 'approved', transferReference: 'MPESA-WITHDRAWAL-123', adminNote: 'Processed by M-Pesa' });
+  assert.equal(approved.status, 200);
+  assert.equal(approved.body.status, 'approved');
+  assert.equal(approved.body.emailSent, true);
+  assert.ok(emailGateway.walletWithdrawals.find((email) => email.status === 'approved'));
+
+  const finalWallet = await request(app).get('/api/wallet').set(buyerAuth);
+  assert.equal(finalWallet.body.balanceKes, 3000);
+  assert.equal(finalWallet.body.pendingWithdrawalsKes, 0);
+  const buyerRequests = await request(app).get('/api/wallet/withdrawals').set(buyerAuth);
+  assert.equal(buyerRequests.body.requests[0].status, 'approved');
+  assert.equal(buyerRequests.body.requests[0].transferReference, 'MPESA-WITHDRAWAL-123');
 });

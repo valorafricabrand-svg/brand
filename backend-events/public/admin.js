@@ -1016,6 +1016,70 @@
     loadSubmissions().catch((error) => setFeedback(feedback, error.message, true));
   });
 
+  async function loadWithdrawals() {
+    const list = document.getElementById('withdrawalsList');
+    list.replaceChildren();
+    const { requests } = await api('/api/wallet/withdrawals/admin');
+    if (!requests.length) return addText(list, 'p', 'empty', 'No withdrawal requests.');
+    requests.forEach((request) => {
+      const card = document.createElement('article');
+      card.className = 'record';
+      card.dataset.withdrawalId = request.id;
+      addText(card, 'h3', '', `${request.displayName || 'Buyer'} · KES ${Number(request.amountKes).toLocaleString('en-KE')}`);
+      addText(card, 'p', 'record-meta', `${request.status.toUpperCase()} · ${request.email} · Destination ${request.destinationPhone} · Requested ${new Date(request.requestedAt).toLocaleString()}`);
+      if (request.transferReference) addText(card, 'p', 'record-contact', `Transfer reference: ${request.transferReference}`);
+      if (request.adminNote) addText(card, 'p', 'record-description', `Admin note: ${request.adminNote}`);
+      if (request.status === 'pending') {
+        const fields = document.createElement('div');
+        fields.className = 'record-actions';
+        const reference = document.createElement('input');
+        reference.placeholder = 'M-Pesa / transfer reference';
+        reference.dataset.withdrawalReference = '';
+        reference.maxLength = 120;
+        const note = document.createElement('input');
+        note.placeholder = 'Admin note (optional)';
+        note.dataset.withdrawalNote = '';
+        note.maxLength = 500;
+        const approve = document.createElement('button');
+        approve.type = 'button';
+        approve.className = 'button primary';
+        approve.dataset.reviewWithdrawal = 'approved';
+        approve.textContent = 'Approve & deduct';
+        const reject = document.createElement('button');
+        reject.type = 'button';
+        reject.className = 'button reject';
+        reject.dataset.reviewWithdrawal = 'rejected';
+        reject.textContent = 'Reject';
+        fields.append(reference, note, approve, reject);
+        card.appendChild(fields);
+      }
+      list.appendChild(card);
+    });
+  }
+
+  document.getElementById('withdrawalsList').addEventListener('click', async (event) => {
+    const button = event.target.closest('[data-review-withdrawal]');
+    if (!button) return;
+    const card = button.closest('[data-withdrawal-id]');
+    const status = button.dataset.reviewWithdrawal;
+    const transferReference = card.querySelector('[data-withdrawal-reference]')?.value || '';
+    const adminNote = card.querySelector('[data-withdrawal-note]')?.value || '';
+    if (status === 'approved' && !window.confirm('Only confirm approval after the payout has been sent and the transfer reference is accurate. The wallet amount will be deducted.')) return;
+    if (status === 'rejected' && !window.confirm('Reject this withdrawal request? The wallet balance will not be deducted.')) return;
+    button.disabled = true;
+    try {
+      await api(`/api/wallet/withdrawals/admin/${encodeURIComponent(card.dataset.withdrawalId)}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status, transferReference, adminNote })
+      });
+      setFeedback(document.getElementById('withdrawalsFeedback'), status === 'approved' ? 'Withdrawal approved and wallet balance deducted.' : 'Withdrawal request rejected.');
+      await loadWithdrawals();
+    } catch (error) {
+      setFeedback(document.getElementById('withdrawalsFeedback'), error.message, true);
+      button.disabled = false;
+    }
+  });
+
   document.getElementById('sandboxCreditForm').addEventListener('submit', async (event) => {
     event.preventDefault();
     const form = event.currentTarget;
@@ -1051,6 +1115,7 @@
     document.getElementById('packagesSection').hidden = button.dataset.adminTab !== 'packages';
     document.getElementById('ordersSection').hidden = button.dataset.adminTab !== 'orders';
     document.getElementById('sandboxSection').hidden = button.dataset.adminTab !== 'sandbox';
+    document.getElementById('withdrawalsSection').hidden = button.dataset.adminTab !== 'withdrawals';
     document.getElementById('partnersSection').hidden = button.dataset.adminTab !== 'partners';
     document.getElementById('partnershipApplicationsSection').hidden = button.dataset.adminTab !== 'partnership-applications';
     document.getElementById('sponsorshipsSection').hidden = button.dataset.adminTab !== 'sponsorships';
@@ -1059,6 +1124,9 @@
     document.getElementById('giftsSection').hidden = button.dataset.adminTab !== 'gifts';
     document.getElementById('remindersSection').hidden = button.dataset.adminTab !== 'reminders';
     document.getElementById('analyticsSection').hidden = button.dataset.adminTab !== 'analytics';
+    if (button.dataset.adminTab === 'withdrawals') {
+      loadWithdrawals().catch((error) => setFeedback(document.getElementById('withdrawalsFeedback'), error.message, true));
+    }
     if (button.dataset.adminTab === 'partners') {
       loadPartners().catch((error) => setFeedback(feedback, error.message, true));
     }

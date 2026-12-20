@@ -43,6 +43,7 @@
         <button class="tab" type="button" data-admin-tab="packages">Ad packages</button>
         <button class="tab" type="button" data-admin-tab="orders">All orders</button>
         <button class="tab" type="button" data-admin-tab="sandbox">Wallet credits</button>
+        <button class="tab" type="button" data-admin-tab="withdrawals">Withdrawal requests</button>
         <button class="tab" type="button" data-admin-tab="partners">Creator partners</button>
         <button class="tab" type="button" data-admin-tab="partnership-applications">Partner program inquiries</button>
         <button class="tab" type="button" data-admin-tab="sponsorships">Paid sponsorships</button>
@@ -154,6 +155,11 @@
           <button class="button primary" type="submit">Deposit to wallet</button>
         </form>
         <p class="feedback" id="sandboxCreditFeedback" aria-live="polite"></p>
+      </section>
+      <section class="card admin-section" id="withdrawalsSection" hidden>
+        <div class="section-heading"><div><h2>Wallet withdrawal requests</h2><p>Approve only after sending the M-Pesa or bank transfer. Approved requests deduct the amount from the buyer's wallet.</p></div></div>
+        <div class="record-list" id="withdrawalsList"></div>
+        <p class="feedback" id="withdrawalsFeedback" aria-live="polite"></p>
       </section>
       <section class="card admin-section" id="partnersSection" hidden>
         <div class="section-heading"><div><h2>Creator &amp; affiliate partners</h2><p>Review applications, set individually agreed commission rates, and record manual payouts. Referral commissions count confirmed paid ticket orders only.</p></div></div>

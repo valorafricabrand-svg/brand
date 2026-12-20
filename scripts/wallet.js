@@ -13,6 +13,10 @@
   const transactionsList = document.getElementById('walletTransactions');
   const loadMoreButton = document.getElementById('walletLoadMore');
   const exportButton = document.getElementById('walletExportButton');
+  const withdrawalFeedback = document.getElementById('walletWithdrawalFeedback');
+  const withdrawalForm = document.getElementById('walletWithdrawalForm');
+  const withdrawalSubmit = document.getElementById('walletWithdrawalSubmit');
+  const withdrawalsList = document.getElementById('walletWithdrawals');
   const transactionsPerPage = 20;
   let walletAvailable = false;
   let transactionOffset = 0;
@@ -136,6 +140,43 @@
     return result.transactions.some((transaction) => transaction.status === 'pending');
   }
 
+  async function loadWithdrawals() {
+    const result = await window.valorEventsApi('/api/wallet/withdrawals', { headers: authHeaders() });
+    withdrawalsList.replaceChildren();
+    if (!result.requests.length) {
+      const empty = document.createElement('p');
+      empty.className = 'wallet-empty';
+      empty.textContent = 'No withdrawal requests yet.';
+      withdrawalsList.appendChild(empty);
+      return;
+    }
+    result.requests.forEach((request) => {
+      const item = document.createElement('article');
+      item.className = 'wallet-transaction';
+      const details = document.createElement('div');
+      const title = document.createElement('strong');
+      title.textContent = `KES ${Number(request.amountKes).toLocaleString('en-KE')} withdrawal`;
+      const date = document.createElement('span');
+      date.textContent = formatDate(request.requestedAt);
+      details.append(title, date);
+      const status = document.createElement('span');
+      status.className = `wallet-status wallet-status-${request.status}`;
+      status.textContent = request.status;
+      item.append(details, status);
+      if (request.adminNote) {
+        const note = document.createElement('small');
+        note.textContent = request.adminNote;
+        item.appendChild(note);
+      }
+      if (request.transferReference) {
+        const reference = document.createElement('small');
+        reference.textContent = `Transfer reference: ${request.transferReference}`;
+        item.appendChild(reference);
+      }
+      withdrawalsList.appendChild(item);
+    });
+  }
+
   async function loadWallet() {
     const wallet = await window.valorEventsApi('/api/wallet', { headers: authHeaders() });
     phoneForm.hidden = wallet.linked || Boolean(window.sessionStorage.getItem(phoneKey));
@@ -156,6 +197,7 @@
     document.getElementById('walletLinkedPhone').textContent = `Phone wallet linked: ${wallet.wallet.phone} · ${wallet.wallet.accountType}`;
     document.getElementById('walletLinkedPhone').hidden = false;
     try {
+      await loadWithdrawals();
       return await loadTransactions({ reset: true });
     } catch (error) {
       setFeedback(transactionsFeedback, error.message, true);
@@ -293,6 +335,26 @@
     phoneForm.hidden = false;
     verifyForm.hidden = true;
     setFeedback(signInFeedback, '');
+  });
+
+  withdrawalForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    withdrawalSubmit.disabled = true;
+    setFeedback(withdrawalFeedback, 'Submitting withdrawal request…');
+    try {
+      const result = await window.valorEventsApi('/api/wallet/withdrawals', {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({ amountKes: Number(withdrawalForm.elements.amountKes.value) })
+      });
+      setFeedback(withdrawalFeedback, result.message || 'Withdrawal request submitted.');
+      withdrawalForm.reset();
+      await loadWallet();
+    } catch (error) {
+      setFeedback(withdrawalFeedback, error.message, true);
+    } finally {
+      withdrawalSubmit.disabled = false;
+    }
   });
 
   const depositForm = document.getElementById('walletDepositForm');

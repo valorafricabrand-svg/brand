@@ -80,4 +80,37 @@ async function sendWalletCredit(email, context = {}) {
   }
 }
 
-module.exports = { isConfigured, sendCode, sendWalletCredit };
+async function sendWalletWithdrawal(email, context = {}) {
+  if (!isConfigured()) throw new Error('Resend email delivery is not configured.');
+  const amountKes = Number(context.amountKes);
+  const approved = context.status === 'approved';
+  const subject = approved
+    ? `Valor Africa withdrawal approved: KES ${amountKes.toLocaleString('en-KE')}`
+    : `Valor Africa withdrawal update: KES ${amountKes.toLocaleString('en-KE')}`;
+  const message = approved
+    ? `Your withdrawal request for KES ${amountKes.toLocaleString('en-KE')} was approved and the funds have been deducted from your wallet.${context.transferReference ? ` Transfer reference: ${context.transferReference}.` : ''}${context.adminNote ? ` Admin note: ${context.adminNote}` : ''}`
+    : `Your withdrawal request for KES ${amountKes.toLocaleString('en-KE')} was rejected.${context.adminNote ? ` Admin note: ${context.adminNote}` : ''} The funds remain in your wallet.`;
+  const html = `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#17221e">
+    ${emailBrandHeader()}
+    <p><strong>Withdrawal ${approved ? 'approved' : 'rejected'}:</strong> KES ${escapeHtml(amountKes.toLocaleString('en-KE'))}</p>
+    ${approved
+      ? `<p>The funds have been deducted from your wallet.${context.transferReference ? ` Transfer reference: <strong>${escapeHtml(context.transferReference)}</strong>.` : ''}</p>`
+      : '<p>The funds remain in your wallet.</p>'}
+    ${context.adminNote ? `<p><strong>Admin note:</strong> ${escapeHtml(context.adminNote)}</p>` : ''}
+  </div>`;
+  const response = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({ from: emailSender(), to: [email], subject, html, text: message }),
+    signal: AbortSignal.timeout(12000)
+  });
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok || !body.id) {
+    throw new Error(body.message || `Resend returned HTTP ${response.status}.`);
+  }
+}
+
+module.exports = { isConfigured, sendCode, sendWalletCredit, sendWalletWithdrawal };

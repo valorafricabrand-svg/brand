@@ -1294,12 +1294,21 @@ function createApp(options = {}) {
   function walletSnapshot(walletId) {
     if (!walletId) return { wallet: null, balanceKes: 0, transactions: [] };
     const wallet = db.prepare('SELECT id,phone,account_type AS accountType,created_at AS createdAt FROM wallets WHERE id=?').get(walletId);
-    const balance = db.prepare("SELECT COALESCE(SUM(amount_kes),0) AS balance FROM wallet_transactions WHERE wallet_id=? AND status='completed'").get(walletId).balance;
+    const balance = walletAvailableBalance(walletId);
+    const ledgerBalance = db.prepare("SELECT COALESCE(SUM(amount_kes),0) AS balance FROM wallet_transactions WHERE wallet_id=? AND status='completed'").get(walletId).balance;
+    const pendingWithdrawals = db.prepare("SELECT COALESCE(SUM(amount_kes),0) AS amount FROM wallet_withdrawal_requests WHERE wallet_id=? AND status='pending'").get(walletId).amount;
     const transactions = db.prepare(`
       SELECT id,transaction_type AS type,amount_kes AS amountKes,status,receipt,description,created_at AS createdAt
       FROM wallet_transactions WHERE wallet_id=? ORDER BY created_at DESC,id DESC LIMIT 30
     `).all(walletId);
-    return { wallet, balanceKes: balance, transactions };
+    return { wallet, balanceKes: balance, ledgerBalanceKes: ledgerBalance, pendingWithdrawalsKes: pendingWithdrawals, transactions };
+  }
+
+  function walletAvailableBalance(walletId) {
+    if (!walletId) return 0;
+    const ledgerBalance = db.prepare("SELECT COALESCE(SUM(amount_kes),0) AS balance FROM wallet_transactions WHERE wallet_id=? AND status='completed'").get(walletId).balance;
+    const pendingWithdrawals = db.prepare("SELECT COALESCE(SUM(amount_kes),0) AS amount FROM wallet_withdrawal_requests WHERE wallet_id=? AND status='pending'").get(walletId).amount;
+    return Math.max(0, ledgerBalance - pendingWithdrawals);
   }
 
   function recordWalletTransaction(walletId, amountKes, transactionType, referenceType, referenceId, description) {
@@ -1603,6 +1612,126 @@ function createApp(options = {}) {
     res.json({ linked: Boolean(wallet), ...walletSnapshot(wallet && wallet.id) });
   });
 
+  app.post('/api/wallet/withdrawals', requireAccount, (req, res) => {
+    const wallet = walletForAccount(req.account.id);
+    if (!wallet) return res.status(409).json({ error: 'Link and verify your phone wallet before requesting a withdrawal.' });
+    const amountKes = Number(req.body?.amountKes);
+    if (!Number.isSafeInteger(amountKes) || amountKes < 100 || amountKes > 150000) {
+      return res.status(400).json({ error: 'Request a withdrawal from KES 100 to KES 150,000.' });
+    }
+    const availableBalance = walletAvailableBalance(wallet.id);
+    if (amountKes > availableBalance) {
+      return res.status(402).json({ error: `Your available wallet balance is KES ${availableBalance.toLocaleString('en-KE')}.` });
+    }
+    const existingPending = db.prepare("SELECT id FROM wallet_withdrawal_requests WHERE wallet_id=? AND status='pending'").get(wallet.id);
+    if (existingPending) return res.status(409).json({ error: 'You already have a pending withdrawal request.' });
+    const id = crypto.randomUUID();
+    db.prepare(`
+      INSERT INTO wallet_withdrawal_requests (
+        id,wallet_id,account_id,amount_kes,destination_phone,status
+      ) VALUES (?,?,?,?,?, 'pending')
+    `).run(id, wallet.id, req.account.id, amountKes, wallet.phone);
+    res.status(201).json({
+      id,
+      amountKes,
+      destinationPhone: wallet.phone,
+      status: 'pending',
+      message: 'Withdrawal request submitted. An admin will review it before transfer.'
+    });
+  });
+
+  app.get('/api/wallet/withdrawals', requireAccount, (req, res) => {
+    const wallet = walletForAccount(req.account.id);
+    if (!wallet) return res.json({ requests: [] });
+    const requests = db.prepare(`
+      SELECT id,amount_kes AS amountKes,destination_phone AS destinationPhone,status,
+        admin_note AS adminNote,transfer_reference AS transferReference,
+        requested_at AS requestedAt,reviewed_at AS reviewedAt
+      FROM wallet_withdrawal_requests WHERE wallet_id=? ORDER BY requested_at DESC,id DESC
+    `).all(wallet.id);
+    res.json({ requests, availableBalanceKes: walletAvailableBalance(wallet.id) });
+  });
+
+  app.get('/api/wallet/withdrawals/admin', requireAdmin, (req, res) => {
+    const requests = db.prepare(`
+      SELECT w.id,w.wallet_id AS walletId,w.account_id AS accountId,w.amount_kes AS amountKes,
+        w.destination_phone AS destinationPhone,w.status,w.admin_note AS adminNote,
+        w.transfer_reference AS transferReference,w.requested_at AS requestedAt,w.reviewed_at AS reviewedAt,
+        wa.phone AS walletPhone,a.email,a.display_name AS displayName
+      FROM wallet_withdrawal_requests w
+      JOIN wallets wa ON wa.id=w.wallet_id
+      JOIN accounts a ON a.id=w.account_id
+      ORDER BY CASE w.status WHEN 'pending' THEN 0 WHEN 'approved' THEN 1 ELSE 2 END,
+        w.requested_at DESC
+    `).all();
+    res.json({ requests });
+  });
+
+  app.patch('/api/wallet/withdrawals/admin/:id', requireAdmin, async (req, res) => {
+    const status = req.body?.status;
+    if (!['approved','rejected'].includes(status)) {
+      return res.status(400).json({ error: 'Choose approved or rejected.' });
+    }
+    const request = db.prepare(`
+      SELECT w.*,a.email,a.display_name AS displayName
+      FROM wallet_withdrawal_requests w JOIN accounts a ON a.id=w.account_id
+      WHERE w.id=?
+    `).get(req.params.id);
+    if (!request) return res.status(404).json({ error: 'Withdrawal request not found.' });
+    if (request.status !== 'pending') return res.status(409).json({ error: 'This withdrawal request has already been reviewed.' });
+    const adminNote = typeof req.body?.adminNote === 'string' ? req.body.adminNote.trim().slice(0, 500) : '';
+    const transferReference = typeof req.body?.transferReference === 'string' ? req.body.transferReference.trim().slice(0, 120) : '';
+    if (status === 'approved' && !transferReference) {
+      return res.status(400).json({ error: 'Enter the M-Pesa or transfer reference after sending the payout.' });
+    }
+    if (status === 'approved') {
+      const ledgerBalance = db.prepare("SELECT COALESCE(SUM(amount_kes),0) AS balance FROM wallet_transactions WHERE wallet_id=? AND status='completed'")
+        .get(request.wallet_id).balance;
+      const otherPending = db.prepare("SELECT COALESCE(SUM(amount_kes),0) AS amount FROM wallet_withdrawal_requests WHERE wallet_id=? AND status='pending' AND id<>?")
+        .get(request.wallet_id, request.id).amount;
+      if (ledgerBalance - otherPending < request.amount_kes) {
+        return res.status(409).json({ error: 'The buyer no longer has enough available wallet balance.' });
+      }
+      db.transaction(() => {
+        db.prepare(`
+          UPDATE wallet_withdrawal_requests
+          SET status='approved',admin_note=?,transfer_reference=?,reviewed_at=datetime('now'),admin_id=?
+          WHERE id=? AND status='pending'
+        `).run(adminNote, transferReference, Number(req.admin.sub), request.id);
+        db.prepare(`
+          INSERT INTO wallet_transactions (
+            id,wallet_id,reference_type,reference_id,transaction_type,amount_kes,status,description,completed_at
+          ) VALUES (?, ?, 'withdrawal', ?, 'withdrawal', ?, 'completed', ?, datetime('now'))
+        `).run(
+          crypto.randomUUID(), request.wallet_id, request.id, -request.amount_kes,
+          `Withdrawal approved. Transfer reference: ${transferReference}`
+        );
+      })();
+    } else {
+      db.prepare(`
+        UPDATE wallet_withdrawal_requests
+        SET status='rejected',admin_note=?,reviewed_at=datetime('now'),admin_id=?
+        WHERE id=? AND status='pending'
+      `).run(adminNote || 'Withdrawal request rejected.', Number(req.admin.sub), request.id);
+    }
+    const updated = db.prepare('SELECT status,admin_note AS adminNote,transfer_reference AS transferReference,reviewed_at AS reviewedAt FROM wallet_withdrawal_requests WHERE id=?').get(request.id);
+    let emailSent = false;
+    if (typeof emailGateway.sendWalletWithdrawal === 'function' && emailGateway.isConfigured()) {
+      try {
+        await emailGateway.sendWalletWithdrawal(request.email, {
+          amountKes: request.amount_kes,
+          status,
+          adminNote: updated.adminNote,
+          transferReference: updated.transferReference
+        });
+        emailSent = true;
+      } catch (error) {
+        console.error('Wallet withdrawal status email could not be sent:', error.message);
+      }
+    }
+    res.json({ id: request.id, ...updated, emailSent });
+  });
+
   app.post('/api/wallet/admin/credit', requireAdmin, async (req, res) => {
     const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
     const amountKes = req.body?.amountKes;
@@ -1791,8 +1920,7 @@ function createApp(options = {}) {
           WHERE account_id=? AND client_request_id=?
         `).get(req.account.id, clientRequestId);
         if (existing) {
-          const balanceKes = db.prepare("SELECT COALESCE(SUM(amount_kes),0) AS balance FROM wallet_transactions WHERE wallet_id=? AND status='completed'")
-            .get(wallet.id).balance;
+          const balanceKes = walletAvailableBalance(wallet.id);
           return { ...existing, balanceKes, duplicate: true };
         }
 
@@ -1815,8 +1943,7 @@ function createApp(options = {}) {
           orderItems.push({ ...product, quantity });
         }
 
-        const balanceKes = db.prepare("SELECT COALESCE(SUM(amount_kes),0) AS balance FROM wallet_transactions WHERE wallet_id=? AND status='completed'")
-          .get(wallet.id).balance;
+        const balanceKes = walletAvailableBalance(wallet.id);
         if (balanceKes < amountKes) {
           throw Object.assign(new Error('Your wallet balance is too low. Add funds and try again.'), { statusCode: 402 });
         }
@@ -1934,8 +2061,7 @@ function createApp(options = {}) {
           .get(req.account.id, body.clientRequestId);
         if (duplicate) return { ...duplicate, duplicate: true };
         if (wallet) {
-          const balanceKes = db.prepare("SELECT COALESCE(SUM(amount_kes),0) AS balance FROM wallet_transactions WHERE wallet_id=? AND status='completed'")
-            .get(wallet.id).balance;
+          const balanceKes = walletAvailableBalance(wallet.id);
           if (balanceKes < amountKes) throw Object.assign(new Error('Your wallet balance is too low. Add funds or pay with M-Pesa.'), { statusCode: 402 });
         }
         const id = crypto.randomUUID();
@@ -2071,8 +2197,7 @@ function createApp(options = {}) {
           return { ...duplicate, duplicate: true };
         }
         if (wallet) {
-          const balanceKes = db.prepare("SELECT COALESCE(SUM(amount_kes),0) AS balance FROM wallet_transactions WHERE wallet_id=? AND status='completed'")
-            .get(wallet.id).balance;
+          const balanceKes = walletAvailableBalance(wallet.id);
           if (balanceKes < amountKes) {
             throw Object.assign(new Error('Your wallet balance is too low. Add funds and try again.'), { statusCode: 402 });
           }
@@ -2503,8 +2628,7 @@ function createApp(options = {}) {
         `).get(voucherId);
         if (!code) throw Object.assign(new Error('This voucher just sold out. Refresh the listings.'), { statusCode: 409 });
         if (wallet) {
-          const balanceKes = db.prepare("SELECT COALESCE(SUM(amount_kes),0) AS balance FROM wallet_transactions WHERE wallet_id=? AND status='completed'")
-            .get(wallet.id).balance;
+          const balanceKes = walletAvailableBalance(wallet.id);
           if (balanceKes < voucher.sale_price_kes) {
             throw Object.assign(new Error('Your wallet balance is too low. Add funds and try again.'), { statusCode: 402 });
           }
@@ -5940,8 +6064,7 @@ function createApp(options = {}) {
             }
           } else if (paymentMethod === 'wallet') {
             const total = price * quantity;
-            const balance = db.prepare("SELECT COALESCE(SUM(amount_kes),0) AS balance FROM wallet_transactions WHERE wallet_id=? AND status='completed'")
-              .get(req.wallet.id).balance;
+            const balance = walletAvailableBalance(req.wallet.id);
             if (balance < total) {
               throw Object.assign(new Error('Your wallet balance is too low. Add funds and try again.'), { statusCode: 402 });
             }
@@ -6048,8 +6171,7 @@ function createApp(options = {}) {
             amountKes: totalPriceKes, paymentMethod
           });
           if (paymentMethod === 'wallet') {
-            const balance = db.prepare("SELECT COALESCE(SUM(amount_kes),0) AS balance FROM wallet_transactions WHERE wallet_id=? AND status='completed'")
-              .get(req.wallet.id).balance;
+            const balance = walletAvailableBalance(req.wallet.id);
             if (balance < totalPriceKes) {
               throw Object.assign(new Error('Your wallet balance is too low. Add funds and try again.'), { statusCode: 402 });
             }
@@ -6214,8 +6336,7 @@ function createApp(options = {}) {
             videoUrl, videoPosterUrl, tagline
           );
           if (paymentMethod === 'wallet') {
-            const balance = db.prepare("SELECT COALESCE(SUM(amount_kes),0) AS balance FROM wallet_transactions WHERE wallet_id=? AND status='completed'")
-              .get(req.wallet.id).balance;
+            const balance = walletAvailableBalance(req.wallet.id);
             if (balance < tierInfo.priceKes) {
               throw Object.assign(new Error('Your wallet balance is too low. Add funds and try again.'), { statusCode: 402 });
             }
