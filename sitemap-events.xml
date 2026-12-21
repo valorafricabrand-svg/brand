@@ -16,6 +16,11 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://valorafrica.co.ke/naivasha-events/</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://valorafrica.co.ke/concerts-in-kenya/</loc>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
@@ -82,6 +87,11 @@
   </url>
   <url>
     <loc>https://valorafrica.co.ke/february-events-in-kenya/</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://valorafrica.co.ke/april-events-in-kenya/</loc>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
@@ -593,6 +603,11 @@
   <url>
     <loc>https://valorafrica.co.ke/event/phinah-s-birthday-night/</loc>
     <lastmod>2026-12-01</lastmod>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://valorafrica.co.ke/event/st-anthony-of-padua-parish-inter-outstations-festivals/</loc>
+    <lastmod>2026-12-21</lastmod>
     <priority>0.9</priority>
   </url>
   <url>
