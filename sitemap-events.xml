@@ -21,6 +21,11 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://valorafrica.co.ke/concerts-in-kenya/</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://valorafrica.co.ke/festivals-in-kenya/</loc>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
@@ -47,6 +52,11 @@
   </url>
   <url>
     <loc>https://valorafrica.co.ke/family-and-kids-events-in-kenya/</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://valorafrica.co.ke/concerts-in-nairobi/</loc>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
@@ -577,6 +587,11 @@
   </url>
   <url>
     <loc>https://valorafrica.co.ke/event/campus-in-bistro-christmas-eve-party-pasa-pasa-dera-edition-tessara-bistro/</loc>
+    <lastmod>2026-12-22</lastmod>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://valorafrica.co.ke/event/xmas-eve-takeover-kikopei-tala/</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.9</priority>
   </url>
