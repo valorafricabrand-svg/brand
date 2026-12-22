@@ -51,6 +51,11 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://valorafrica.co.ke/festivals-in-nairobi/</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://valorafrica.co.ke/nightlife-events-in-nairobi/</loc>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
@@ -568,6 +573,11 @@
   <url>
     <loc>https://valorafrica.co.ke/event/damian-fest/</loc>
     <lastmod>2026-12-09</lastmod>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://valorafrica.co.ke/event/boxing-day-family-fun-day-with-just-kezz-the-band-tessara-gardens/</loc>
+    <lastmod>2026-12-22</lastmod>
     <priority>0.9</priority>
   </url>
   <url>
