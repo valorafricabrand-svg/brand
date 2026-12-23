@@ -562,6 +562,12 @@
     </image:image>
   </url>
   <url>
+    <loc>https://valorafrica.co.ke/event/mzizi-fest/</loc>
+    <image:image>
+      <image:loc>https://valor-events-api-odp2.onrender.com/uploads/events/a5b70d57-d30b-4529-8870-860ddbfa7c86.jpg</image:loc>
+    </image:image>
+  </url>
+  <url>
     <loc>https://valorafrica.co.ke/event/night-party/</loc>
     <image:image>
       <image:loc>https://valor-events-api-odp2.onrender.com/uploads/events/9c6da71c-c183-4ace-bcd2-ef5485bb6cb8.jpg</image:loc>
