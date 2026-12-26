@@ -562,6 +562,12 @@
     </image:image>
   </url>
   <url>
+    <loc>https://valorafrica.co.ke/event/avengers-doomsday-3d/</loc>
+    <image:image>
+      <image:loc>https://valor-events-api-odp2.onrender.com/uploads/events/9c97a65d-b4f4-4688-a710-417259eb2cc3.jpg</image:loc>
+    </image:image>
+  </url>
+  <url>
     <loc>https://valorafrica.co.ke/event/afterhours/</loc>
     <image:image>
       <image:loc>https://valor-events-api-odp2.onrender.com/uploads/events/6c614ade-5cc6-4f74-ac26-4035f5965972.jpg</image:loc>
