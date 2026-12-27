@@ -618,7 +618,7 @@
   <url>
     <loc>https://valorafrica.co.ke/event/jumanji-anga-cinemas-anga-sky-panari-hotel-2nd-floor-mombasa-road-nairobi/</loc>
     <lastmod>2026-12-26</lastmod>
-    <priority>0.9</priority>
+    <priority>0.4</priority>
   </url>
   <url>
     <loc>https://valorafrica.co.ke/event/riotgeez-party-rg-records-pirates-club/</loc>
@@ -648,6 +648,11 @@
   <url>
     <loc>https://valorafrica.co.ke/event/mosaic/</loc>
     <lastmod>2026-12-12</lastmod>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://valorafrica.co.ke/event/konqa-reggae-nation-sisi-ndio-reggae-edition-2026-finale/</loc>
+    <lastmod>2026-12-27</lastmod>
     <priority>0.9</priority>
   </url>
   <url>
