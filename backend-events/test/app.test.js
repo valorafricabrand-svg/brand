@@ -342,7 +342,8 @@ function submitEvent(
   auth = createTestAccountAuth(`event-submitter-${crypto.randomUUID()}@example.com`),
   category = 'Festivals',
   tags = 'music, culture',
-  includePoster = true
+  includePoster = true,
+  organizerPhone = '0712345678'
 ) {
   const future = Date.now() + 7 * 86400000;
   const starts = new Date(future).toISOString();
@@ -366,7 +367,7 @@ function submitEvent(
     .field('tags', tags)
     .field('organizerName', 'Event Organizer')
     .field('organizerEmail', 'organizer@example.com')
-    .field('organizerPhone', '0712345678');
+    .field('organizerPhone', organizerPhone);
   if (includePoster) {
     submission.attach('eventImage', testEventPoster, { filename: 'event-poster.png', contentType: 'image/png' });
   }
@@ -494,6 +495,29 @@ test('signed-in event submissions publish immediately and admins can unpublish t
   assert.equal((await request(app).get(`/api/events/by-slug/${legacyPending.body.slug}`)).status, 404);
   assert.equal((await request(app).get(`/api/events/by-slug/${created.body.slug}`)).status, 200);
   assert.equal((await request(app).get('/api/events')).body.events.length, 1);
+});
+
+test('event submissions accept organizer phone numbers from any country', async () => {
+  const international = await submitEvent(
+    'International Organizer Festival',
+    undefined,
+    undefined,
+    undefined,
+    true,
+    '+1 202 555 0123'
+  );
+  assert.equal(international.status, 201);
+
+  const invalid = await submitEvent(
+    'Invalid Organizer Phone Festival',
+    undefined,
+    undefined,
+    undefined,
+    true,
+    'abc123'
+  );
+  assert.equal(invalid.status, 400);
+  assert.match(invalid.body.error, /valid phone number/i);
 });
 
 test('Kenyan M-Pesa phone formats normalize to Daraja international format', () => {

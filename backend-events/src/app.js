@@ -153,6 +153,14 @@ function normalizePhone(value) {
   return normalizeKenyanPhone(value);
 }
 
+function isInternationalPhone(value) {
+  const phone = String(value || '').trim();
+  if (phone.length > 24 || !/^(\+)?[0-9][0-9\s().-]*$/.test(phone)) return false;
+  if (phone.includes('+') && !phone.startsWith('+')) return false;
+  const digits = phone.replace(/\D/g, '');
+  return digits.length >= 7 && digits.length <= 15;
+}
+
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, (char) => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;'
@@ -359,7 +367,7 @@ function validateEvent(body) {
   if (!allowedFormats.has(body.format)) return 'Choose a valid event format.';
   if (!allowedTimezones.has(body.timezone)) return 'Choose a supported event timezone.';
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.organizerEmail.trim())) return 'Enter a valid organizer email.';
-  if (!normalizePhone(body.organizerPhone)) return 'Enter a valid Kenyan WhatsApp phone number.';
+  if (!isInternationalPhone(body.organizerPhone)) return 'Enter a valid phone number, including the country code for international numbers.';
   const starts = Date.parse(body.startsAt);
   const ends = Date.parse(body.endsAt);
   if (!Number.isFinite(starts) || !Number.isFinite(ends) || ends <= starts) return 'The event end must be after its start.';
