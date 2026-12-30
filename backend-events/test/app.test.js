@@ -520,6 +520,24 @@ test('event submissions accept organizer phone numbers from any country', async 
   assert.match(invalid.body.error, /valid phone number/i);
 });
 
+test('ongoing movies with a future showtime remain in event listings', async () => {
+  const owner = createTestAccountAuth(`ongoing-movie-${crypto.randomUUID()}@example.com`);
+  const event = createStoredTestEvent('Ongoing Movie Listing', owner);
+  const futureShowtime = new Date(Date.now() + 86400000).toISOString();
+  db.prepare(`
+    UPDATE events SET category='Movies & Cinema', starts_at=?, ends_at=?, tags_json=?
+    WHERE id=?
+  `).run(
+    new Date(Date.now() - 86400000).toISOString(),
+    new Date(Date.now() + 2 * 86400000).toISOString(),
+    JSON.stringify([`Showtime: ${futureShowtime}`]),
+    event.id
+  );
+
+  const listing = await request(app).get('/api/events');
+  assert.ok(listing.body.events.some((item) => item.id === event.id));
+});
+
 test('Kenyan M-Pesa phone formats normalize to Daraja international format', () => {
   for (const [input, expected] of [
     ['0712345678', '254712345678'],
@@ -748,6 +766,35 @@ test('ticket checkout is unavailable until PayHero is configured', async () => {
     .send({ ...payload, paymentMethod: 'stripe' });
   assert.equal(unavailable.status, 503);
   stripeGateway.enabled = true;
+});
+
+test('movie checkout accepts a future showtime after the first screening has passed', async () => {
+  paymentGateway.enabled = false;
+  const buyer = createTestAccountAuth(`future-movie-buyer-${crypto.randomUUID()}@example.com`);
+  const event = createStoredTestEvent('Future Showtime Movie', buyer);
+  const futureShowtime = new Date(Date.now() + 86400000).toISOString();
+  db.prepare(`
+    UPDATE events SET category='Movies & Cinema', starts_at=?, ends_at=?, tags_json=?
+    WHERE id=?
+  `).run(
+    new Date(Date.now() - 86400000).toISOString(),
+    new Date(Date.now() + 2 * 86400000).toISOString(),
+    JSON.stringify([`Showtime: ${futureShowtime}`]),
+    event.id
+  );
+
+  const checkout = await request(app).post('/api/orders/tickets').set(buyer).send({
+    eventId: event.id,
+    ticketType: 'Regular',
+    buyerName: 'Future Movie Buyer',
+    phone: '0712345678',
+    quantity: 1,
+    paymentMethod: 'mpesa',
+    showtimeAt: futureShowtime,
+    seatLabels: ['A1']
+  });
+  assert.equal(checkout.status, 503);
+  assert.match(checkout.body.error, /PayHero/i);
   paymentGateway.enabled = true;
 });
 

@@ -4068,7 +4068,19 @@ function createApp(options = {}) {
         ),0) AS tickets_sold
       FROM events e
       WHERE e.status = 'approved' AND e.deleted_at IS NULL
-        AND julianday(e.starts_at) > julianday('now') AND julianday(e.ends_at) > julianday('now')
+        AND julianday(e.ends_at) > julianday('now')
+        AND (
+          julianday(e.starts_at) > julianday('now')
+          OR (
+            e.category = 'Movies & Cinema'
+            AND EXISTS (
+              SELECT 1 FROM json_each(CASE WHEN json_valid(e.tags_json) THEN e.tags_json ELSE '[]' END) tag
+              WHERE tag.type = 'text'
+                AND tag.value LIKE 'Showtime: %'
+                AND julianday(substr(tag.value, 11)) > julianday('now')
+            )
+          )
+        )
       ORDER BY e.starts_at ASC LIMIT 100
     `).all();
     res.json({ events: rows.map((row) => ({ ...publicEvent(row), ticketsSold: row.tickets_sold })) });
@@ -6054,9 +6066,9 @@ function createApp(options = {}) {
       if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 10) return res.status(400).json({ error: 'Ticket quantity must be 1–10.' });
       const event = db.prepare("SELECT * FROM events WHERE id = ? AND status = 'approved' AND deleted_at IS NULL").get(eventId);
       if (!event) return res.status(404).json({ error: 'This event is not available for ticket sales.' });
-      if (Date.parse(event.starts_at) <= Date.now()) return res.status(409).json({ error: 'Ticket sales for this event have closed.' });
       let movieSeats = [];
       const isMovie = /movie|cinema|film/i.test(`${event.category || ''} ${event.tags_json || ''}`);
+      if (!isMovie && Date.parse(event.starts_at) <= Date.now()) return res.status(409).json({ error: 'Ticket sales for this event have closed.' });
       if (giftRecipientName || giftRecipientContact || giftMessage) {
         if (typeof giftRecipientName !== 'string' || !giftRecipientName.trim() || giftRecipientName.length > 120) return res.status(400).json({ error: 'Enter the gift recipient’s name.' });
         if (typeof giftRecipientContact !== 'string' || !giftRecipientContact.trim() || giftRecipientContact.length > 160) return res.status(400).json({ error: 'Enter the gift recipient’s email address or phone number.' });
@@ -6064,6 +6076,20 @@ function createApp(options = {}) {
       }
       if (isMovie) {
         if (typeof showtimeAt !== 'string' || !showtimeAt || !Number.isFinite(Date.parse(showtimeAt))) return res.status(400).json({ error: 'Choose a movie showtime.' });
+        const showtimeTimestamp = Date.parse(showtimeAt);
+        if (showtimeTimestamp <= Date.now()) return res.status(409).json({ error: 'Ticket sales for this movie showtime have closed.' });
+        let listedShowtimes = [];
+        try {
+          listedShowtimes = JSON.parse(event.tags_json || '[]')
+            .map((tag) => typeof tag === 'string' ? tag.match(/^Showtime:\s*(.+)$/i)?.[1] : '')
+            .filter((value) => value && Number.isFinite(Date.parse(value)));
+        } catch (error) {
+          listedShowtimes = [];
+        }
+        if (!listedShowtimes.length) listedShowtimes = [event.starts_at];
+        if (!listedShowtimes.some((value) => Date.parse(value) === showtimeTimestamp)) {
+          return res.status(400).json({ error: 'Choose one of the listed movie showtimes.' });
+        }
         if (!Array.isArray(seatLabels) || seatLabels.length !== quantity || new Set(seatLabels).size !== quantity) return res.status(400).json({ error: 'Choose one seat for every movie ticket.' });
         movieSeats = seatLabels.map((seat) => String(seat).trim().toUpperCase());
         if (movieSeats.some((seat) => !/^[A-Z][1-8]$/.test(seat))) return res.status(400).json({ error: 'Choose valid movie seats.' });
