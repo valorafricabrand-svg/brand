@@ -1501,6 +1501,45 @@
 
   let homeCategory = 'All';
 
+  function parseNaturalQuery(query) {
+    const text = String(query || '').toLowerCase();
+    const categoryMap = [
+      ['movies', 'Movies & Cinema'], ['movie', 'Movies & Cinema'], ['cinema', 'Movies & Cinema'],
+      ['concerts', 'Concerts'], ['concert', 'Concerts'], ['festivals', 'Festivals'], ['festival', 'Festivals'],
+      ['comedy', 'Comedy'], ['sports', 'Sports'], ['business', 'Business'],
+      ['food', 'Food & Drink'], ['drinks', 'Food & Drink'], ['community', 'Community'],
+      ['workshops', 'Workshops & Classes'], ['classes', 'Workshops & Classes'],
+      ['nightlife', 'Nightlife'], ['arts', 'Arts & Culture'], ['culture', 'Arts & Culture']
+    ];
+    const category = categoryMap.find(([keyword]) => text.includes(keyword))?.[1] || '';
+    const city = ['Nairobi', 'Mombasa', 'Nakuru', 'Naivasha', 'Kisumu', 'Eldoret']
+      .find((name) => text.toLowerCase().includes(name.toLowerCase())) || '';
+    const budget = text.match(/(?:under|below|less than)\s*(?:kes\s*)?(\d[\d,]*)/i)?.[1];
+    return {
+      category, city,
+      free: /\bfree\b/.test(text),
+      weekend: /\bweekend\b/.test(text),
+      budget: budget ? Number(budget.replace(/,/g, '')) : null,
+      text
+    };
+  }
+
+  function matchesNaturalQuery(event, parsed) {
+    const cheapest = (event.tickets || []).reduce((low, ticket) => Math.min(low, Number(ticket.price) || 0), Infinity);
+    const category = !parsed.category || event.category === parsed.category;
+    const city = !parsed.city || (event.location || '').toLowerCase().includes(parsed.city.toLowerCase());
+    const free = !parsed.free || cheapest === 0;
+    const budget = parsed.budget === null || cheapest <= parsed.budget;
+    const weekend = !parsed.weekend || (() => {
+      const date = new Date(event.startsAt);
+      const day = date.getUTCDay();
+      return day === 5 || day === 6 || day === 0;
+    })();
+    const hasStructuredIntent = parsed.category || parsed.city || parsed.free || parsed.weekend || parsed.budget !== null;
+    const text = hasStructuredIntent || !parsed.text || `${event.title} ${event.location} ${event.category}`.toLowerCase().includes(parsed.text);
+    return category && city && free && budget && weekend && text;
+  }
+
   function applyHomeFilters() {
     if (!featured) return;
     const nameQuery = document.getElementById('homeEventSearch')?.value.trim().toLowerCase() || '';
@@ -1565,6 +1604,12 @@
   if (homeSearchForm) {
     homeSearchForm.addEventListener('submit', (event) => {
       event.preventDefault();
+      const query = document.getElementById('homeEventSearch')?.value.trim() || '';
+      const parsed = parseNaturalQuery(query);
+      if (parsed.category || parsed.city || parsed.free || parsed.weekend || parsed.budget !== null) {
+        window.location.href = `events.html?q=${encodeURIComponent(query)}`;
+        return;
+      }
       applyHomeFilters();
       document.getElementById('events')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
@@ -1578,6 +1623,8 @@
   const allCategories = document.getElementById('allCategories');
   const allCities = document.getElementById('allCities');
   const allSearch = document.getElementById('eventSearch');
+  const requestedQuery = new URLSearchParams(window.location.search).get('q');
+  if (allSearch && requestedQuery) allSearch.value = requestedQuery;
   if (allCategories) {
     const requestedCategory = new URLSearchParams(window.location.search).get('category');
     const requestedCategoryChip = Array.from(allCategories.querySelectorAll('button[data-category]'))
@@ -1628,12 +1675,15 @@
       const activeCity = allCities ? allCities.querySelector('.is-active') : null;
       const city = activeCity ? activeCity.dataset.city : 'All';
       const query = allSearch ? allSearch.value.trim().toLowerCase() : '';
+      const natural = parseNaturalQuery(query);
       let visible = 0;
       allEvents.querySelectorAll('.event-card').forEach((card) => {
         const event = events.find((item) => item.id === card.dataset.eventId);
         const matchesCategory = category === 'All' || event.category === category;
         const matchesCity = city === 'All' || (event.city || '').toLowerCase().includes(city.toLowerCase());
-        const matchesQuery = !query || `${event.title} ${event.location} ${event.category}`.toLowerCase().includes(query);
+        const matchesQuery = !query || (natural.category || natural.city || natural.free || natural.weekend || natural.budget !== null
+          ? matchesNaturalQuery(event, natural)
+          : `${event.title} ${event.location} ${event.category}`.toLowerCase().includes(query));
         const show = matchesCategory && matchesCity && matchesQuery;
         card.hidden = !show;
         if (show) visible += 1;

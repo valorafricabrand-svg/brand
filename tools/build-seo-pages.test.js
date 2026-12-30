@@ -14,7 +14,7 @@ test('landing answer gives a concise fact-based summary for listed events', () =
     }]
   });
 
-  assert.match(answer, /The next listed event is/);
+  assert.match(answer, /Upcoming events at a glance/);
   assert.match(answer, /event\/nairobi-live\//);
   assert.match(answer, /Nairobi &lt;Live&gt;/);
   assert.match(answer, /KICC, Nairobi/);

@@ -556,21 +556,9 @@
     </image:image>
   </url>
   <url>
-    <loc>https://valorafrica.co.ke/event/jumanji-anga-cinemas-anga-sky-panari-hotel-2nd-floor-mombasa-road-nairobi/</loc>
-    <image:image>
-      <image:loc>https://valor-events-api-odp2.onrender.com/uploads/events/a5107cfe-b31c-444a-b128-50990747f3d5.jpg</image:loc>
-    </image:image>
-  </url>
-  <url>
     <loc>https://valorafrica.co.ke/event/riotgeez-party-rg-records-pirates-club/</loc>
     <image:image>
       <image:loc>https://valor-events-api-odp2.onrender.com/uploads/events/ae90c4cd-dbdc-4e26-a226-69bd9ae099a4-0b6c54ac-e17e-4de5-b233-a289b297d5c3.jpg</image:loc>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://valorafrica.co.ke/event/the-angry-birds-movie-3-3d-anga-diamond-screening/</loc>
-    <image:image>
-      <image:loc>https://valor-events-api-odp2.onrender.com/uploads/events/67343726-9577-4929-8fdf-32575d58705d.jpg</image:loc>
     </image:image>
   </url>
   <url>
@@ -580,9 +568,15 @@
     </image:image>
   </url>
   <url>
-    <loc>https://valorafrica.co.ke/event/anga-cinemas-brings-back-happy-monday/</loc>
+    <loc>https://valorafrica.co.ke/event/konqa-reggae-nation-sisi-ndio-reggae-edition-2026-finale/</loc>
     <image:image>
-      <image:loc>https://valor-events-api-odp2.onrender.com/uploads/events/940156ef-af3a-4464-a950-b7b20d8dad41.jpg</image:loc>
+      <image:loc>https://valor-events-api-odp2.onrender.com/uploads/events/ed789aba-1d58-4341-bc71-79f3393667a2.jpg</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://valorafrica.co.ke/event/jumanji-anga-cinemas-anga-sky-panari-hotel-2nd-floor-mombasa-road-nairobi/</loc>
+    <image:image>
+      <image:loc>https://valor-events-api-odp2.onrender.com/uploads/events/a5107cfe-b31c-444a-b128-50990747f3d5.jpg</image:loc>
     </image:image>
   </url>
   <url>
@@ -592,9 +586,9 @@
     </image:image>
   </url>
   <url>
-    <loc>https://valorafrica.co.ke/event/konqa-reggae-nation-sisi-ndio-reggae-edition-2026-finale/</loc>
+    <loc>https://valorafrica.co.ke/event/the-angry-birds-movie-3-3d-anga-diamond-screening/</loc>
     <image:image>
-      <image:loc>https://valor-events-api-odp2.onrender.com/uploads/events/ed789aba-1d58-4341-bc71-79f3393667a2.jpg</image:loc>
+      <image:loc>https://valor-events-api-odp2.onrender.com/uploads/events/67343726-9577-4929-8fdf-32575d58705d.jpg</image:loc>
     </image:image>
   </url>
   <url>
@@ -613,6 +607,12 @@
     <loc>https://valorafrica.co.ke/event/st-anthony-of-padua-inter-outstations-festival-2027/</loc>
     <image:image>
       <image:loc>https://valor-events-api-odp2.onrender.com/uploads/events/c1827ba8-1601-4f0a-8ed9-2e307e2e61da-20da71d1-4af2-493c-bef3-014bfdef1fc4.jpg</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://valorafrica.co.ke/event/anga-cinemas-brings-back-happy-monday/</loc>
+    <image:image>
+      <image:loc>https://valor-events-api-odp2.onrender.com/uploads/events/940156ef-af3a-4464-a950-b7b20d8dad41.jpg</image:loc>
     </image:image>
   </url>
   <url>

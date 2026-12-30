@@ -200,7 +200,7 @@ const cardDate = (iso) => {
 function eventCard(event) {
   const poster = fastPosterUrl(event);
   const summary = priceSummary(event);
-  return `<article class="event-card poster-card">
+  return `<article class="event-card poster-card" data-event-id="${esc(event.id || '')}" data-category="${esc(event.category || '')}">
           <div class="event-poster poster-card-media" style="--poster-backdrop:url(&quot;${esc(poster)}&quot;)"><a class="event-poster-link" href="${eventPath(event)}" aria-label="View details for ${esc(event.title)}"><img src="${esc(poster)}" alt="${esc(event.title)} event poster" loading="lazy" decoding="async"></a></div>
           <div class="poster-card-body">
             <h3 class="poster-card-title"><a href="${eventPath(event)}">${esc(event.title)}</a></h3>
@@ -359,18 +359,18 @@ function shortDateForTitle(event) { return fmt(event.startsAt, { day: 'numeric',
 
 // ---------- landing pages ----------
 function landingAnswer(page) {
-  const [next] = page.events;
-  if (!next) return '';
-
-  const price = priceSummary(next);
-  const ticketText = price === 'Free entry'
-    ? 'Free entry is available.'
-    : price === 'Free entry available'
-      ? 'Free entry is one of the ticket options.'
-      : price
-        ? `Tickets start at ${esc(price.replace(/^From /, ''))}.`
-        : '';
-  return `<section class="seo-landing-answer" aria-label="Events at a glance"><p>The next listed event is <a href="${eventPath(next)}">${esc(next.title)}</a> on <time datetime="${esc(next.startsAt)}">${esc(longDate(next.startsAt))}</time> at ${esc(placeLine(next))}.${ticketText ? ` ${ticketText}` : ''}</p></section>`;
+  const events = page.events.slice(0, 3);
+  if (!events.length) return '';
+  const answer = events.map((event, index) => {
+    const price = priceSummary(event);
+    const ticketText = price === 'Free entry'
+      ? 'Free entry is available.'
+      : price === 'Free entry available'
+        ? 'Free entry is one of the ticket options.'
+        : price ? `Tickets start at ${esc(price.replace(/^From /, ''))}.` : '';
+    return `<li>${index === 0 ? 'Next: ' : ''}<a href="${eventPath(event)}">${esc(event.title)}</a> on <time datetime="${esc(event.startsAt)}">${esc(longDate(event.startsAt))}</time> at ${esc(placeLine(event))}.${ticketText ? ` ${ticketText}` : ''}</li>`;
+  }).join('');
+  return `<section class="seo-landing-answer" aria-label="Events at a glance"><p>Upcoming events at a glance:</p><ul>${answer}</ul></section>`;
 }
 
 function landingPage(page, pages, upcoming) {
@@ -1025,6 +1025,7 @@ async function main() {
   // and every poster gets a small WebP copy next to it.
   const listing = await getJson(`${API}/api/events`);
   const listed = listing && Array.isArray(listing.events) ? listing.events : [];
+  let changed = 0;
   const { posters, posterTags } = await optimizePosters([...listed, ...events], API);
   POSTER_COPIES = posters;
   let snapshotChanged = 0;
@@ -1033,11 +1034,20 @@ async function main() {
       `${JSON.stringify({ apiBase: API, posters, posterTags, events: listed })}
 `);
   }
+  if (listed.length) {
+    const indexPath = path.join(ROOT, 'index.html');
+    const indexHtml = fs.readFileSync(indexPath, 'utf8');
+    const cards = listed.slice(0, 8).map(eventCard).join('\n');
+    const updatedIndex = indexHtml.replace(
+      /(<div class="event-grid featured-grid poster-grid" id="featuredEvents" aria-live="polite">)[\s\S]*?(<\/div>\s*<p class="empty-state" id="homeEmpty")/,
+      `$1${cards}$2`
+    );
+    if (updatedIndex !== indexHtml) changed += writeIfChanged('index.html', updatedIndex);
+  }
   const upcoming = events.filter((e) => isUpcoming(e, now));
   const pages = definePages(upcoming, now);
 
   const template = fs.readFileSync(path.join(ROOT, 'event.html'), 'utf8');
-  let changed = 0;
   const keep = new Set();
   for (const event of events) {
     const sameCity = upcoming.filter((e) => e.slug !== event.slug && cityOf(e) && cityOf(e) === cityOf(event));
@@ -1065,7 +1075,7 @@ async function main() {
   const urls = [
     ...pages.filter(isListed)
       .map((p) => `  <url>\n    <loc>${SITE}/${p.slug}/</loc>\n    <changefreq>daily</changefreq>\n    <priority>0.8</priority>\n  </url>`),
-    ...events.map((e) => `  <url>\n    <loc>${esc(eventUrl(e))}</loc>${lastmodOf(e) ? `\n    <lastmod>${lastmodOf(e)}</lastmod>` : ''}\n    <priority>${isUpcoming(e, now) ? '0.9' : '0.4'}</priority>\n  </url>`)
+    ...upcoming.map((e) => `  <url>\n    <loc>${esc(eventUrl(e))}</loc>${lastmodOf(e) ? `\n    <lastmod>${lastmodOf(e)}</lastmod>` : ''}\n    <priority>0.9</priority>\n  </url>`)
   ];
   changed += writeIfChanged('sitemap-events.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`);
   changed += writeIfChanged('sitemap-images.xml', imageSitemap(events));
