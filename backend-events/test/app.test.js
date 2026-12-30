@@ -523,19 +523,25 @@ test('event submissions accept organizer phone numbers from any country', async 
 test('ongoing movies with a future showtime remain in event listings', async () => {
   const owner = createTestAccountAuth(`ongoing-movie-${crypto.randomUUID()}@example.com`);
   const event = createStoredTestEvent('Ongoing Movie Listing', owner);
-  const futureShowtime = new Date(Date.now() + 86400000).toISOString();
+  const nextShowtime = new Date(Date.now() + 86400000).toISOString();
+  const laterShowtime = new Date(Date.now() + 2 * 86400000).toISOString();
   db.prepare(`
     UPDATE events SET category='Movies & Cinema', starts_at=?, ends_at=?, tags_json=?
     WHERE id=?
   `).run(
     new Date(Date.now() - 86400000).toISOString(),
     new Date(Date.now() + 2 * 86400000).toISOString(),
-    JSON.stringify([`Showtime: ${futureShowtime}`]),
+    JSON.stringify([`Showtime: ${nextShowtime}`, `Showtime: ${laterShowtime}`]),
     event.id
   );
 
   const listing = await request(app).get('/api/events');
-  assert.ok(listing.body.events.some((item) => item.id === event.id));
+  const listedMovie = listing.body.events.find((item) => item.id === event.id);
+  assert.ok(listedMovie);
+  assert.equal(listedMovie.startsAt, nextShowtime);
+
+  const detail = await request(app).get(`/api/events/by-slug/${event.slug}`);
+  assert.equal(detail.body.event.startsAt, nextShowtime);
 });
 
 test('Kenyan M-Pesa phone formats normalize to Daraja international format', () => {

@@ -136,6 +136,19 @@ function publicEvent(row) {
   };
 }
 
+function publicEventWithNextMovieShowtime(row) {
+  const event = publicEvent(row);
+  if (row.category !== 'Movies & Cinema') return event;
+  const now = Date.now();
+  const showtimes = event.tags
+    .map((tag) => typeof tag === 'string' ? tag.match(/^Showtime:\s*(.+)$/i)?.[1] : '')
+    .map((value) => value && Date.parse(value))
+    .filter((timestamp) => Number.isFinite(timestamp) && timestamp > now)
+    .sort((left, right) => left - right);
+  if (showtimes.length) event.startsAt = new Date(showtimes[0]).toISOString();
+  return event;
+}
+
 function publicMerchandiseProduct(row) {
   return {
     id: row.id,
@@ -4083,7 +4096,7 @@ function createApp(options = {}) {
         )
       ORDER BY e.starts_at ASC LIMIT 100
     `).all();
-    res.json({ events: rows.map((row) => ({ ...publicEvent(row), ticketsSold: row.tickets_sold })) });
+    res.json({ events: rows.map((row) => ({ ...publicEventWithNextMovieShowtime(row), ticketsSold: row.tickets_sold })) });
   });
 
   app.get('/api/events/:eventId/reviews', (req, res, next) => {
@@ -4168,7 +4181,7 @@ function createApp(options = {}) {
     if (!row) return res.status(404).json({ error: 'This event is not available.' });
     res.json({
       event: {
-        ...publicEvent(row),
+        ...publicEventWithNextMovieShowtime(row),
         ticketsSold: row.tickets_sold,
         soldOut: row.capacity !== null && row.tickets_sold >= row.capacity
       }
